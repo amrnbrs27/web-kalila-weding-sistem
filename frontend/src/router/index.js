@@ -57,6 +57,15 @@ const routes = [
     name: "register",
     component: () => import("../views/RegisterView.vue"),
   },
+  {
+    path: "/admin",
+    name: "admin",
+    component: () => import("../views/admin/DashboardOrders.vue"),
+  },
+  {
+    path: "/admin/dashboard",
+    redirect: "/admin",
+  },
 ];
 
 const router = createRouter({

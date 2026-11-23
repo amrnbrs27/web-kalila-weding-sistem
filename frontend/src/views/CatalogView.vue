@@ -140,7 +140,21 @@
 
     <!-- 2. GRID OF PACKAGES (4 Columns matching Figma Design) -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20 sm:pb-24">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+      <!-- Loading State -->
+      <div v-if="loading" class="text-center py-16">
+        <div class="inline-block animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#DFBA73]"></div>
+        <p class="mt-3 text-sm text-stone-400 font-light">Memuat katalog paket...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else-if="!packages.length" class="text-center py-16 bg-[#0F0D0C] rounded-2xl border border-[#2B231D]">
+        <div class="text-3xl text-[#C5A265] mb-3">◇</div>
+        <h3 class="text-lg font-serif text-white">Belum Ada Paket Tersedia</h3>
+        <p class="text-xs text-stone-400 mt-1">Paket layanan sedang dipersiapkan oleh tim Kalila.</p>
+      </div>
+
+      <!-- Grid Packages -->
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
           v-for="pkg in packages"
           :key="pkg.id"
@@ -343,13 +357,14 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 import DecorPackageBg from "../assets/dekor-package-bg.png";
 import DecorPackageBg2 from "../assets/dekor-package-bg-2.png";
 
-// Real Figma Images for 8 Decoration Packages
+// Real Figma Images for Decoration Packages fallback
 import imgEconomy from "../assets/dekor/economy-wedding.png";
 import imgDahlia from "../assets/dekor/dahlia-wedding.png";
 import imgRose from "../assets/dekor/rose-wedding.png";
@@ -364,84 +379,60 @@ const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket dekorasi pernikahan."
 )}`;
 
-// 8 Decoration Packages matching the Figma Design exactly
-const packages = ref([
-  {
-    id: 1,
-    tagline: "ECONOMY WEDDING",
-    name: "Economy Wedding",
-    slug: "economy-wedding",
-    price: 3000000,
-    description: "Dekorasi simpel namun tetap memberikan kesan elegan dan romantis untuk hari istimewa Anda.",
-    image: imgEconomy,
-  },
-  {
-    id: 2,
-    tagline: "DAHLIA WEDDING",
-    name: "Dahlia Wedding",
-    slug: "dahlia-wedding",
-    price: 5500000,
-    description: "Dekorasi dengan sentuhan bunga pilihan dan tata ruang yang elegan untuk momen yang tak terlupakan.",
-    image: imgDahlia,
-  },
-  {
-    id: 3,
-    tagline: "ROSE WEDDING",
-    name: "Rose Wedding",
-    slug: "rose-wedding",
-    price: 6500000,
-    description: "Konsep dekorasi romantis dengan kombinasi bunga segar dan ornamen modern.",
-    image: imgRose,
-  },
-  {
-    id: 4,
-    tagline: "AMARYLLIS WEDDING",
-    name: "Amaryllis Wedding",
-    slug: "amaryllis-wedding",
-    price: 7500000,
-    description: "Dekorasi yang megah dengan nuansa tradisional dan sentuhan modern yang elegan.",
-    image: imgAmaryllis,
-  },
-  {
-    id: 5,
-    tagline: "SUNFLOWER WEDDING",
-    name: "Sunflower Wedding",
-    slug: "sunflower-wedding",
-    price: 8300000,
-    description: "Dekorasi penuh warna dengan bunga matahari yang cerah dan menambah kesan hangat.",
-    image: imgSunflower,
-  },
-  {
-    id: 6,
-    tagline: "EDELWEISS WEDDING",
-    name: "Edelweiss Wedding",
-    slug: "edelweiss-wedding",
-    price: 9500000,
-    description: "Tampilan yang anggun dan elegan dengan dominasi warna putih serta aksen bunga edelweiss.",
-    image: imgEdelweiss,
-  },
-  {
-    id: 7,
-    tagline: "BOUGAINVILLEA WEDDING",
-    name: "Bougainvillea Wedding",
-    slug: "bougainvillea-wedding",
-    price: 11000000,
-    description: "Dekorasi dengan nuansa tropis yang eksotis dan penuh warna, cocok untuk acara spesial Anda.",
-    image: imgBougainvillea,
-  },
-  {
-    id: 8,
-    tagline: "CUSTOM PACKAGE",
-    name: "Custom Package",
-    slug: "custom-package",
-    price: 0,
-    description: "Hubungi kami untuk konsultasi dan penawaran paket sesuai kebutuhan Anda.",
-    image: imgCustom,
-  },
-]);
+const packages = ref([]);
+const loading = ref(true);
+
+const fetchPackages = async () => {
+  loading.value = true;
+  try {
+    const res = await api.get('/packages');
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : (Array.isArray(res?.data) ? res.data : []));
+
+    if (Array.isArray(items) && items.length > 0) {
+      packages.value = items.map((p) => {
+        let img = imgCustom;
+        if (p.images && p.images.length > 0 && p.images[0].url) {
+          img = p.images[0].url;
+        } else {
+          const lower = (p.name || '').toLowerCase();
+          if (lower.includes('economy')) img = imgEconomy;
+          else if (lower.includes('dahlia')) img = imgDahlia;
+          else if (lower.includes('rose')) img = imgRose;
+          else if (lower.includes('amaryllis')) img = imgAmaryllis;
+          else if (lower.includes('sunflower')) img = imgSunflower;
+          else if (lower.includes('edelweiss')) img = imgEdelweiss;
+          else if (lower.includes('bougainvillea')) img = imgBougainvillea;
+        }
+        return {
+          id: p._id,
+          tagline: p.category ? `${p.category.toUpperCase()} PACKAGE` : 'WEDDING PACKAGE',
+          name: p.name,
+          slug: p.slug || p._id,
+          price: p.price || 0,
+          description: p.description || 'Layanan paket pernikahan berkualitas dari Kalila Wedding & Catering.',
+          image: img,
+        };
+      });
+    } else {
+      packages.value = [];
+    }
+  } catch (err) {
+    console.warn('[CatalogView] Gagal mengambil paket dari API:', err?.message);
+    packages.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchPackages();
+});
 
 const formatPrice = (val) => {
-  if (val === 0) return "Rp 0.000.000";
+  if (val === 0) return "Rp 0";
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",

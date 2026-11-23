@@ -64,6 +64,11 @@ const bookingSchema = new mongoose.Schema(
         required: true,
         enum: ['dekor', 'catering', 'wedding'],
       },
+      description: {
+        type: String,
+        default: '',
+        trim: true,
+      },
     },
     category: {
       type: String,

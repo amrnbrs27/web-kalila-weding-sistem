@@ -16,7 +16,7 @@ const AppError = require('../utils/AppError');
 function validateCategoryFormData(category, guestCount, formData = {}) {
   if (category === 'dekor') {
     for (const key of Object.keys(formData)) {
-      if (key !== 'decorArea') {
+      if (key !== 'decorArea' && key !== 'decorImage') {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori dekor`, 400);
       }
     }
@@ -29,8 +29,13 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori catering`, 400);
       }
     }
-    if (formData.servingTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(formData.servingTime)) {
-      throw new AppError('Format servingTime harus berupa "HH:mm"', 400);
+    if (formData.servingTime && typeof formData.servingTime === 'string') {
+      formData.servingTime = formData.servingTime.trim();
+      if (formData.servingTime === '') {
+        delete formData.servingTime;
+      } else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(formData.servingTime)) {
+        throw new AppError('Format waktu penyajian (servingTime) harus berupa "HH:mm" (contoh: 11:30 atau 18:30)', 400);
+      }
     }
   } else if (category === 'wedding') {
     if (!guestCount || guestCount < 1) {
@@ -473,24 +478,24 @@ async function createManualBooking(data, adminId) {
       name: pkg.name,
       price: pkg.price,
       category: pkg.category,
+      description: pkg.description || data.packageSnapshot?.description || '',
     };
     pkgId = pkg._id;
   } else {
-    // Tanpa packageId HANYA boleh untuk kategori catering (catering custom)
-    const reqCategory = data.category || 'catering';
-    if (reqCategory !== 'catering') {
-      throw new AppError('Kategori dekor dan wedding wajib memilih paket yang tersedia', 400);
-    }
-    category = 'catering';
+    // Tanpa packageId: diizinkan untuk kategori dekor maupun catering manual
+    const reqCategory = data.category || 'dekor';
+    category = reqCategory;
     packageSnapshot = {
-      name: data.packageSnapshot?.name || 'Catering Custom',
-      price: data.packageSnapshot?.price ?? null,
-      category: 'catering',
+      name: data.packageSnapshot?.name || (reqCategory === 'dekor' ? 'Dekorasi Custom' : 'Catering Custom'),
+      price: data.packageSnapshot?.price !== undefined ? data.packageSnapshot.price : (data.totalPrice ?? null),
+      category: reqCategory,
+      description: data.packageSnapshot?.description || data.notes || '',
     };
   }
 
-  // Validasi form data kategori
-  validateCategoryFormData(category, data.guestCount, data.formData);
+  // Validasi form data kategori (defaultkan guestCount jika catering manual)
+  const effectiveGuestCount = data.guestCount || (category === 'catering' ? 100 : null);
+  validateCategoryFormData(category, effectiveGuestCount, data.formData || {});
 
   // Penentuan snapshot pelanggan
   let customerId = null;

@@ -6,11 +6,11 @@ const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
 
 /**
  * Whitelist kunci formData:
- * dekor: decorArea
+ * dekor: decorArea, decorImage
  * catering: servingTime
  * wedding: additionalNeeds
  */
-const allowedFormDataKeys = ['decorArea', 'servingTime', 'additionalNeeds'];
+const allowedFormDataKeys = ['decorArea', 'decorImage', 'servingTime', 'additionalNeeds'];
 
 const formDataSchema = z
   .record(z.any())
@@ -62,6 +62,7 @@ const createBookingSchema = z
       .email('Format email kontak tidak valid')
       .toLowerCase()
       .or(z.literal(''))
+      .nullable()
       .optional(),
     guestCount: z
       .number({ invalid_type_error: 'Jumlah tamu harus berupa angka' })
@@ -77,14 +78,16 @@ const createBookingSchema = z
 const createManualBookingSchema = z
   .object({
     packageId: z.string().regex(mongoIdRegex, 'ID Paket tidak valid').optional(),
-    category: z.enum(['dekor', 'catering', 'wedding']).optional(), // Dipakai saat tanpa packageId (catering custom)
+    category: z.enum(['dekor', 'catering', 'wedding']).optional(), // Dipakai saat tanpa packageId (dekor/catering custom)
     packageSnapshot: z
       .object({
         name: z.string().trim().optional(),
         price: z.number().min(0).nullable().optional(),
+        description: z.string().trim().optional(),
       })
       .strict()
       .optional(),
+    totalPrice: z.number().min(0).nullable().optional(),
     eventDate: z
       .string({ required_error: 'Tanggal acara wajib diisi' })
       .refine(isValidDate, 'Format tanggal acara tidak valid kalender (harus YYYY-MM-DD)')
@@ -104,11 +107,11 @@ const createManualBookingSchema = z
       .object({
         name: z.string().trim().min(2, 'Nama pelanggan minimal 2 karakter'),
         phone: z
-          .string()
+          .string({ required_error: 'Nomor WhatsApp pelanggan wajib diisi' })
           .trim()
           .transform(normalizePhoneNumber)
-          .refine(isValidPhoneNumber, 'Nomor WhatsApp pelanggan tidak valid'),
-        email: z.string().trim().email('Format email tidak valid').toLowerCase().optional(),
+          .refine(isValidPhoneNumber, 'Nomor WhatsApp pelanggan tidak valid (harus diawali 08/628 dan 10-14 digit)'),
+        email: z.string().trim().email('Format email tidak valid').toLowerCase().or(z.literal('')).nullable().optional(),
       })
       .strict()
       .optional(),
@@ -125,10 +128,11 @@ const createManualBookingSchema = z
       .email('Format email kontak tidak valid')
       .toLowerCase()
       .or(z.literal(''))
+      .nullable()
       .optional(),
     guestCount: z.number().int().min(1).optional(),
     notes: z.string().trim().max(1000).optional(),
-    formData: formDataSchema,
+    formData: formDataSchema.optional(),
     dpPaid: z.boolean().default(false),
     dpMethod: z.enum(['transfer', 'qris', 'tunai', 'lainnya']).optional().default('tunai'),
     dpPaidAt: z.string().or(z.date()).optional(),
