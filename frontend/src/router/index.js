@@ -13,6 +13,24 @@ const routes = [
     component: () => import("../views/CatalogView.vue"),
   },
   {
+    path: "/katalog/catering",
+    name: "catalog-catering",
+    component: () => import("../views/CateringView.vue"),
+  },
+  {
+    path: "/catering",
+    redirect: "/katalog/catering",
+  },
+  {
+    path: "/katalog/wedding",
+    name: "catalog-wedding",
+    component: () => import("../views/WeddingView.vue"),
+  },
+  {
+    path: "/wedding",
+    redirect: "/katalog/wedding",
+  },
+  {
     path: "/katalog/:category",
     name: "catalog-category",
     component: () => import("../views/CatalogView.vue"),
@@ -23,7 +41,7 @@ const routes = [
     component: () => import("../views/DetailView.vue"),
   },
   {
-    path: "/booking/:packageId",
+    path: "/booking/:packageId?",
     name: "booking",
     component: () => import("../views/BookingView.vue"),
   },
@@ -33,12 +51,28 @@ const routes = [
     component: () => import("../views/PortfolioView.vue"),
   },
   {
+    path: "/portofolio/dekorasi",
+    name: "portfolio-dekorasi",
+    component: () => import("../views/PortfolioView.vue"),
+  },
+  {
+    path: "/portofolio/catering",
+    name: "portfolio-catering",
+    component: () => import("../views/CateringPortfolioView.vue"),
+  },
+  {
+    path: "/portofolio/wedding",
+    name: "portfolio-wedding",
+    component: () => import("../views/WeddingPortfolioView.vue"),
+  },
+  {
     path: "/blog",
     name: "blog",
     component: () => import("../views/BlogView.vue"),
   },
   {
     path: "/kontak",
+    alias: "/contact",
     name: "contact",
     component: () => import("../views/ContactView.vue"),
   },
