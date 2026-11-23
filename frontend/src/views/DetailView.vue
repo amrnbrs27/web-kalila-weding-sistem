@@ -101,7 +101,7 @@
               <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Komposisi Bunga</p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
                 <span class="text-[#C5A265]">🌸</span>
-                <span>Fresh &amp; Artificial</span>
+                <span>{{ currentPackage.floralComposition || 'Fresh &amp; Artificial' }}</span>
               </p>
             </div>
 
@@ -110,7 +110,7 @@
               <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Pencahayaan</p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
                 <span class="text-[#C5A265]">💡</span>
-                <span>Full Spot &amp; Warm Ambiance</span>
+                <span>{{ currentPackage.lightingAmbiance || 'Full Spot &amp; Warm Ambiance' }}</span>
               </p>
             </div>
 
@@ -190,7 +190,7 @@
                 Kelengkapan &amp; Fasilitas Paket
               </h2>
               <span class="text-xs text-[#C5A265] font-medium">
-                {{ currentPackage.inclusions.length }} Item Termasuk
+                {{ (currentPackage.inclusions || []).length }} Item Termasuk
               </span>
             </div>
 
@@ -380,8 +380,9 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -719,8 +720,119 @@ const allPackages = [
   }
 ];
 
-// Determine Current Package from Route Params
+// State Database API
+const dbPackage = ref(null);
+const dbRelated = ref([]);
+const loading = ref(false);
+
+const resolvePackageImage = (pkg) => {
+  if (pkg.images && pkg.images.length > 0 && pkg.images[0].url) {
+    return pkg.images[0].url;
+  }
+  const lower = (pkg.name || '').toLowerCase();
+  if (lower.includes('economy')) return imgEconomy;
+  if (lower.includes('dahlia')) return imgDahlia;
+  if (lower.includes('rose')) return imgRose;
+  if (lower.includes('amaryllis')) return imgAmaryllis;
+  if (lower.includes('sunflower')) return imgSunflower;
+  if (lower.includes('edelweiss')) return imgEdelweiss;
+  if (lower.includes('bougainvillea')) return imgBougainvillea;
+  if (pkg.category === 'catering') return HeroCateringBg;
+  if (pkg.category === 'wedding') return WeddingHeroBg;
+  return imgCustom;
+};
+
+const formatStageWidth = (pkg) => {
+  if (pkg.decorWidthCm) {
+    const meter = pkg.decorWidthCm / 100;
+    return `${meter} Meter`;
+  }
+  if (pkg.category === 'catering') return 'Prasmanan / Pax';
+  if (pkg.category === 'wedding') return 'All-in Venue';
+  return 'Fleksibel Venue';
+};
+
+const fetchPackageDetail = async () => {
+  const param = route.params.id;
+  if (!param) return;
+
+  loading.value = true;
+  try {
+    const res = await api.get(`/packages/${param}`);
+    const item = res?.data?.data?.package || res?.data?.package;
+    if (item) {
+      dbPackage.value = item;
+
+      // Ambil rekomendasi paket terkait kategori yang sama dari API
+      try {
+        const relRes = await api.get(`/packages?category=${item.category}&limit=4`);
+        const relItems =
+          relRes?.data?.data?.items ||
+          relRes?.data?.items ||
+          (Array.isArray(relRes?.data?.data) ? relRes.data.data : []);
+
+        if (Array.isArray(relItems)) {
+          dbRelated.value = relItems
+            .filter((p) => p._id !== item._id && p.slug !== item.slug)
+            .slice(0, 3)
+            .map((p) => ({
+              id: p._id,
+              name: p.name,
+              slug: p.slug || p._id,
+              tagline: p.tagline || (p.category ? `${p.category.toUpperCase()} PACKAGE` : 'WEDDING PACKAGE'),
+              price: p.price || 0,
+              stageWidth: formatStageWidth(p),
+              description: p.description || '',
+              image: resolvePackageImage(p),
+              category: p.category,
+            }));
+        }
+      } catch (relErr) {
+        console.warn('Gagal memuat rekomendasi paket terkait:', relErr);
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal memuat detail paket dari API, menggunakan fallback katalog:', err?.message);
+    dbPackage.value = null;
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchPackageDetail();
+});
+
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      fetchPackageDetail();
+    }
+  }
+);
+
+// Determine Current Package from API with Fallback
 const currentPackage = computed(() => {
+  if (dbPackage.value) {
+    const p = dbPackage.value;
+    return {
+      id: p._id,
+      name: p.name,
+      slug: p.slug || p._id,
+      category: p.category || 'dekor',
+      tagline: p.tagline || (p.category === 'dekor' ? 'DEKORASI WEDDING' : `${p.category.toUpperCase()} PACKAGE`),
+      badge: p.badge || '',
+      price: p.price || 0,
+      stageWidth: formatStageWidth(p),
+      floralComposition: p.floralComposition || 'Fresh & Artificial',
+      lightingAmbiance: p.lightingAmbiance || 'Full Spot & Warm Ambiance',
+      description: p.description || '',
+      inclusions: Array.isArray(p.inclusions) ? p.inclusions : [],
+      image: resolvePackageImage(p),
+    };
+  }
+
   const param = route.params.id;
   if (!param) return allPackages[1]; // Default Dahlia Wedding
 
@@ -738,6 +850,9 @@ const currentPackage = computed(() => {
 
 // Related packages in the same category (excluding current)
 const relatedPackages = computed(() => {
+  if (dbRelated.value && dbRelated.value.length > 0) {
+    return dbRelated.value;
+  }
   return allPackages
     .filter(p => p.category === currentPackage.value.category && p.slug !== currentPackage.value.slug)
     .slice(0, 3);

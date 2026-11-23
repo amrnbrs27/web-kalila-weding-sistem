@@ -27,6 +27,10 @@ exports.createPackageSchema = z
       .optional()
       .default([]),
     decorWidthCm: z.coerce.number().optional(),
+    tagline: z.string().trim().optional().default(''),
+    badge: z.string().trim().optional().default(''),
+    floralComposition: z.string().trim().optional().default(''),
+    lightingAmbiance: z.string().trim().optional().default(''),
     isActive: z.boolean().optional().default(true),
   })
   .superRefine((data, ctx) => {
@@ -73,6 +77,10 @@ exports.updatePackageSchema = z
       .array(z.string().trim().min(1, 'Item isi paket tidak boleh kosong'))
       .optional(),
     decorWidthCm: z.coerce.number().nullable().optional(),
+    tagline: z.string().trim().optional(),
+    badge: z.string().trim().optional(),
+    floralComposition: z.string().trim().optional(),
+    lightingAmbiance: z.string().trim().optional(),
     isActive: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {

@@ -69,6 +69,26 @@ const packageSchema = new mongoose.Schema(
       type: Number,
       min: [1, 'Lebar dekor minimal 1 cm'],
     },
+    tagline: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    badge: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    floralComposition: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    lightingAmbiance: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     isActive: {
       type: Boolean,
       default: true,

@@ -249,7 +249,7 @@ const fetchPackages = async () => {
         }
         return {
           id: p._id,
-          tagline: p.category ? `${p.category.toUpperCase()} PACKAGE` : 'WEDDING PACKAGE',
+          tagline: p.tagline || (p.category ? `${p.category.toUpperCase()} PACKAGE` : 'WEDDING PACKAGE'),
           name: p.name,
           slug: p.slug || p._id,
           price: p.price || 0,

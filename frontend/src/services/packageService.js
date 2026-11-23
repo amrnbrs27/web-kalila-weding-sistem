@@ -2,6 +2,29 @@ import api, { ensureAdminAuth } from './api';
 
 export const packageService = {
   /**
+   * Mengambil semua paket aktif untuk publik (Katalog / Web Client)
+   */
+  async getPublicPackages(params = {}) {
+    const query = new URLSearchParams();
+    if (params.category && params.category !== 'semua') query.append('category', params.category);
+    if (params.q) query.append('q', params.q);
+    if (params.sort) query.append('sort', params.sort);
+    if (params.page) query.append('page', params.page);
+    if (params.limit) query.append('limit', params.limit || 50);
+
+    const res = await api.get(`/packages?${query.toString()}`);
+    return res.data;
+  },
+
+  /**
+   * Mengambil detail satu paket aktif berdasarkan slug atau ID (Web Client)
+   */
+  async getPublicPackageBySlug(slug) {
+    const res = await api.get(`/packages/${slug}`);
+    return res.data;
+  },
+
+  /**
    * Mengambil semua paket admin dengan filter
    */
   async getPackages(params = {}) {

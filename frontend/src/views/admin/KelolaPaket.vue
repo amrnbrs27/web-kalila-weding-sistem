@@ -35,9 +35,13 @@ const formError = ref('');
 const formData = ref({
   category: 'dekor',
   name: '',
+  tagline: '',
+  badge: '',
   price: '',
   description: '',
   decorWidthMeter: 6, // Meter (dikonversi ke decorWidthCm saat submit)
+  floralComposition: 'Fresh & Artificial',
+  lightingAmbiance: 'Full Spot & Warm Ambiance',
   inclusionsText: '', // Ditulis manual satu baris per rincian
   isActive: true,
 });
@@ -160,9 +164,13 @@ const openCreateModal = (presetCategory = null) => {
   formData.value = {
     category: presetCategory || (selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor'),
     name: '',
+    tagline: '',
+    badge: '',
     price: '',
     description: '',
     decorWidthMeter: 6,
+    floralComposition: 'Fresh & Artificial',
+    lightingAmbiance: 'Full Spot & Warm Ambiance',
     inclusionsText: '',
     isActive: true,
   };
@@ -188,9 +196,13 @@ const openEditModal = (pkg) => {
   formData.value = {
     category: pkg.category,
     name: pkg.name,
+    tagline: pkg.tagline || '',
+    badge: pkg.badge || '',
     price: pkg.price,
     description: pkg.description || '',
     decorWidthMeter: pkg.decorWidthCm ? pkg.decorWidthCm / 100 : 6,
+    floralComposition: pkg.floralComposition || 'Fresh & Artificial',
+    lightingAmbiance: pkg.lightingAmbiance || 'Full Spot & Warm Ambiance',
     inclusionsText: incText,
     isActive: pkg.isActive !== undefined ? pkg.isActive : true,
   };
@@ -237,8 +249,12 @@ const submitPackageForm = async () => {
     const payload = {
       name: formData.value.name.trim(),
       category: formData.value.category,
+      tagline: formData.value.tagline.trim(),
+      badge: formData.value.badge.trim(),
       price: Math.round(Number(formData.value.price)),
       description: formData.value.description.trim(),
+      floralComposition: formData.value.floralComposition.trim(),
+      lightingAmbiance: formData.value.lightingAmbiance.trim(),
       inclusions: parsedInclusions,
       isActive: Boolean(formData.value.isActive),
     };
@@ -655,6 +671,14 @@ onMounted(() => {
           </div>
 
           <div class="action-buttons">
+            <a
+              :href="`/paket/${pkg.slug || pkg._id}`"
+              target="_blank"
+              class="btn-action preview"
+              title="Lihat Tampilan di Web Client"
+            >
+              👁️ Lihat
+            </a>
             <button class="btn-action edit" title="Edit Paket" @click="openEditModal(pkg)">
               ✏️ Edit
             </button>
@@ -736,6 +760,7 @@ onMounted(() => {
               </td>
               <td class="text-right">
                 <div class="table-actions">
+                  <a :href="`/paket/${pkg.slug || pkg._id}`" target="_blank" class="btn-action preview small" title="Lihat di Web Client">Lihat</a>
                   <button class="btn-action edit small" @click="openEditModal(pkg)">Edit</button>
                   <button class="btn-action gallery small" @click="openGalleryModal(pkg)">Foto</button>
                   <button class="btn-action delete small" @click="promptDeletePackage(pkg)">Hapus</button>
@@ -872,7 +897,7 @@ onMounted(() => {
                 v-model="formData.name"
                 type="text"
                 class="form-control"
-                placeholder="Contoh: Paket Romantic Decor Gold"
+                placeholder="Contoh: Dahlia Wedding"
                 required
               />
             </div>
@@ -888,11 +913,64 @@ onMounted(() => {
                   min="0"
                   step="10000"
                   class="form-control with-prefix"
-                  placeholder="Contoh: 8500000"
+                  placeholder="Contoh: 5500000"
                   required
                 />
               </div>
               <small class="helper-text">{{ formatRupiah(formData.price) }}</small>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <!-- TAGLINE / KICKER DI DETAIL VIEW -->
+            <div class="form-group">
+              <label class="form-label">Tagline / Kicker Paket (Lihat Detail)</label>
+              <input
+                v-model="formData.tagline"
+                type="text"
+                class="form-control"
+                placeholder="Contoh: FAVORITE CHOICE, DEKORASI HEMAT"
+              />
+              <small class="helper-text">Tampil di atas judul utama halaman detail pelanggan</small>
+            </div>
+
+            <!-- BADGE HIGHLIGHT DI SAMPUL -->
+            <div class="form-group">
+              <label class="form-label">Badge Highlight (Lihat Detail)</label>
+              <input
+                v-model="formData.badge"
+                type="text"
+                class="form-control"
+                placeholder="Contoh: Paling Diminati, Best Seller, Hemat Budget"
+              />
+              <small class="helper-text">Tampil sebagai pita merah di pojok kanan atas foto</small>
+            </div>
+          </div>
+
+          <!-- SPESIFIKASI TAMBAHAN DETAIL VIEW -->
+          <div class="form-grid-2">
+            <!-- KOMPOSISI BUNGA -->
+            <div class="form-group">
+              <label class="form-label">🌸 Komposisi Bunga</label>
+              <input
+                v-model="formData.floralComposition"
+                type="text"
+                class="form-control"
+                placeholder="Contoh: Fresh &amp; Artificial, Full Fresh Florals"
+              />
+              <small class="helper-text">Spesifikasi kartu di halaman Lihat Detail</small>
+            </div>
+
+            <!-- PENCAHAYAAN -->
+            <div class="form-group">
+              <label class="form-label">💡 Konsep Pencahayaan</label>
+              <input
+                v-model="formData.lightingAmbiance"
+                type="text"
+                class="form-control"
+                placeholder="Contoh: Full Spot &amp; Warm Ambiance"
+              />
+              <small class="helper-text">Spesifikasi kartu di halaman Lihat Detail</small>
             </div>
           </div>
 
@@ -1723,6 +1801,21 @@ input:checked + .toggle-slider:before {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.btn-action.preview {
+  color: #0284c7;
+  border-color: #bae6fd;
+  background: #f0f9ff;
+}
+
+.btn-action.preview:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
 }
 
 .btn-action:hover {
