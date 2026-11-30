@@ -87,30 +87,36 @@
 
           <!-- Quick Specifications Grid (4 Cards) -->
           <div class="grid grid-cols-2 gap-3 sm:gap-4">
-            <!-- Spec 1: Stage Width / Capacity -->
+            <!-- Spec 1: Stage Width (Dekor) / Serving Type (Catering) / Capacity (Wedding) -->
             <div class="p-4 rounded-2xl bg-[#0E131B]/90 border border-white/10 space-y-1 shadow-sm">
-              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Dimensi / Lebar</p>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">
+                {{ currentPackage.category === 'catering' ? 'Tipe Penyajian' : currentPackage.category === 'wedding' ? 'Kapasitas Tamu' : 'Dimensi / Lebar' }}
+              </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">📏</span>
-                <span>{{ currentPackage.stageWidth || 'Fleksibel Venue' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '🍱' : currentPackage.category === 'wedding' ? '🏛️' : '📏' }}</span>
+                <span>{{ currentPackage.stageWidth || (currentPackage.category === 'catering' ? 'Prasmanan / Pax' : 'Fleksibel Venue') }}</span>
               </p>
             </div>
 
-            <!-- Spec 2: Floral Concept -->
+            <!-- Spec 2: Floral (Dekor) / Menu Standard (Catering) / Service Scope (Wedding) -->
             <div class="p-4 rounded-2xl bg-[#0E131B]/90 border border-white/10 space-y-1 shadow-sm">
-              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Komposisi Bunga</p>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">
+                {{ currentPackage.category === 'catering' ? 'Standar Menu' : currentPackage.category === 'wedding' ? 'Cakupan Layanan' : 'Komposisi Bunga' }}
+              </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">🌸</span>
-                <span>{{ currentPackage.floralComposition || 'Fresh &amp; Artificial' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '🍽️' : currentPackage.category === 'wedding' ? '💍' : '🌸' }}</span>
+                <span>{{ currentPackage.floralComposition || (currentPackage.category === 'catering' ? 'Halal &amp; Higienis' : currentPackage.category === 'wedding' ? 'Full All-in Service' : 'Fresh &amp; Artificial') }}</span>
               </p>
             </div>
 
-            <!-- Spec 3: Lighting Ambiance -->
+            <!-- Spec 3: Lighting (Dekor) / Equipment (Catering) / Documentation & WO (Wedding) -->
             <div class="p-4 rounded-2xl bg-[#0E131B]/90 border border-white/10 space-y-1 shadow-sm">
-              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Pencahayaan</p>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">
+                {{ currentPackage.category === 'catering' ? 'Peralatan & Layanan' : currentPackage.category === 'wedding' ? 'Dokumentasi & Tim' : 'Pencahayaan' }}
+              </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">💡</span>
-                <span>{{ currentPackage.lightingAmbiance || 'Full Spot &amp; Warm Ambiance' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '👨‍🍳' : currentPackage.category === 'wedding' ? '📸' : '💡' }}</span>
+                <span>{{ currentPackage.lightingAmbiance || (currentPackage.category === 'catering' ? 'Chafing Dish &amp; Waiter' : currentPackage.category === 'wedding' ? 'Foto, Video &amp; Tim WO' : 'Full Spot &amp; Warm Ambiance') }}</span>
               </p>
             </div>
 
@@ -743,9 +749,12 @@ const resolvePackageImage = (pkg) => {
 };
 
 const formatStageWidth = (pkg) => {
-  if (pkg.decorWidthCm) {
+  if (pkg.category === 'dekor' && pkg.decorWidthCm) {
     const meter = pkg.decorWidthCm / 100;
     return `${meter} Meter`;
+  }
+  if (pkg.servingTypeOrCapacity) {
+    return pkg.servingTypeOrCapacity;
   }
   if (pkg.category === 'catering') return 'Prasmanan / Pax';
   if (pkg.category === 'wedding') return 'All-in Venue';

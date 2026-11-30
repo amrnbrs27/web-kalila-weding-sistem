@@ -303,6 +303,7 @@ async function updatePackage(id, data) {
   if (data.badge !== undefined) pkg.badge = data.badge;
   if (data.floralComposition !== undefined) pkg.floralComposition = data.floralComposition;
   if (data.lightingAmbiance !== undefined) pkg.lightingAmbiance = data.lightingAmbiance;
+  if (data.servingTypeOrCapacity !== undefined) pkg.servingTypeOrCapacity = data.servingTypeOrCapacity;
   if (data.isActive !== undefined) pkg.isActive = data.isActive;
 
   // Simpan dengan penanganan bentrok slug

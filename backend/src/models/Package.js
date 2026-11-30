@@ -89,6 +89,11 @@ const packageSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    servingTypeOrCapacity: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     isActive: {
       type: Boolean,
       default: true,

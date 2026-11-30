@@ -31,6 +31,7 @@ exports.createPackageSchema = z
     badge: z.string().trim().optional().default(''),
     floralComposition: z.string().trim().optional().default(''),
     lightingAmbiance: z.string().trim().optional().default(''),
+    servingTypeOrCapacity: z.string().trim().optional().default(''),
     isActive: z.boolean().optional().default(true),
   })
   .superRefine((data, ctx) => {
@@ -81,6 +82,7 @@ exports.updatePackageSchema = z
     badge: z.string().trim().optional(),
     floralComposition: z.string().trim().optional(),
     lightingAmbiance: z.string().trim().optional(),
+    servingTypeOrCapacity: z.string().trim().optional(),
     isActive: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
