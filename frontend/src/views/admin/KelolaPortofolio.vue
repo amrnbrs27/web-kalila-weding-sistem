@@ -18,6 +18,7 @@ const selectedCategory = ref('semua'); // 'semua' | 'dekor' | 'catering' | 'wedd
 const statusFilter = ref('all'); // 'all' | 'published' | 'draft'
 const searchQuery = ref('');
 const viewMode = ref('grid'); // 'grid' | 'table'
+const loading = ref(false);
 
 // Data Portofolio (Dari Database MongoDB)
 const portfolios = ref([]);
@@ -45,9 +46,9 @@ const filteredPortfolios = computed(() => {
 
     if (searchQuery.value.trim()) {
       const q = searchQuery.value.toLowerCase().trim();
-      const matchTitle = p.title.toLowerCase().includes(q);
-      const matchClient = p.client.toLowerCase().includes(q);
-      const matchLoc = p.location.toLowerCase().includes(q);
+      const matchTitle = (p.title || '').toLowerCase().includes(q);
+      const matchClient = (p.client || '').toLowerCase().includes(q);
+      const matchLoc = (p.location || '').toLowerCase().includes(q);
       if (!matchTitle && !matchClient && !matchLoc) return false;
     }
     return true;
@@ -72,6 +73,8 @@ const formatDateIndo = (dateStr) => {
 const isFormModalOpen = ref(false);
 const isEditing = ref(false);
 const editingId = ref(null);
+const formSubmitting = ref(false);
+const formError = ref('');
 
 const formData = ref({
   category: 'dekor',
@@ -80,14 +83,117 @@ const formData = ref({
   eventDate: '',
   location: '',
   description: '',
-  coverImage: '',
-  galleryUrls: '',
   isPublished: true,
 });
+
+// Upload 1: Foto Sampul Utama (Single File)
+const coverFileInputRef = ref(null);
+const coverFile = ref(null);
+const coverPreviewUrl = ref('');
+const existingCoverImageId = ref(null);
+
+const triggerCoverFileInput = () => {
+  if (coverFileInputRef.value) {
+    coverFileInputRef.value.click();
+  }
+};
+
+const handleCoverFileChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (file.size > 5 * 1024 * 1024) {
+    formError.value = `Ukuran foto sampul "${file.name}" melebihi batas maksimal 5MB.`;
+    if (coverFileInputRef.value) coverFileInputRef.value.value = '';
+    return;
+  }
+
+  coverFile.value = file;
+  coverPreviewUrl.value = URL.createObjectURL(file);
+  formError.value = '';
+};
+
+const removeSelectedCover = () => {
+  coverFile.value = null;
+  if (isEditing.value && existingCoverImageId.value) {
+    const item = portfolios.value.find((p) => p.id === editingId.value || p._id === editingId.value);
+    coverPreviewUrl.value = item?.coverImage || '';
+  } else {
+    coverPreviewUrl.value = '';
+  }
+  if (coverFileInputRef.value) {
+    coverFileInputRef.value.value = '';
+  }
+};
+
+// Upload 2: Foto Isi / Galeri Portofolio (Multiple Files)
+const galleryFileInputRef = ref(null);
+const newGalleryFiles = ref([]); // [{ file: File, previewUrl: string }]
+const existingGalleryImages = ref([]); // [{ _id, url }] (selain sampul)
+const removedGalleryImageIds = ref([]);
+
+const totalGalleryCount = computed(() => {
+  return existingGalleryImages.value.length + newGalleryFiles.value.length;
+});
+
+const totalSelectedImagesCount = computed(() => {
+  const hasCover = Boolean(coverFile.value || (isEditing.value && existingCoverImageId.value));
+  return (hasCover ? 1 : 0) + totalGalleryCount.value;
+});
+
+const triggerGalleryFileInput = () => {
+  if (galleryFileInputRef.value) {
+    galleryFileInputRef.value.click();
+  }
+};
+
+const handleGalleryFilesChange = (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+
+  formError.value = '';
+  const hasCover = Boolean(coverFile.value || (isEditing.value && existingCoverImageId.value));
+  const maxAllowedTotal = 12;
+
+  for (const file of files) {
+    if (file.size > 5 * 1024 * 1024) {
+      formError.value = `File "${file.name}" melebihi batas maksimal 5MB per gambar.`;
+      continue;
+    }
+    const currentTotal = (hasCover ? 1 : 0) + existingGalleryImages.value.length + newGalleryFiles.value.length;
+    if (currentTotal >= maxAllowedTotal) {
+      formError.value = `Maksimal 12 foto per portofolio (termasuk foto sampul).`;
+      break;
+    }
+    newGalleryFiles.value.push({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    });
+  }
+
+  if (galleryFileInputRef.value) {
+    galleryFileInputRef.value.value = '';
+  }
+};
+
+const removeNewGalleryFile = (index) => {
+  const removed = newGalleryFiles.value.splice(index, 1)[0];
+  if (removed?.previewUrl) {
+    URL.revokeObjectURL(removed.previewUrl);
+  }
+};
+
+const removeExistingGalleryImage = (img) => {
+  if (img?._id) {
+    removedGalleryImageIds.value.push(img._id);
+  }
+  existingGalleryImages.value = existingGalleryImages.value.filter((g) => g._id !== img._id);
+};
 
 const openCreateModal = () => {
   isEditing.value = false;
   editingId.value = null;
+  formError.value = '';
   formData.value = {
     category: selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor',
     title: '',
@@ -95,104 +201,130 @@ const openCreateModal = () => {
     eventDate: new Date().toISOString().split('T')[0],
     location: '',
     description: '',
-    coverImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-    galleryUrls: '',
     isPublished: true,
   };
+  coverFile.value = null;
+  coverPreviewUrl.value = '';
+  existingCoverImageId.value = null;
+  newGalleryFiles.value = [];
+  existingGalleryImages.value = [];
+  removedGalleryImageIds.value = [];
+  if (coverFileInputRef.value) coverFileInputRef.value.value = '';
+  if (galleryFileInputRef.value) galleryFileInputRef.value.value = '';
   isFormModalOpen.value = true;
 };
 
 const openEditModal = (item) => {
   isEditing.value = true;
-  editingId.value = item.id;
+  editingId.value = item._id || item.id;
+  formError.value = '';
   formData.value = {
     category: item.category,
     title: item.title,
-    client: item.client,
-    eventDate: item.eventDate,
-    location: item.location,
-    description: item.description,
-    coverImage: item.coverImage,
-    galleryUrls: item.gallery ? item.gallery.join('\n') : '',
+    client: item.client || '',
+    eventDate: item.eventDate || '',
+    location: item.location || '',
+    description: item.description || '',
     isPublished: item.isPublished,
   };
+
+  const imgs = Array.isArray(item.galleryImages) ? item.galleryImages : [];
+  coverFile.value = null;
+  existingCoverImageId.value = imgs.length > 0 ? imgs[0]._id : null;
+  coverPreviewUrl.value = imgs.length > 0 ? imgs[0].url : (item.coverImage || '');
+  existingGalleryImages.value = imgs.length > 1 ? imgs.slice(1).map((g) => ({ ...g })) : [];
+  newGalleryFiles.value = [];
+  removedGalleryImageIds.value = [];
+  if (coverFileInputRef.value) coverFileInputRef.value.value = '';
+  if (galleryFileInputRef.value) galleryFileInputRef.value.value = '';
   isFormModalOpen.value = true;
 };
 
 const savePortfolio = async () => {
-  if (!formData.value.title.trim()) {
-    alert('Mohon isi judul portofolio.');
+  formError.value = '';
+  if (!formData.value.title.trim() || formData.value.title.trim().length < 3) {
+    formError.value = 'Judul portofolio wajib diisi (minimal 3 karakter).';
     return;
-  }
-
-  const galleryList = formData.value.galleryUrls
-    .split('\n')
-    .map((u) => u.trim())
-    .filter(Boolean);
-
-  if (formData.value.coverImage && !galleryList.includes(formData.value.coverImage)) {
-    galleryList.unshift(formData.value.coverImage);
   }
 
   const payload = {
     category: formData.value.category,
     title: formData.value.title.trim(),
-    description: formData.value.description.trim() || undefined,
-    location: formData.value.location.trim() || undefined,
-    eventDate: formData.value.eventDate || undefined,
-    isPublished: formData.value.isPublished,
+    client: formData.value.client.trim() || '',
+    description: formData.value.description.trim() || '',
+    location: formData.value.location.trim() || '',
+    eventDate: formData.value.eventDate || null,
+    isPublished: Boolean(formData.value.isPublished),
   };
 
-  if (isEditing.value) {
-    try {
-      const item = portfolios.value.find((p) => p.id === editingId.value);
-      if (item?._id) {
-        await portfolioService.updatePortfolio(item._id, payload);
-      }
-    } catch (err) {
-      console.warn('[savePortfolio] Backend sync notice:', err?.response?.data?.message || err?.message);
-    }
+  formSubmitting.value = true;
+  try {
+    let savedId = editingId.value;
 
-    const item = portfolios.value.find((p) => p.id === editingId.value);
-    if (item) {
-      item.category = formData.value.category;
-      item.title = formData.value.title.trim();
-      item.client = formData.value.client.trim();
-      item.eventDate = formData.value.eventDate;
-      item.location = formData.value.location.trim();
-      item.description = formData.value.description.trim();
-      item.coverImage = formData.value.coverImage.trim();
-      item.gallery = galleryList;
-      item.isPublished = formData.value.isPublished;
-      showToast(`Portofolio "${item.title}" berhasil diperbarui!`);
-    }
-  } else {
-    let createdBackend = null;
-    try {
+    if (isEditing.value) {
+      await portfolioService.updatePortfolio(savedId, payload);
+    } else {
       const res = await portfolioService.createPortfolio(payload);
-      createdBackend = res?.data;
-    } catch (err) {
-      console.warn('[savePortfolio] Backend sync notice:', err?.response?.data?.message || err?.message);
+      savedId = res?.data?._id || res?.data?.id;
     }
 
-    const newPort = {
-      id: createdBackend?._id || `PORT-${String(portfolios.value.length + 1).padStart(2, '0')}`,
-      _id: createdBackend?._id,
-      category: formData.value.category,
-      title: formData.value.title.trim(),
-      client: formData.value.client.trim() || 'Klien Kalila',
-      eventDate: formData.value.eventDate,
-      location: formData.value.location.trim(),
-      description: formData.value.description.trim(),
-      coverImage: formData.value.coverImage.trim() || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-      gallery: galleryList,
-      isPublished: formData.value.isPublished,
-    };
-    portfolios.value.unshift(newPort);
-    showToast(`Portofolio "${newPort.title}" berhasil ditambahkan!`);
-  }
+    if (!savedId) {
+      throw new Error('ID portofolio tidak ditemukan dari server.');
+    }
 
-  isFormModalOpen.value = false;
+    // 1. Hapus foto isi lama yang ditandai dihapus saat edit
+    if (isEditing.value && removedGalleryImageIds.value.length > 0) {
+      for (const delId of removedGalleryImageIds.value) {
+        try {
+          await portfolioService.deleteImage(savedId, delId);
+        } catch (delErr) {
+          console.warn('[savePortfolio] Gagal hapus gambar galeri lama:', delErr?.message);
+        }
+      }
+    }
+
+    // 2. Upload Foto Sampul Utama (jika dipilih file baru)
+    if (coverFile.value) {
+      const uploadRes = await portfolioService.uploadImages(savedId, [coverFile.value]);
+      const uploadedImages = uploadRes?.data?.images || [];
+      if (isEditing.value && uploadedImages.length > 0) {
+        const newestImg = uploadedImages[uploadedImages.length - 1];
+        if (newestImg?._id) {
+          await portfolioService.setCoverImage(savedId, newestImg._id);
+        }
+        if (existingCoverImageId.value) {
+          try {
+            await portfolioService.deleteImage(savedId, existingCoverImageId.value);
+          } catch (delCovErr) {
+            console.warn('[savePortfolio] Gagal hapus sampul lama:', delCovErr?.message);
+          }
+        }
+      }
+    }
+
+    // 3. Upload Foto Isi / Galeri (dibagi per batch maks 5 file sesuai batas backend)
+    if (newGalleryFiles.value.length > 0) {
+      const filesToUpload = newGalleryFiles.value.map((item) => item.file);
+      for (let i = 0; i < filesToUpload.length; i += 5) {
+        const chunk = filesToUpload.slice(i, i + 5);
+        await portfolioService.uploadImages(savedId, chunk);
+      }
+    }
+
+    showToast(
+      isEditing.value
+        ? `Portofolio "${payload.title}" berhasil diperbarui!`
+        : `Portofolio "${payload.title}" berhasil ditambahkan!`
+    );
+    isFormModalOpen.value = false;
+    await fetchPortfolios();
+  } catch (err) {
+    console.error('[savePortfolio] Error:', err);
+    formError.value = err?.response?.data?.message || err?.message || 'Gagal menyimpan karya portofolio.';
+    showToast(formError.value, 'error');
+  } finally {
+    formSubmitting.value = false;
+  }
 };
 
 const togglePublishStatus = async (item) => {
@@ -200,11 +332,12 @@ const togglePublishStatus = async (item) => {
     if (item._id) {
       await portfolioService.updateStatus(item._id, !item.isPublished);
     }
+    item.isPublished = !item.isPublished;
+    showToast(`Status portofolio "${item.title}" diubah menjadi ${item.isPublished ? 'Ditampilkan' : 'Draft/Arsip'}.`);
   } catch (err) {
-    console.warn('[togglePublishStatus] Backend sync notice:', err?.response?.data?.message || err?.message);
+    console.warn('[togglePublishStatus] Backend error:', err?.response?.data?.message || err?.message);
+    showToast(err?.response?.data?.message || 'Gagal mengubah status portofolio.', 'error');
   }
-  item.isPublished = !item.isPublished;
-  showToast(`Status portofolio "${item.title}" diubah menjadi ${item.isPublished ? 'Ditampilkan' : 'Draft/Arsip'}.`);
 };
 
 // ==================== MODAL KONFIRMASI HAPUS ====================
@@ -222,24 +355,29 @@ const confirmDelete = async () => {
     if (itemToDelete.value._id) {
       await portfolioService.deletePortfolio(itemToDelete.value._id);
     }
+    const idx = portfolios.value.findIndex((p) => p.id === itemToDelete.value.id || p._id === itemToDelete.value.id);
+    if (idx !== -1) {
+      const deleted = portfolios.value[idx];
+      portfolios.value.splice(idx, 1);
+      showToast(`Portofolio "${deleted.title}" berhasil dihapus.`);
+    }
+    isDeleteModalOpen.value = false;
   } catch (err) {
-    console.warn('[confirmDelete] Backend sync notice:', err?.response?.data?.message || err?.message);
+    console.warn('[confirmDelete] Backend error:', err?.response?.data?.message || err?.message);
+    showToast(err?.response?.data?.message || 'Gagal menghapus portofolio.', 'error');
   }
-
-  const idx = portfolios.value.findIndex((p) => p.id === itemToDelete.value.id || p._id === itemToDelete.value.id);
-  if (idx !== -1) {
-    const deleted = portfolios.value[idx];
-    portfolios.value.splice(idx, 1);
-    showToast(`Portofolio "${deleted.title}" berhasil dihapus.`);
-  }
-  isDeleteModalOpen.value = false;
 };
 
 const fetchPortfolios = async () => {
+  loading.value = true;
   try {
-    const res = await portfolioService.getPortfolios();
-    if (res?.data?.portfolios && res.data.portfolios.length > 0) {
-      portfolios.value = res.data.portfolios.map((p) => ({
+    const res = await portfolioService.getPortfolios({ limit: 100 });
+    const list = Array.isArray(res?.data)
+      ? res.data
+      : (res?.data?.items || res?.data?.portfolios || []);
+
+    if (Array.isArray(list)) {
+      portfolios.value = list.map((p) => ({
         id: p._id,
         _id: p._id,
         category: p.category,
@@ -248,13 +386,19 @@ const fetchPortfolios = async () => {
         eventDate: p.eventDate ? p.eventDate.split('T')[0] : '',
         location: p.location || '',
         description: p.description || '',
-        coverImage: p.coverImage?.url || (p.images?.[0]?.url) || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-        gallery: p.images ? p.images.map(img => img.url) : [],
+        galleryImages: Array.isArray(p.images) ? p.images : [],
+        coverImage: p.images?.[0]?.url || '',
+        gallery: Array.isArray(p.images) ? p.images.map((img) => img.url) : [],
         isPublished: p.isPublished,
       }));
+    } else {
+      portfolios.value = [];
     }
   } catch (err) {
     console.warn('[KelolaPortofolio] Gagal memuat dari backend:', err?.message);
+    showToast(err?.response?.data?.message || 'Gagal memuat daftar portofolio dari server.', 'error');
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -417,7 +561,10 @@ const prevPhoto = () => {
       >
         <!-- CARD MEDIA / COVER -->
         <div class="card-cover-wrap">
-          <img :src="item.coverImage" :alt="item.title" class="card-cover-img" />
+          <img v-if="item.coverImage" :src="item.coverImage" :alt="item.title" class="card-cover-img" />
+          <div v-else class="card-cover-placeholder">
+            <span>{{ item.category === 'dekor' ? '🌸' : item.category === 'catering' ? '🍽️' : '💍' }}</span>
+          </div>
 
           <!-- CATEGORY BADGE -->
           <span class="cat-pill-overlay" :class="item.category">
@@ -430,8 +577,13 @@ const prevPhoto = () => {
           </span>
 
           <!-- PHOTO COUNTER BUTTON -->
-          <button class="photo-counter-btn" title="Klik untuk lihat foto galeri" @click="openLightbox(item)">
-            📷 {{ item.gallery?.length || 1 }} Foto
+          <button
+            v-if="item.gallery?.length"
+            class="photo-counter-btn"
+            title="Klik untuk lihat foto galeri"
+            @click="openLightbox(item)"
+          >
+            📷 {{ item.gallery.length }} Foto
           </button>
         </div>
 
@@ -490,9 +642,10 @@ const prevPhoto = () => {
           <tbody>
             <tr v-for="item in filteredPortfolios" :key="item.id">
               <td>
-                <div class="table-thumb-wrap" @click="openLightbox(item)">
-                  <img :src="item.coverImage" :alt="item.title" class="table-thumb" />
-                  <span class="thumb-count-overlay">{{ item.gallery?.length || 1 }}</span>
+                <div class="table-thumb-wrap" @click="item.gallery?.length && openLightbox(item)">
+                  <img v-if="item.coverImage" :src="item.coverImage" :alt="item.title" class="table-thumb" />
+                  <div v-else class="table-thumb-empty">📷</div>
+                  <span class="thumb-count-overlay">{{ item.gallery?.length || 0 }}</span>
                 </div>
               </td>
               <td>
@@ -543,6 +696,10 @@ const prevPhoto = () => {
         </div>
 
         <form class="modal-body" @submit.prevent="savePortfolio">
+          <div v-if="formError" class="form-error-banner">
+            <span>⚠</span> {{ formError }}
+          </div>
+
           <!-- KATEGORI SELECTOR -->
           <div class="form-group">
             <label class="form-label">Kategori Layanan <span class="req">*</span></label>
@@ -604,31 +761,131 @@ const prevPhoto = () => {
             </div>
           </div>
 
-          <!-- FOTO SAMPUL UTAMA -->
+          <!-- 1. UPLOAD FILE FOTO SAMPUL UTAMA -->
           <div class="form-group">
-            <label class="form-label">URL Foto Sampul Utama <span class="req">*</span></label>
-            <input
-              v-model="formData.coverImage"
-              type="url"
-              class="form-control"
-              placeholder="https://images.unsplash.com/..."
-              required
-            />
-            <div v-if="formData.coverImage" class="img-preview-box">
-              <img :src="formData.coverImage" alt="Preview Cover" class="img-preview" />
-              <span>✓ Pratinjau Foto Sampul</span>
+            <label class="form-label">
+              1. Upload Foto Sampul
+              <span v-if="isEditing && existingCoverImageId && !coverFile" class="cover-status-badge">✓ Sampul Terpasang</span>
+            </label>
+            <p class="form-sublabel">Foto utama yang tampil di kartu sampul portofolio.</p>
+
+            <div class="cover-uploader-box">
+              <div v-if="coverPreviewUrl" class="cover-preview-card">
+                <img :src="coverPreviewUrl" alt="Preview Foto Sampul" class="cover-image-preview" />
+                <div class="cover-overlay-actions">
+                  <button type="button" class="btn-cover-action change" @click="triggerCoverFileInput">
+                    📷 {{ isEditing ? 'Ganti Foto Sampul' : 'Pilih Foto Lain' }}
+                  </button>
+                  <button v-if="coverFile" type="button" class="btn-cover-action cancel" @click="removeSelectedCover">
+                    ✕ Batalkan Pilihan
+                  </button>
+                </div>
+                <div class="cover-badge-tag">
+                  {{ coverFile ? (isEditing ? 'Sampul Baru (Siap Diunggah)' : 'Foto Sampul Terpilih') : 'Foto Sampul Saat Ini' }}
+                </div>
+              </div>
+
+              <div v-else class="cover-empty-dropzone" @click="triggerCoverFileInput">
+                <div class="dropzone-camera-icon">📸</div>
+                <div class="dropzone-text">
+                  <strong>Pilih File Foto Sampul</strong>
+                  <span>Klik untuk upload gambar dari perangkat (JPG, PNG, WEBP maks 5MB)</span>
+                </div>
+              </div>
+
+              <input
+                ref="coverFileInputRef"
+                type="file"
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                class="sr-only"
+                @change="handleCoverFileChange"
+              />
             </div>
           </div>
 
-          <!-- FOTO GALERI TAMBAHAN -->
+          <!-- 2. UPLOAD FILE GAMBAR ISI / GALERI (BISA > 1 GAMBAR) -->
           <div class="form-group">
-            <label class="form-label">URL Foto Galeri Tambahan (1 URL per baris)</label>
-            <textarea
-              v-model="formData.galleryUrls"
-              rows="3"
-              class="form-control"
-              placeholder="Masukkan URL foto tambahan untuk galeri lightbox..."
-            ></textarea>
+            <div class="gallery-upload-label-row">
+              <div>
+                <label class="form-label">
+                  2. Upload Gambar Isi / Galeri (Bisa Lebih dari 1 Gambar)
+                </label>
+                <p class="form-sublabel">Pilih beberapa foto sekaligus atau tambahkan bertahap (maks. 12 total foto, 5MB per foto).</p>
+              </div>
+              <span class="gallery-count-pill">
+                {{ totalGalleryCount }} Foto Isi ({{ totalSelectedImagesCount }}/12 Total)
+              </span>
+            </div>
+
+            <div class="gallery-multi-box">
+              <!-- Grid Preview Foto Isi (Existing + Baru) -->
+              <div v-if="existingGalleryImages.length || newGalleryFiles.length" class="gallery-preview-grid">
+                <!-- Foto Isi yang Sudah Tersimpan (Saat Edit) -->
+                <div
+                  v-for="(img, idx) in existingGalleryImages"
+                  :key="img._id || idx"
+                  class="gallery-thumb-item"
+                >
+                  <img :src="img.url" alt="Foto Galeri Tersimpan" class="gallery-thumb-img" />
+                  <span class="gallery-thumb-tag saved">Tersimpan</span>
+                  <button
+                    type="button"
+                    class="gallery-thumb-remove"
+                    title="Hapus foto ini"
+                    @click="removeExistingGalleryImage(img)"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <!-- Foto Isi Baru yang Dipilih -->
+                <div
+                  v-for="(item, idx) in newGalleryFiles"
+                  :key="'new-' + idx"
+                  class="gallery-thumb-item is-new"
+                >
+                  <img :src="item.previewUrl" :alt="item.file.name" class="gallery-thumb-img" />
+                  <span class="gallery-thumb-tag new">Baru</span>
+                  <button
+                    type="button"
+                    class="gallery-thumb-remove"
+                    title="Batalkan foto ini"
+                    @click="removeNewGalleryFile(idx)"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <!-- Tombol Tambah Lagi di Dalam Grid -->
+                <button
+                  v-if="totalSelectedImagesCount < 12"
+                  type="button"
+                  class="gallery-add-more-tile"
+                  @click="triggerGalleryFileInput"
+                >
+                  <span class="plus-icon">+</span>
+                  <span>Tambah Foto</span>
+                </button>
+              </div>
+
+              <!-- Empty Dropzone Saat Belum Ada Foto Isi -->
+              <div v-else class="gallery-empty-dropzone" @click="triggerGalleryFileInput">
+                <div class="dropzone-camera-icon">🖼️</div>
+                <div class="dropzone-text">
+                  <strong>Pilih Satu atau Banyak Gambar Isi Portofolio</strong>
+                  <span>Tahan Ctrl/Shift atau pilih beberapa foto sekaligus (JPG, PNG, WEBP maks 5MB/foto)</span>
+                </div>
+              </div>
+
+              <input
+                ref="galleryFileInputRef"
+                type="file"
+                multiple
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                class="sr-only"
+                @change="handleGalleryFilesChange"
+              />
+            </div>
           </div>
 
           <!-- DESKRIPSI SINGKAT -->
@@ -652,9 +909,9 @@ const prevPhoto = () => {
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-cancel" @click="isFormModalOpen = false">Batal</button>
-            <button type="submit" class="btn-primary">
-              {{ isEditing ? 'Simpan Perubahan' : 'Tambahkan Portofolio' }}
+            <button type="button" class="btn-cancel" :disabled="formSubmitting" @click="isFormModalOpen = false">Batal</button>
+            <button type="submit" class="btn-primary" :disabled="formSubmitting">
+              {{ formSubmitting ? 'Menyimpan & Mengunggah Foto...' : (isEditing ? 'Simpan Perubahan' : 'Tambahkan Portofolio') }}
             </button>
           </div>
         </form>
@@ -1559,6 +1816,282 @@ tr:hover td {
   font-size: 11px;
   color: #10b981;
   font-weight: 500;
+}
+
+.form-sublabel {
+  font-size: 11px;
+  color: #64748b;
+  margin: 0;
+}
+
+.form-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+}
+
+.table-thumb-empty {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+/* UPLOAD FOTO SAMPUL & MULTI-GAMBAR ISI */
+.cover-status-badge {
+  display: inline-block;
+  margin-left: 8px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.cover-uploader-box {
+  margin-top: 4px;
+}
+
+.cover-empty-dropzone,
+.gallery-empty-dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 22px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cover-empty-dropzone:hover,
+.gallery-empty-dropzone:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+}
+
+.dropzone-camera-icon {
+  font-size: 28px;
+}
+
+.dropzone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropzone-text strong {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.dropzone-text span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.cover-preview-card {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  height: 190px;
+  background: #0f172a;
+}
+
+.cover-image-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-overlay-actions {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cover-preview-card:hover .cover-overlay-actions {
+  opacity: 1;
+}
+
+.btn-cover-action {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-cover-action.change {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.btn-cover-action.cancel {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.cover-badge-tag {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.gallery-upload-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.gallery-count-pill {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.gallery-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.gallery-thumb-item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  background: #e2e8f0;
+}
+
+.gallery-thumb-item.is-new {
+  border-color: #6366f1;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.18);
+}
+
+.gallery-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-thumb-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #ffffff;
+}
+
+.gallery-thumb-tag.saved {
+  background: rgba(16, 185, 129, 0.9);
+}
+
+.gallery-thumb-tag.new {
+  background: rgba(79, 70, 229, 0.9);
+}
+
+.gallery-thumb-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(239, 68, 68, 0.92);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s;
+}
+
+.gallery-thumb-remove:hover {
+  transform: scale(1.1);
+  background: #dc2626;
+}
+
+.gallery-add-more-tile {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  border: 2px dashed #94a3b8;
+  background: #ffffff;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.gallery-add-more-tile:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.gallery-add-more-tile .plus-icon {
+  font-size: 22px;
+  line-height: 1;
 }
 
 .checkbox-label {

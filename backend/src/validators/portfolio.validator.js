@@ -22,6 +22,12 @@ const createPortfolioSchema = z
       .trim()
       .min(3, 'Judul portofolio minimal 3 karakter')
       .max(120, 'Judul portofolio maksimal 120 karakter'),
+    client: z
+      .string()
+      .trim()
+      .max(120, 'Nama klien maksimal 120 karakter')
+      .optional()
+      .default(''),
     description: z
       .string()
       .trim()
@@ -48,6 +54,11 @@ const updatePortfolioSchema = z
       .trim()
       .min(3, 'Judul portofolio minimal 3 karakter')
       .max(120, 'Judul portofolio maksimal 120 karakter')
+      .optional(),
+    client: z
+      .string()
+      .trim()
+      .max(120, 'Nama klien maksimal 120 karakter')
       .optional(),
     description: z
       .string()

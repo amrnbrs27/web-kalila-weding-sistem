@@ -33,6 +33,12 @@ const portfolioSchema = new mongoose.Schema(
       maxlength: [120, 'Judul portofolio maksimal 120 karakter'],
       trim: true,
     },
+    client: {
+      type: String,
+      maxlength: [120, 'Nama klien maksimal 120 karakter'],
+      trim: true,
+      default: '',
+    },
     slug: {
       type: String,
       required: [true, 'Slug portofolio wajib diisi'],

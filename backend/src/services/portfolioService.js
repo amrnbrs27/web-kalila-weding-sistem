@@ -46,6 +46,7 @@ function formatPublicPortfolioDetail(doc) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
     description: p.description || '',
     eventDate: p.eventDate || null,
@@ -71,6 +72,7 @@ function formatAdminPortfolio(doc) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
     description: p.description || '',
     eventDate: p.eventDate || null,
@@ -178,6 +180,7 @@ async function getPublicPortfolios(query) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
     description: p.description || '',
     eventDate: p.eventDate || null,
@@ -306,6 +309,7 @@ async function updatePortfolio(id, data) {
   }
 
   if (data.category !== undefined) portfolio.category = data.category;
+  if (data.client !== undefined) portfolio.client = data.client;
   if (data.description !== undefined) portfolio.description = data.description;
   if (data.eventDate !== undefined) portfolio.eventDate = data.eventDate || null;
   if (data.location !== undefined) portfolio.location = data.location;
