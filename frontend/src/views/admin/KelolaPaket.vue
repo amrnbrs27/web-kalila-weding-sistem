@@ -12,7 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['navigate']);
 
 // State Utama
-const packages = ref([]);
+const allPackages = ref([]);
 const loading = ref(false);
 const error = ref('');
 const notification = ref(null);
@@ -23,6 +23,14 @@ const statusFilter = ref('all'); // 'all' | 'true' | 'false'
 const searchQuery = ref('');
 const sortBy = ref('terbaru'); // 'terbaru' | 'harga_asc' | 'harga_desc' | 'nama_asc'
 const viewMode = ref('grid'); // 'grid' | 'table'
+
+// Daftar paket terfilter sesuai tab kategori yang dipilih
+const packages = computed(() => {
+  if (selectedCategory.value === 'semua') {
+    return allPackages.value;
+  }
+  return allPackages.value.filter((p) => p.category === selectedCategory.value);
+});
 
 // Modal Form Tambah/Edit
 const isFormModalOpen = ref(false);
@@ -116,7 +124,7 @@ const handleCoverFileChange = (e) => {
 const removeSelectedCover = () => {
   coverFile.value = null;
   if (isEditing.value && existingCoverImageId.value) {
-    const pkg = packages.value.find((p) => p._id === editingId.value);
+    const pkg = allPackages.value.find((p) => p._id === editingId.value);
     coverPreviewUrl.value = pkg?.images && pkg.images.length > 0 ? pkg.images[0].url : '';
   } else {
     coverPreviewUrl.value = '';
@@ -152,7 +160,6 @@ const fetchPackages = async () => {
   error.value = '';
   try {
     const params = {
-      category: selectedCategory.value !== 'semua' ? selectedCategory.value : undefined,
       isActive: statusFilter.value !== 'all' ? statusFilter.value : undefined,
       q: searchQuery.value.trim() || undefined,
       sort: sortBy.value,
@@ -160,9 +167,9 @@ const fetchPackages = async () => {
     };
     const res = await packageService.getPackages(params);
     if (res.success && res.data?.items) {
-      packages.value = res.data.items;
+      allPackages.value = res.data.items;
     } else {
-      packages.value = [];
+      allPackages.value = [];
     }
   } catch (err) {
     console.error('Gagal memuat paket:', err);
@@ -172,9 +179,9 @@ const fetchPackages = async () => {
   }
 };
 
-// Hitung Statistik Paket
+// Hitung Statistik Paket (Selalu dari semua kategori)
 const stats = computed(() => {
-  const all = packages.value;
+  const all = allPackages.value;
   return {
     total: all.length,
     dekor: all.filter((p) => p.category === 'dekor').length,
@@ -422,7 +429,7 @@ const handleFileUpload = async (event) => {
     if (res.success && res.data?.package) {
       selectedPackageForGallery.value.images = res.data.package.images;
       // Perbarui juga di list paket
-      const target = packages.value.find((p) => p._id === selectedPackageForGallery.value._id);
+      const target = allPackages.value.find((p) => p._id === selectedPackageForGallery.value._id);
       if (target) target.images = res.data.package.images;
       showToast('Foto berhasil diunggah ke paket!');
     }
@@ -441,7 +448,7 @@ const deleteImage = async (imageId) => {
     const res = await packageService.deleteImage(selectedPackageForGallery.value._id, imageId);
     if (res.success && res.data?.package) {
       selectedPackageForGallery.value.images = res.data.package.images;
-      const target = packages.value.find((p) => p._id === selectedPackageForGallery.value._id);
+      const target = allPackages.value.find((p) => p._id === selectedPackageForGallery.value._id);
       if (target) target.images = res.data.package.images;
       showToast('Foto berhasil dihapus.');
     }
@@ -451,8 +458,8 @@ const deleteImage = async (imageId) => {
   }
 };
 
-// Watch Filter & Search
-watch([selectedCategory, statusFilter, sortBy], () => {
+// Watch Filter & Search (selectedCategory tidak perlu fetch ulang karena filter lokal dari allPackages)
+watch([statusFilter, sortBy], () => {
   fetchPackages();
 });
 
