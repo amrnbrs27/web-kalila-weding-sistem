@@ -67,22 +67,26 @@ const totalViewsCount = computed(() =>
 
 // Toggle Status Publish
 const togglePublishStatus = async (art) => {
+  const newStatus = art.isPublished ? 'draft' : 'published';
   try {
     if (art._id) {
-      await postService.updateStatus(art._id, art.isPublished ? 'draft' : 'published');
+      await postService.updateStatus(art._id, newStatus);
     }
+    art.isPublished = !art.isPublished;
+    const statusLabel = art.isPublished ? 'Dipublikasikan' : 'Diubah ke Draft';
+    showToast(`Artikel "${art.title}" berhasil ${statusLabel}!`, 'success');
   } catch (err) {
-    console.warn('[togglePublishStatus] Backend sync notice:', err?.response?.data?.message || err?.message);
+    console.warn('[togglePublishStatus] Backend error:', err?.response?.data?.message || err?.message);
+    showToast(err?.response?.data?.message || 'Gagal mengubah status artikel.', 'warning');
   }
-  art.isPublished = !art.isPublished;
-  const statusLabel = art.isPublished ? 'Dipublikasikan' : 'Diubah ke Draft';
-  showToast(`Artikel "${art.title}" berhasil ${statusLabel}!`, 'success');
 };
 
 // State Modal Form (Create / Edit)
 const showCreateEditModal = ref(false);
 const isEditing = ref(false);
 const currentArticleId = ref(null);
+const formSubmitting = ref(false);
+const formError = ref('');
 
 const form = ref({
   title: '',
@@ -90,12 +94,54 @@ const form = ref({
   category: 'tren-dekorasi',
   author: 'Admin Kalila',
   readTime: '5 menit baca',
-  coverImage: '',
   excerpt: '',
   content: '',
   tagsInput: '',
   isPublished: true,
 });
+
+// Upload File Foto Sampul (Tanpa URL)
+const coverFileInputRef = ref(null);
+const coverFile = ref(null);
+const coverPreviewUrl = ref('');
+const hasExistingCover = ref(false);
+const removeExistingCoverFlag = ref(false);
+
+const triggerCoverFileInput = () => {
+  if (coverFileInputRef.value) {
+    coverFileInputRef.value.click();
+  }
+};
+
+const handleCoverFileChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (file.size > 5 * 1024 * 1024) {
+    formError.value = `Ukuran gambar "${file.name}" melebihi batas maksimal 5MB.`;
+    if (coverFileInputRef.value) coverFileInputRef.value.value = '';
+    return;
+  }
+
+  coverFile.value = file;
+  coverPreviewUrl.value = URL.createObjectURL(file);
+  removeExistingCoverFlag.value = false;
+  formError.value = '';
+};
+
+const removeCoverSelection = () => {
+  coverFile.value = null;
+  if (coverPreviewUrl.value && coverPreviewUrl.value.startsWith('blob:')) {
+    URL.revokeObjectURL(coverPreviewUrl.value);
+  }
+  coverPreviewUrl.value = '';
+  if (hasExistingCover.value) {
+    removeExistingCoverFlag.value = true;
+  }
+  if (coverFileInputRef.value) {
+    coverFileInputRef.value.value = '';
+  }
+};
 
 // Helper auto-generate slug
 const generateSlug = (text) => {
@@ -116,36 +162,66 @@ const onTitleChange = () => {
 const openCreateModal = () => {
   isEditing.value = false;
   currentArticleId.value = null;
+  formError.value = '';
   form.value = {
     title: '',
     slug: '',
     category: 'tren-dekorasi',
     author: 'Admin Kalila',
     readTime: '5 menit baca',
-    coverImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
     excerpt: '',
     content: '',
-    tagsInput: 'Pernikahan, Tips, Kalila',
+    tagsInput: 'pernikahan, tips, kalila',
     isPublished: true,
   };
+  coverFile.value = null;
+  coverPreviewUrl.value = '';
+  hasExistingCover.value = false;
+  removeExistingCoverFlag.value = false;
+  if (coverFileInputRef.value) coverFileInputRef.value.value = '';
   showCreateEditModal.value = true;
 };
 
-const openEditModal = (art) => {
+const openEditModal = async (art) => {
   isEditing.value = true;
-  currentArticleId.value = art.id;
+  currentArticleId.value = art._id || art.id;
+  formError.value = '';
+
+  let fullArt = art;
+  if (art._id && !art.content) {
+    try {
+      const detailRes = await postService.getPostById(art._id);
+      if (detailRes?.data) {
+        fullArt = {
+          ...art,
+          content: detailRes.data.content || '',
+          excerpt: detailRes.data.excerpt || art.excerpt || '',
+          coverImage: detailRes.data.coverImage?.url || art.coverImage || '',
+          tags: detailRes.data.tags || art.tags || [],
+          author: detailRes.data.authorName || art.author || 'Admin Kalila',
+        };
+      }
+    } catch (err) {
+      console.warn('[openEditModal] Gagal memuat detail artikel:', err?.message);
+    }
+  }
+
   form.value = {
-    title: art.title,
-    slug: art.slug,
-    category: art.category,
-    author: art.author,
-    readTime: art.readTime || '5 menit baca',
-    coverImage: art.coverImage,
-    excerpt: art.excerpt,
-    content: art.content,
-    tagsInput: (art.tags || []).join(', '),
-    isPublished: art.isPublished,
+    title: fullArt.title,
+    slug: fullArt.slug,
+    category: fullArt.category,
+    author: fullArt.author,
+    readTime: fullArt.readTime || '5 menit baca',
+    excerpt: fullArt.excerpt || '',
+    content: fullArt.content || '',
+    tagsInput: (fullArt.tags || []).join(', '),
+    isPublished: fullArt.isPublished,
   };
+  coverFile.value = null;
+  coverPreviewUrl.value = fullArt.coverImage || '';
+  hasExistingCover.value = Boolean(fullArt.coverImage);
+  removeExistingCoverFlag.value = false;
+  if (coverFileInputRef.value) coverFileInputRef.value.value = '';
   showCreateEditModal.value = true;
 };
 
@@ -154,96 +230,105 @@ const closeCreateEditModal = () => {
 };
 
 const saveArticle = async () => {
-  if (!form.value.title.trim()) {
-    showToast('Judul artikel wajib diisi!', 'warning');
+  formError.value = '';
+  if (!form.value.title.trim() || form.value.title.trim().length < 3) {
+    formError.value = 'Judul artikel wajib diisi (minimal 3 karakter)!';
+    return;
+  }
+  const contentText = (form.value.content || '').trim();
+  if (!contentText) {
+    formError.value = 'Isi konten artikel wajib diisi!';
     return;
   }
 
-  const categoryObj = categories.find((c) => c.id === form.value.category);
-  const categoryLabel = categoryObj ? categoryObj.label : 'Blog';
-
+  // Normalisasi tags sesuai aturan backend (lowercase, hanya huruf, angka, spasi, strip)
   const tagsArray = form.value.tagsInput
     .split(',')
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
+    .map((t) => t.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim())
+    .filter((t) => t.length >= 2 && t.length <= 30)
+    .filter((t, idx, arr) => arr.indexOf(t) === idx)
+    .slice(0, 5);
 
   const payload = {
     title: form.value.title.trim(),
-    content: form.value.content || 'Konten artikel pernikahan Kalila.',
-    excerpt: form.value.excerpt || undefined,
-    authorName: form.value.author || 'Admin Kalila',
-    status: form.value.isPublished ? 'published' : 'draft',
-    tags: tagsArray.slice(0, 5),
+    content: contentText,
+    excerpt: form.value.excerpt ? form.value.excerpt.trim().slice(0, 300) : '',
+    authorName: (form.value.author || 'Admin Kalila').trim().slice(0, 80),
+    tags: tagsArray,
   };
 
-  if (isEditing.value) {
-    try {
-      const art = articles.value.find((a) => a.id === currentArticleId.value);
-      if (art?._id) {
-        await postService.updatePost(art._id, payload);
-      }
-    } catch (err) {
-      console.warn('[saveArticle] Backend sync notice:', err?.response?.data?.message || err?.message);
-    }
+  formSubmitting.value = true;
+  try {
+    let savedId = currentArticleId.value;
+    const targetStatus = form.value.isPublished ? 'published' : 'draft';
 
-    const idx = articles.value.findIndex((a) => a.id === currentArticleId.value);
-    if (idx !== -1) {
-      articles.value[idx] = {
-        ...articles.value[idx],
-        title: form.value.title,
-        slug: form.value.slug || generateSlug(form.value.title),
-        category: form.value.category,
-        categoryLabel: categoryLabel,
-        author: form.value.author || 'Admin Kalila',
-        readTime: form.value.readTime || '5 menit baca',
-        coverImage: form.value.coverImage || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-        excerpt: form.value.excerpt,
-        content: form.value.content,
-        tags: tagsArray,
-        isPublished: form.value.isPublished,
-      };
-      showToast('Artikel berhasil diperbarui!', 'success');
-    }
-  } else {
-    let createdBackend = null;
-    try {
+    if (isEditing.value) {
+      await postService.updatePost(savedId, payload);
+      await postService.updateStatus(savedId, targetStatus);
+    } else {
       const res = await postService.createPost(payload);
-      createdBackend = res?.data;
-    } catch (err) {
-      console.warn('[saveArticle] Backend sync notice:', err?.response?.data?.message || err?.message);
+      savedId = res?.data?.id || res?.data?._id;
+      if (savedId && targetStatus === 'published') {
+        await postService.updateStatus(savedId, 'published');
+      }
     }
 
-    const newId = createdBackend?._id || `BLOG-0${articles.value.length + 1}`;
-    const newArticle = {
-      id: newId,
-      _id: createdBackend?._id,
-      title: form.value.title,
-      slug: createdBackend?.slug || form.value.slug || generateSlug(form.value.title),
-      category: form.value.category,
-      categoryLabel: categoryLabel,
-      author: form.value.author || 'Admin Kalila',
-      publishedAt: new Date().toISOString().split('T')[0],
-      readTime: form.value.readTime || '5 menit baca',
-      views: 0,
-      coverImage: form.value.coverImage || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-      excerpt: form.value.excerpt,
-      content: form.value.content,
-      tags: tagsArray,
-      isPublished: form.value.isPublished,
-    };
-    articles.value.unshift(newArticle);
-    showToast('Artikel baru berhasil diterbitkan!', 'success');
-  }
+    if (!savedId) {
+      throw new Error('ID artikel tidak ditemukan dari server.');
+    }
 
-  showCreateEditModal.value = false;
+    // Upload atau hapus gambar sampul jika ada perubahan
+    if (coverFile.value) {
+      await postService.uploadCover(savedId, coverFile.value);
+    } else if (isEditing.value && removeExistingCoverFlag.value) {
+      try {
+        await postService.deleteCover(savedId);
+      } catch (delErr) {
+        console.warn('[saveArticle] Gagal menghapus sampul:', delErr?.message);
+      }
+    }
+
+    showToast(
+      isEditing.value
+        ? 'Artikel berhasil diperbarui!'
+        : (form.value.isPublished ? 'Artikel baru berhasil diterbitkan!' : 'Artikel berhasil disimpan sebagai draft!'),
+      'success'
+    );
+    showCreateEditModal.value = false;
+    await fetchPosts();
+  } catch (err) {
+    console.error('[saveArticle] Error:', err);
+    formError.value = err?.response?.data?.message || err?.message || 'Gagal menyimpan artikel.';
+    showToast(formError.value, 'warning');
+  } finally {
+    formSubmitting.value = false;
+  }
 };
 
 // State Modal Preview
 const showPreviewModal = ref(false);
 const previewArticle = ref(null);
 
-const openPreviewModal = (art) => {
-  previewArticle.value = art;
+const openPreviewModal = async (art) => {
+  let fullArt = { ...art };
+  if (art._id && !art.content) {
+    try {
+      const detailRes = await postService.getPostById(art._id);
+      if (detailRes?.data) {
+        fullArt = {
+          ...art,
+          content: detailRes.data.content || '',
+          excerpt: detailRes.data.excerpt || art.excerpt || '',
+          coverImage: detailRes.data.coverImage?.url || art.coverImage || '',
+          tags: detailRes.data.tags || art.tags || [],
+          author: detailRes.data.authorName || art.author || 'Admin Kalila',
+        };
+      }
+    } catch (err) {
+      console.warn('[openPreviewModal] Gagal memuat isi artikel:', err?.message);
+    }
+  }
+  previewArticle.value = fullArt;
   showPreviewModal.value = true;
 };
 
@@ -266,11 +351,12 @@ const executeDelete = async () => {
       if (articleToDelete.value._id) {
         await postService.deletePost(articleToDelete.value._id);
       }
+      articles.value = articles.value.filter((a) => a.id !== articleToDelete.value.id && a._id !== articleToDelete.value.id);
+      showToast(`Artikel "${articleToDelete.value.title}" telah dihapus.`, 'success');
     } catch (err) {
-      console.warn('[executeDelete] Backend sync notice:', err?.response?.data?.message || err?.message);
+      console.warn('[executeDelete] Backend error:', err?.response?.data?.message || err?.message);
+      showToast(err?.response?.data?.message || 'Gagal menghapus artikel.', 'warning');
     }
-    articles.value = articles.value.filter((a) => a.id !== articleToDelete.value.id && a._id !== articleToDelete.value.id);
-    showToast(`Artikel "${articleToDelete.value.title}" telah dihapus.`, 'success');
   }
   showDeleteModal.value = false;
   articleToDelete.value = null;
@@ -278,25 +364,31 @@ const executeDelete = async () => {
 
 const fetchPosts = async () => {
   try {
-    const res = await postService.getPosts();
-    if (res?.data?.posts && res.data.posts.length > 0) {
-      articles.value = res.data.posts.map((p) => ({
-        id: p._id,
-        _id: p._id,
-        title: p.title,
-        slug: p.slug,
-        category: p.category || 'tips-pernikahan',
-        categoryLabel: p.category ? categories.find(c => c.id === p.category)?.label || 'Tips' : 'Tips & Panduan',
-        author: p.authorName || p.author?.name || 'Admin Kalila',
-        publishedAt: p.publishedAt ? p.publishedAt.split('T')[0] : (p.createdAt ? p.createdAt.split('T')[0] : ''),
-        readTime: p.readTimeMinutes ? `${p.readTimeMinutes} menit baca` : '5 menit baca',
-        views: p.viewCount || 0,
-        coverImage: p.coverImage?.url || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80',
-        excerpt: p.excerpt || '',
-        content: p.content || '',
-        tags: p.tags || [],
-        isPublished: p.status === 'published',
-      }));
+    const res = await postService.getPosts({ limit: 100 });
+    const list = res?.data?.items || res?.data?.posts || (Array.isArray(res?.data) ? res.data : []);
+    if (Array.isArray(list)) {
+      articles.value = list.map((p) => {
+        const postId = p._id || p.id;
+        return {
+          id: postId,
+          _id: postId,
+          title: p.title,
+          slug: p.slug,
+          category: p.category || 'tips-pernikahan',
+          categoryLabel: p.category ? categories.find((c) => c.id === p.category)?.label || 'Tips' : 'Tips & Panduan',
+          author: p.authorName || p.author?.name || 'Admin Kalila',
+          publishedAt: p.publishedAt ? p.publishedAt.split('T')[0] : (p.createdAt ? p.createdAt.split('T')[0] : ''),
+          readTime: p.readingTimeMinutes ? `${p.readingTimeMinutes} menit baca` : '5 menit baca',
+          views: p.viewCount || 0,
+          coverImage: p.cover || p.coverImage?.url || '',
+          excerpt: p.excerpt || '',
+          content: p.content || '',
+          tags: p.tags || [],
+          isPublished: p.status === 'published',
+        };
+      });
+    } else {
+      articles.value = [];
     }
   } catch (err) {
     console.warn('[KelolaBlog] Gagal memuat dari backend:', err?.message);
@@ -444,7 +536,10 @@ onMounted(() => {
       >
         <!-- CARD COVER -->
         <div class="card-cover-wrapper">
-          <img :src="art.coverImage" :alt="art.title" class="card-cover-img" />
+          <img v-if="art.coverImage" :src="art.coverImage" :alt="art.title" class="card-cover-img" />
+          <div v-else class="card-cover-empty">
+            <span>📰</span>
+          </div>
           <div class="cover-overlay">
             <button class="btn-quick-preview" @click="openPreviewModal(art)">
               <span>ðŸ‘</span> Pratinjau
@@ -524,7 +619,8 @@ onMounted(() => {
         <tbody>
           <tr v-for="art in filteredArticles" :key="art.id">
             <td>
-              <img :src="art.coverImage" :alt="art.title" class="table-thumb" />
+              <img v-if="art.coverImage" :src="art.coverImage" :alt="art.title" class="table-thumb" />
+              <div v-else class="table-thumb-empty">📰</div>
             </td>
             <td>
               <div class="table-title-wrap">
@@ -592,10 +688,13 @@ onMounted(() => {
             <span class="modal-eyebrow">EDITOR ARTIKEL KALILA</span>
             <h2 class="modal-title">{{ isEditing ? 'Edit Artikel' : 'Tulis Artikel Baru' }}</h2>
           </div>
-          <button class="btn-close-modal" @click="closeCreateEditModal">âœ•</button>
+          <button class="btn-close-modal" @click="closeCreateEditModal">✕</button>
         </div>
 
         <form class="modal-body-form" @submit.prevent="saveArticle">
+          <div v-if="formError" class="form-error-banner">
+            <span>⚠</span> {{ formError }}
+          </div>
           <div class="form-layout-columns">
             <!-- SISI KIRI: KONTEN UTAMA -->
             <div class="form-main-col">
@@ -677,27 +776,52 @@ onMounted(() => {
 
             <!-- SISI KANAN: PENGATURAN & MEDIA -->
             <div class="form-side-col">
-              <!-- COVER IMAGE -->
+              <!-- COVER IMAGE (UPLOAD FILE LANGSUNG, TANPA URL) -->
               <div class="side-card">
-                <label class="form-label">Foto Sampul (Cover Image)</label>
-                <input
-                  v-model="form.coverImage"
-                  type="url"
-                  class="form-input"
-                  placeholder="https://images.unsplash.com/..."
-                />
+                <label class="form-label">
+                  Foto Sampul (Cover Image)
+                  <span v-if="isEditing && hasExistingCover && !coverFile" class="cover-badge-saved">✓ Terpasang</span>
+                </label>
+
                 <div class="cover-preview-box">
-                  <img
-                    v-if="form.coverImage"
-                    :src="form.coverImage"
-                    alt="Preview Cover"
-                    class="cover-preview-img"
-                  />
-                  <div v-else class="cover-placeholder">
-                    <span>ðŸ–¼</span>
-                    <p>Masukkan link URL gambar untuk melihat pratinjau</p>
+                  <template v-if="coverPreviewUrl">
+                    <img
+                      :src="coverPreviewUrl"
+                      alt="Preview Cover"
+                      class="cover-preview-img"
+                    />
+                    <div class="cover-actions-overlay">
+                      <button type="button" class="btn-cover-mini change" @click="triggerCoverFileInput">
+                        📷 Ganti Gambar
+                      </button>
+                      <button type="button" class="btn-cover-mini remove" @click="removeCoverSelection">
+                        ✕ Hapus
+                      </button>
+                    </div>
+                  </template>
+                  <div v-else class="cover-placeholder clickable" @click="triggerCoverFileInput">
+                    <span>📸</span>
+                    <strong>Upload Gambar Sampul</strong>
+                    <p>Klik untuk pilih foto (JPG, PNG, WEBP maks 5MB)</p>
                   </div>
                 </div>
+
+                <button
+                  v-if="coverPreviewUrl"
+                  type="button"
+                  class="btn-upload-cover-link"
+                  @click="triggerCoverFileInput"
+                >
+                  📁 Pilih File Gambar Lain
+                </button>
+
+                <input
+                  ref="coverFileInputRef"
+                  type="file"
+                  accept="image/png, image/jpeg, image/jpg, image/webp"
+                  class="sr-only"
+                  @change="handleCoverFileChange"
+                />
               </div>
 
               <!-- TAGS & WAKTU BACA -->
@@ -746,11 +870,11 @@ onMounted(() => {
 
           <!-- MODAL ACTIONS -->
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="closeCreateEditModal">
+            <button type="button" class="btn-secondary" :disabled="formSubmitting" @click="closeCreateEditModal">
               Batal
             </button>
-            <button type="submit" class="btn-primary-gold">
-              {{ isEditing ? 'Simpan Perubahan' : 'Terbitkan Artikel' }}
+            <button type="submit" class="btn-primary-gold" :disabled="formSubmitting">
+              {{ formSubmitting ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Terbitkan Artikel') }}
             </button>
           </div>
         </form>
@@ -783,7 +907,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="reader-cover-wrap">
+          <div v-if="previewArticle.coverImage" class="reader-cover-wrap">
             <img :src="previewArticle.coverImage" :alt="previewArticle.title" class="reader-cover-img" />
           </div>
 
@@ -1767,11 +1891,12 @@ onMounted(() => {
 }
 
 .cover-preview-box {
-  margin-top: 10px;
-  height: 140px;
+  position: relative;
+  margin-top: 8px;
+  height: 165px;
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -1785,15 +1910,153 @@ onMounted(() => {
 
 .cover-placeholder {
   text-align: center;
-  padding: 10px;
-  color: #94a3b8;
+  padding: 14px;
+  color: #64748b;
   font-size: 11.5px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cover-placeholder.clickable {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cover-placeholder.clickable:hover {
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .cover-placeholder span {
-  font-size: 24px;
+  font-size: 28px;
   display: block;
-  margin-bottom: 4px;
+}
+
+.cover-placeholder strong {
+  font-size: 12.5px;
+  color: #0f172a;
+}
+
+.cover-placeholder p {
+  margin: 0;
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.cover-actions-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cover-preview-box:hover .cover-actions-overlay {
+  opacity: 1;
+}
+
+.btn-cover-mini {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-cover-mini.change {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.btn-cover-mini.remove {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.btn-upload-cover-link {
+  margin-top: 8px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-upload-cover-link:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.cover-badge-saved {
+  display: inline-block;
+  margin-left: 6px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+
+.form-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.card-cover-empty {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+}
+
+.table-thumb-empty {
+  width: 56px;
+  height: 40px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .publish-toggle-box {
