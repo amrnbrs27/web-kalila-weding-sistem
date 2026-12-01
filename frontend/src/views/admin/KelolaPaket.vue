@@ -34,12 +34,19 @@ const formError = ref('');
 // Form Data Model
 const formData = ref({
   category: 'dekor',
+  cateringType: 'prasmanan', // 'prasmanan' | 'stall' | 'nasi_box'
   name: '',
   price: '',
   decorWidthMeter: 6, // Khusus Dekor: Panjang/Lebar Dekor (Meter -> decorWidthCm)
   inclusionsText: '', // Deskripsi / Daftar Menu (Isi paket) ditulis per baris
   isActive: true,
 });
+
+const formatCateringType = (type) => {
+  if (type === 'stall') return 'Stall';
+  if (type === 'nasi_box') return 'Nasi Box';
+  return 'Prasmanan';
+};
 
 // Metadata Sederhana per Kategori
 const categoryMeta = computed(() => {
@@ -200,6 +207,7 @@ const openCreateModal = (presetCategory = null) => {
   preservedOptionalFields.value = {};
   formData.value = {
     category: initialCategory,
+    cateringType: 'prasmanan',
     name: '',
     price: '',
     decorWidthMeter: 6,
@@ -243,6 +251,7 @@ const openEditModal = (pkg) => {
 
   formData.value = {
     category: pkg.category,
+    cateringType: pkg.cateringType || 'prasmanan',
     name: pkg.name,
     price: pkg.price,
     decorWidthMeter: pkg.decorWidthCm ? pkg.decorWidthCm / 100 : 6,
@@ -302,6 +311,11 @@ const submitPackageForm = async () => {
     // Khusus kategori dekor sertakan decorWidthCm
     if (formData.value.category === 'dekor') {
       payload.decorWidthCm = Math.round(Number(formData.value.decorWidthMeter) * 100);
+      payload.cateringType = '';
+    } else if (formData.value.category === 'catering') {
+      payload.cateringType = formData.value.cateringType || 'prasmanan';
+    } else {
+      payload.cateringType = '';
     }
 
     let savedPkgId = editingId.value;
@@ -680,10 +694,10 @@ onMounted(() => {
           </div>
 
           <div v-else-if="pkg.category === 'catering'" class="decor-spec-box catering">
-            <div class="spec-icon">🍱</div>
+            <div class="spec-icon">{{ pkg.cateringType === 'stall' ? '🍲' : pkg.cateringType === 'nasi_box' ? '📦' : '🍱' }}</div>
             <div class="spec-text">
-              <strong>{{ pkg.servingTypeOrCapacity || 'Prasmanan / Pax' }}</strong>
-              <small>{{ pkg.floralComposition || 'Standar Menu Halal &amp; Higienis' }}</small>
+              <strong>{{ formatCateringType(pkg.cateringType) }}</strong>
+              <small>{{ formatRupiah(pkg.price) }} / porsi</small>
             </div>
           </div>
 
@@ -799,7 +813,7 @@ onMounted(() => {
                   📐 {{ formatDecorWidth(pkg.decorWidthCm) }}
                 </span>
                 <span v-else-if="pkg.category === 'catering'" class="decor-width-tag catering">
-                  🍱 {{ pkg.servingTypeOrCapacity || 'Prasmanan / Pax' }}
+                  {{ pkg.cateringType === 'stall' ? '🍲' : pkg.cateringType === 'nasi_box' ? '📦' : '🍱' }} {{ formatCateringType(pkg.cateringType) }}
                 </span>
                 <span v-else-if="pkg.category === 'wedding'" class="decor-width-tag wedding">
                   🏛️ {{ pkg.servingTypeOrCapacity || 'All-in Venue' }}
@@ -899,6 +913,60 @@ onMounted(() => {
                 <span class="radio-icon">💍</span>
                 <div class="radio-desc">
                   <strong>Wedding</strong>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- PILIHAN JENIS CATERING (KHUSUS KATEGORI CATERING) -->
+          <div v-if="formData.category === 'catering'" class="form-group">
+            <label class="form-label">Jenis Catering <span class="req">*</span></label>
+            <div class="category-radio-group">
+              <label
+                class="category-radio-card"
+                :class="{ selected: formData.cateringType === 'prasmanan' }"
+              >
+                <input
+                  v-model="formData.cateringType"
+                  type="radio"
+                  value="prasmanan"
+                  class="sr-only"
+                />
+                <span class="radio-icon">🍱</span>
+                <div class="radio-desc">
+                  <strong>Prasmanan</strong>
+                </div>
+              </label>
+
+              <label
+                class="category-radio-card"
+                :class="{ selected: formData.cateringType === 'stall' }"
+              >
+                <input
+                  v-model="formData.cateringType"
+                  type="radio"
+                  value="stall"
+                  class="sr-only"
+                />
+                <span class="radio-icon">🍲</span>
+                <div class="radio-desc">
+                  <strong>Stall</strong>
+                </div>
+              </label>
+
+              <label
+                class="category-radio-card"
+                :class="{ selected: formData.cateringType === 'nasi_box' }"
+              >
+                <input
+                  v-model="formData.cateringType"
+                  type="radio"
+                  value="nasi_box"
+                  class="sr-only"
+                />
+                <span class="radio-icon">📦</span>
+                <div class="radio-desc">
+                  <strong>Nasi Box</strong>
                 </div>
               </label>
             </div>

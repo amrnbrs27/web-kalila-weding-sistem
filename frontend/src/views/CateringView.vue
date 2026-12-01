@@ -128,7 +128,18 @@
         </div>
 
         <!-- 3. Packages Grid (3 Columns matching Figma) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+        <div v-if="loading" class="text-center py-14">
+          <div class="inline-block animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#C5A265]"></div>
+          <p class="mt-3 text-xs sm:text-sm text-stone-400 font-light">Memuat paket catering...</p>
+        </div>
+
+        <div v-else-if="!currentPackages.length" class="text-center py-14 bg-[#181311] border border-[#2B211C] rounded-2xl">
+          <p class="text-2xl text-[#C5A265] mb-2">🍽️</p>
+          <h3 class="font-serif text-lg text-white">Belum Ada Paket {{ activeCategory === 'stall' ? 'Stall' : activeCategory === 'nasi_box' ? 'Nasi Box' : 'Prasmanan' }}</h3>
+          <p class="text-xs text-stone-400 mt-1">Silakan hubungi tim kami atau cek kategori catering lainnya.</p>
+        </div>
+
+        <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
           <div
             v-for="pkg in currentPackages"
             :key="pkg.id"
@@ -271,8 +282,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 import { useToastStore } from "../stores/toast.js";
@@ -285,168 +297,64 @@ const toast = useToastStore();
 
 const activeCategory = ref("prasmanan");
 const selectedPackage = ref(null);
+const dbCateringPackages = ref([]);
+const loading = ref(true);
 
 const whatsappNumber = "6281234567890";
 const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket catering pernikahan."
 )}`;
 
-// Prasmanan Packages matching Figma Design
-const prasmananPackages = [
-  {
-    id: "prasmanan-silver",
-    name: "Paket Prasmanan Silver",
-    price: 21000,
-    description: "Menu lengkap untuk acara Anda.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Premium",
-      "Olahan Ayam (Ayam Goreng Lengkuas / Rica / Fillet Asam Manis)",
-      "Sayur Pilihan (Capcay Goreng / Cah Brokoli Bakso)",
-      "Sup Segar (Sup Kimlo / Sup Mutiara / Sup Ayam Jagung)",
-      "Sambal Goreng Kentang Krecek",
-      "Kerupuk Udang",
-      "Buah Potong Segar (Semangka & Melon)",
-      "Puding Cocktail + Vla Vanilla",
-      "Air Mineral Cup"
-    ]
-  },
-  {
-    id: "prasmanan-gold",
-    name: "Paket Prasmanan Gold",
-    price: 27000,
-    description: "Pilihan menu premium dengan rasa istimewa.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Premium & Nasi Goreng Spesial",
-      "Olahan Daging Sapi (Rendang / Daging Balado / Rolade Daging Sapi)",
-      "Olahan Ayam (Ayam Bakar Madu / Ayam Suwir Pedas Manis)",
-      "Sup Spesial (Sup Buntut / Sup Merah Sosis)",
-      "Sayur Pilihan (Cah Kailan Daging Cincang / Capcay Seafood)",
-      "Sambal Goreng Ati Ampela Kapri",
-      "Kerupuk Udang Super",
-      "Buah Potong Segar 3 Macam",
-      "Puding Coklat & Aneka Buah + Vla",
-      "Es Buah Segar & Air Mineral Cup"
-    ]
-  },
-  {
-    id: "prasmanan-deluxe",
-    name: "Paket Prasmanan Deluxe",
-    price: 35000,
-    description: "Pengalaman bersantap terbaik untuk momen spesial.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Organik & Nasi Liwet / Nasi Kebuli Berempah",
-      "Menu Utama Sapi (Beef Black Pepper / Teriyaki / Empal Gentong)",
-      "Menu Utama Ikan/Seafood (Fillet Gurame Asam Manis / Udang Crispy)",
-      "Menu Olahan Ayam (Chicken Cordon Bleu / Ayam Panggang Kalila)",
-      "Sup Signature (Zuppa Soup / Tom Yum Seafood)",
-      "Sayur Eksklusif (Baby Corn Jamur Shiitake / Asparagus Kepiting)",
-      "Sambal Goreng Hati Daging Giling",
-      "Kerupuk Udang Premium",
-      "Sweet Corner & Aneka Puding Mini Cup",
-      "Buah Potong Eksklusif & Infused Water / Es Sarang Burung"
-    ]
+const resolveCateringType = (pkg) => {
+  if (pkg.cateringType && ['prasmanan', 'stall', 'nasi_box'].includes(pkg.cateringType)) {
+    return pkg.cateringType;
   }
-];
+  const lower = (pkg.name || '').toLowerCase();
+  if (lower.includes('stall') || lower.includes('gubukan')) return 'stall';
+  if (lower.includes('box') || lower.includes('kotak')) return 'nasi_box';
+  return 'prasmanan';
+};
 
-// Stall Packages (When user switches to Stall)
-const stallPackages = [
-  {
-    id: "stall-sate-ayam",
-    name: "Stall Sate Ayam Madura",
-    price: 15000,
-    description: "Sate ayam empuk bumbu kacang khas dengan lontong.",
-    image: HeroCleanBg,
-    inclusions: [
-      "5 Tusuk Sate Ayam Daging Pilihan",
-      "Lontong Daun Pisang Lembut",
-      "Bumbu Kacang Gurih Legit Khas",
-      "Acar Timun & Sambal Rawit"
-    ]
-  },
-  {
-    id: "stall-zuppa-soup",
-    name: "Stall Zuppa Soup",
-    price: 16000,
-    description: "Cream soup lezat dengan puff pastry gurih renyah.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Cream Soup Ayam & Jamur Jagung Manis",
-      "Puff Pastry Panggang Renyah Mengembang",
-      "Saus Sambal Sachet & Lada Bubuk"
-    ]
-  },
-  {
-    id: "stall-kambing-guling",
-    name: "Stall Kambing Guling",
-    price: 25000,
-    description: "Daging kambing muda panggang empuk dengan bumbu kecap pedas.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Daging Kambing Muda Bakar Empuk Tanpa Bau",
-      "Lontong Daun",
-      "Bumbu Kecap Cabai Rawit & Tomat Segar",
-      "Kerupuk Melinjo / Emping"
-    ]
-  }
-];
+const fetchCateringPackages = async () => {
+  loading.value = true;
+  try {
+    const res = await api.get('/packages?category=catering&limit=50');
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
 
-// Nasi Box Packages (When user switches to Nasi Box)
-const nasiBoxPackages = [
-  {
-    id: "nasi-box-silver",
-    name: "Nasi Box Silver",
-    price: 22000,
-    description: "Pilihan hemat dan lezat untuk berbagai acara Anda.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Harum",
-      "Ayam Goreng Kalasan / Kremes",
-      "Sambal Goreng Kentang",
-      "Tumis Buncis Jagung Manis",
-      "Kerupuk & Sambal Terasi",
-      "Pisang Segar & Air Mineral Cup"
-    ]
-  },
-  {
-    id: "nasi-box-gold",
-    name: "Nasi Box Gold",
-    price: 28000,
-    description: "Pilihan menu favorit dengan lauk daging istimewa.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih / Nasi Kuning Gurih",
-      "Rendang Daging Sapi Empuk",
-      "Telur Balado Bulat",
-      "Capcay Goreng Bakso",
-      "Kerupuk Udang & Sambal Bajak",
-      "Jeruk Manis & Air Mineral Botol 330ml"
-    ]
-  },
-  {
-    id: "nasi-box-deluxe",
-    name: "Nasi Box Deluxe",
-    price: 35000,
-    description: "Sajian kotak eksklusif lengkap dengan dessert manis.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Liwet / Nasi Kebuli Beras Pilihan",
-      "Daging Sapi Lada Hitam / Empal",
-      "Ayam Suwir Rica Kemangi",
-      "Urap Sayur / Cah Brokoli Sosis",
-      "Peyek Kacang Renyah / Emping",
-      "Puding Cup Coklat & Buah Potong",
-      "Jus Buah Segar Kemasan"
-    ]
+    if (Array.isArray(items) && items.length > 0) {
+      dbCateringPackages.value = items.map((p) => ({
+        id: p.slug || p._id,
+        _id: p._id,
+        slug: p.slug || p._id,
+        cateringType: resolveCateringType(p),
+        name: p.name,
+        price: p.price || 0,
+        description: p.description || 'Menu catering istimewa dari Kalila Wedding & Catering.',
+        image: p.images && p.images.length > 0 && p.images[0].url ? p.images[0].url : HeroCleanBg,
+        inclusions: Array.isArray(p.inclusions) ? p.inclusions : [],
+      }));
+    } else {
+      dbCateringPackages.value = [];
+    }
+  } catch (err) {
+    console.warn('[CateringView] Gagal memuat paket catering dari API:', err?.message);
+    dbCateringPackages.value = [];
+  } finally {
+    loading.value = false;
   }
-];
+};
+
+onMounted(() => {
+  fetchCateringPackages();
+});
 
 const currentPackages = computed(() => {
-  if (activeCategory.value === "stall") return stallPackages;
-  if (activeCategory.value === "nasi_box") return nasiBoxPackages;
-  return prasmananPackages;
+  return dbCateringPackages.value.filter(
+    (p) => p.cateringType === activeCategory.value
+  );
 });
 
 const formatPrice = (val) => {

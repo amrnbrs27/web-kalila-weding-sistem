@@ -16,6 +16,7 @@ exports.createPackageSchema = z
     category: z.enum(['dekor', 'catering', 'wedding'], {
       errorMap: () => ({ message: 'Kategori harus salah satu dari: dekor, catering, wedding' }),
     }),
+    cateringType: z.enum(['prasmanan', 'stall', 'nasi_box', '']).optional().default(''),
     name: z.string().trim().min(1, 'Nama paket wajib diisi'),
     price: z.coerce
       .number({ required_error: 'Harga paket wajib diisi' })
@@ -67,6 +68,7 @@ exports.updatePackageSchema = z
         errorMap: () => ({ message: 'Kategori harus salah satu dari: dekor, catering, wedding' }),
       })
       .optional(),
+    cateringType: z.enum(['prasmanan', 'stall', 'nasi_box', '']).optional(),
     name: z.string().trim().min(1, 'Nama paket tidak boleh kosong').optional(),
     price: z.coerce
       .number()

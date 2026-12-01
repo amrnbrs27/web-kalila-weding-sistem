@@ -296,6 +296,9 @@ async function updatePackage(id, data) {
   }
 
   if (data.category) pkg.category = data.category;
+  if (data.cateringType !== undefined) {
+    pkg.cateringType = (data.category || pkg.category) === 'catering' ? data.cateringType : '';
+  }
   if (data.price !== undefined) pkg.price = data.price;
   if (data.description !== undefined) pkg.description = data.description;
   if (data.inclusions !== undefined) pkg.inclusions = data.inclusions;

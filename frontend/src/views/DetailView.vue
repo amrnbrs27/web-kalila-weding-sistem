@@ -756,6 +756,11 @@ const formatStageWidth = (pkg) => {
     const meter = pkg.decorWidthCm / 100;
     return `${meter} Meter`;
   }
+  if (pkg.category === 'catering') {
+    if (pkg.cateringType === 'stall') return 'Stall / Gubukan';
+    if (pkg.cateringType === 'nasi_box') return 'Nasi Box / Kotak';
+    if (pkg.cateringType === 'prasmanan') return 'Prasmanan / Pax';
+  }
   if (pkg.servingTypeOrCapacity) {
     return pkg.servingTypeOrCapacity;
   }
