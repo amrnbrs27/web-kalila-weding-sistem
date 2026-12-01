@@ -380,10 +380,10 @@ async function updateBookingStatus(id, { status: newStatus, reason, refundNote }
 
   // Validasi transisi status
   const validTransitions = {
-    menunggu_dp: ['dibatalkan'],
-    menunggu_verifikasi: ['dibatalkan'],
-    terkonfirmasi: ['berlangsung', 'dibatalkan'],
-    berlangsung: ['selesai'],
+    menunggu_dp: ['selesai', 'dibatalkan'],
+    menunggu_verifikasi: ['selesai', 'dibatalkan'],
+    terkonfirmasi: ['berlangsung', 'selesai', 'dibatalkan'],
+    berlangsung: ['selesai', 'dibatalkan'],
   };
 
   const allowed = validTransitions[cur] || [];

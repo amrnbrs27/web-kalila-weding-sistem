@@ -86,9 +86,31 @@ const stats = computed(() => {
   };
 });
 
-// Filtered Bookings
+// State Riwayat Pesanan (Selesai)
+const showOrderHistory = ref(false);
+const historySearchQuery = ref('');
+
+// Helper cek apakah tanggal acara sudah lewat dari hari ini
+const getTodayStr = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const isPastEvent = (eventDate) => {
+  if (!eventDate) return false;
+  return eventDate < getTodayStr();
+};
+
+// Filtered Bookings (Daftar Pesanan Aktif - secara default menyembunyikan yang sudah Selesai agar masuk Riwayat)
 const filteredBookings = computed(() => {
   return bookings.value.filter((b) => {
+    // Jika filter status = 'all', tampilkan pesanan yang belum selesai (pesanan selesai ada di Riwayat Pesanan)
+    if (selectedStatus.value === 'all' && b.status === 'selesai') {
+      return false;
+    }
     // Kategori
     if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) {
       return false;
@@ -120,6 +142,25 @@ const filteredBookings = computed(() => {
     if (sortBy.value === 'tanggal_desc') return new Date(b.eventDate) - new Date(a.eventDate);
     return new Date(b.createdAt) - new Date(a.createdAt);
   });
+});
+
+// Daftar Riwayat Pesanan (Pesanan yang sudah Selesai)
+const completedBookings = computed(() => {
+  return bookings.value
+    .filter((b) => {
+      if (b.status !== 'selesai') return false;
+      if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) return false;
+      if (historySearchQuery.value.trim()) {
+        const q = historySearchQuery.value.toLowerCase().trim();
+        const matchNumber = b.id.toLowerCase().includes(q) || b.bookingNumber.toLowerCase().includes(q);
+        const matchCustomer = b.customer.name.toLowerCase().includes(q) || b.customer.phone.includes(q);
+        const matchEvent = b.eventName.toLowerCase().includes(q) || b.location.toLowerCase().includes(q);
+        const matchPkg = b.package.name.toLowerCase().includes(q);
+        if (!matchNumber && !matchCustomer && !matchEvent && !matchPkg) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
 });
 
 // Format Helper
@@ -304,22 +345,61 @@ const saveSettlement = async () => {
 };
 
 // ==================== MODAL UBAH STATUS PESANAN ====================
+const completingOrderId = ref(null);
+
+const markOrderCompleted = async (b) => {
+  if (!b || b.status === 'selesai' || b.status === 'dibatalkan') return;
+  completingOrderId.value = b._id || b.id;
+  const note = isPastEvent(b.eventDate)
+    ? 'Acara sudah lewat tanggal & ditandai selesai oleh admin'
+    : 'Pesanan ditandai selesai oleh admin';
+
+  try {
+    if (b._id) {
+      await bookingService.updateStatus(b._id, 'selesai', note);
+    }
+    b.status = 'selesai';
+    if (!Array.isArray(b.statusHistory)) b.statusHistory = [];
+    b.statusHistory.push({
+      status: 'selesai',
+      time: 'Hari ini',
+      note,
+    });
+    showToast(`Pesanan ${b.id} ditandai Selesai & masuk ke Riwayat Pesanan!`);
+    if (activeDetailBooking.value && activeDetailBooking.value.id === b.id) {
+      isDetailModalOpen.value = false;
+    }
+    emit('order-updated');
+  } catch (err) {
+    console.error('[markOrderCompleted] Error:', err);
+    showToast(err?.response?.data?.message || 'Gagal menandai pesanan selesai.', 'error');
+  } finally {
+    completingOrderId.value = null;
+  }
+};
+
 const updateStatusDirectly = async (b, newStatus) => {
+  if (newStatus === 'selesai') {
+    await markOrderCompleted(b);
+    return;
+  }
   try {
     if (b._id) {
       await bookingService.updateStatus(b._id, newStatus);
     }
+    b.status = newStatus;
+    if (!Array.isArray(b.statusHistory)) b.statusHistory = [];
+    b.statusHistory.push({
+      status: newStatus,
+      time: 'Hari ini',
+      note: `Status diubah menjadi "${statusLabel(newStatus)}" oleh admin`,
+    });
+    showToast(`Status pesanan ${b.id} diubah menjadi "${statusLabel(newStatus)}".`);
+    emit('order-updated');
   } catch (err) {
-    console.warn('[updateStatusDirectly] Backend sync notice:', err?.response?.data?.message || err?.message);
+    console.warn('[updateStatusDirectly] Backend sync error:', err?.response?.data?.message || err?.message);
+    showToast(err?.response?.data?.message || 'Gagal mengubah status pesanan.', 'error');
   }
-  b.status = newStatus;
-  b.statusHistory.push({
-    status: newStatus,
-    time: 'Hari ini',
-    note: `Status diubah menjadi "${statusLabel(newStatus)}" oleh admin`,
-  });
-  showToast(`Status pesanan ${b.id} diubah menjadi "${statusLabel(newStatus)}".`);
-  emit('order-updated');
 };
 
 // ==================== MODAL BATALKAN PESANAN ====================
@@ -992,10 +1072,17 @@ onMounted(async () => {
             >
               <!-- TANGGAL ACARA -->
               <td>
-                <div class="draft-date-badge">
+                <div class="draft-date-badge" :class="{ 'is-past': isPastEvent(b.eventDate) && b.status !== 'selesai' && b.status !== 'dibatalkan' }">
                   <span class="cal-icon">📅</span>
                   <strong>{{ formatDateIndo(b.eventDate) }}</strong>
                 </div>
+                <span
+                  v-if="isPastEvent(b.eventDate) && b.status !== 'selesai' && b.status !== 'dibatalkan'"
+                  class="past-event-tag"
+                  title="Tanggal acara telah lewat, tandai sebagai Selesai"
+                >
+                  ⏰ Lewat Tanggal
+                </span>
                 <div class="order-sub-id">
                   <small>{{ b.id }}</small>
                   <span class="source-micro-tag" :class="b.source">
@@ -1071,6 +1158,16 @@ onMounted(async () => {
                     Detail ➔
                   </button>
                   <button
+                    v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
+                    class="btn-action complete"
+                    :class="{ highlighted: isPastEvent(b.eventDate) }"
+                    :disabled="completingOrderId === (b._id || b.id)"
+                    title="Tandai Pesanan Sudah Selesai"
+                    @click="markOrderCompleted(b)"
+                  >
+                    {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
+                  </button>
+                  <button
                     v-if="b.paymentStatus !== 'lunas' && b.status !== 'dibatalkan'"
                     class="btn-action success"
                     title="Catat Pelunasan"
@@ -1125,7 +1222,16 @@ onMounted(async () => {
 
           <div class="card-detail-item">
             <span>Tanggal:</span>
-            <strong>📅 {{ formatDateIndo(b.eventDate) }}</strong>
+            <strong :class="{ 'text-amber': isPastEvent(b.eventDate) && b.status !== 'selesai' && b.status !== 'dibatalkan' }">
+              📅 {{ formatDateIndo(b.eventDate) }}
+              <span
+                v-if="isPastEvent(b.eventDate) && b.status !== 'selesai' && b.status !== 'dibatalkan'"
+                class="past-event-tag"
+                style="margin-left: 6px; margin-top: 0;"
+              >
+                ⏰ Lewat
+              </span>
+            </strong>
           </div>
 
           <div class="card-detail-item">
@@ -1150,6 +1256,15 @@ onMounted(async () => {
             Detail Pesanan
           </button>
           <button
+            v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
+            class="btn-action complete"
+            :class="{ highlighted: isPastEvent(b.eventDate) }"
+            :disabled="completingOrderId === (b._id || b.id)"
+            @click="markOrderCompleted(b)"
+          >
+            {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
+          </button>
+          <button
             v-if="b.paymentStatus !== 'lunas' && b.status !== 'dibatalkan'"
             class="btn-action success"
             @click="openSettlementModal(b)"
@@ -1158,6 +1273,123 @@ onMounted(async () => {
           </button>
         </div>
       </article>
+    </div>
+
+    <!-- ==================== TOMBOL & PANEL RIWAYAT PESANAN SELESAI ==================== -->
+    <div class="history-section-wrapper">
+      <div class="history-toggle-bar">
+        <button
+          type="button"
+          class="btn-history-toggle"
+          :class="{ active: showOrderHistory }"
+          @click="showOrderHistory = !showOrderHistory"
+        >
+          <span class="history-btn-left">
+            <span class="history-icon">📜</span>
+            <span>{{ showOrderHistory ? 'Sembunyikan Riwayat Pesanan' : 'Riwayat Pesanan' }}</span>
+          </span>
+          <span class="history-btn-right">
+            <span class="history-count-pill">{{ completedBookings.length }} Selesai</span>
+            <span class="history-chevron">{{ showOrderHistory ? '▲' : '▼' }}</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- PANEL DAFTAR RIWAYAT PESANAN YANG SUDAH SELESAI -->
+      <div v-if="showOrderHistory" class="panel table-panel history-panel">
+        <div class="history-panel-header">
+          <div>
+            <h3>📜 Riwayat Pesanan Selesai</h3>
+            <p>Daftar seluruh pesanan yang acaranya telah terlaksana dan ditandai selesai.</p>
+          </div>
+          <div class="search-input-wrap history-search">
+            <span class="search-icon">🔍</span>
+            <input
+              v-model="historySearchQuery"
+              type="text"
+              placeholder="Cari riwayat ID, pelanggan, acara..."
+            />
+            <button v-if="historySearchQuery" class="clear-search" @click="historySearchQuery = ''">×</button>
+          </div>
+        </div>
+
+        <div v-if="!completedBookings.length" class="history-empty-state">
+          <p>Belum ada pesanan yang ditandai selesai.</p>
+          <small>Klik tombol <strong>✓ Selesai</strong> pada daftar pesanan di atas untuk memindahkan pesanan yang sudah terlaksana ke riwayat ini.</small>
+        </div>
+
+        <div v-else class="table-wrapper">
+          <table class="orders-table-synced">
+            <thead>
+              <tr>
+                <th style="width: 140px;">Tanggal Acara</th>
+                <th style="width: 170px;">Nama Pemesan</th>
+                <th style="width: 190px;">Nama Acara</th>
+                <th style="width: 170px;">Lokasi / Venue</th>
+                <th style="width: 140px;">Paket &amp; Harga</th>
+                <th style="width: 130px;">Status</th>
+                <th style="width: 160px; text-align: right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="hb in completedBookings"
+                :key="hb.id"
+                class="clickable-row order-row history-row"
+                @click="openDetailModal(hb)"
+              >
+                <td>
+                  <div class="draft-date-badge">
+                    <span class="cal-icon">📅</span>
+                    <strong>{{ formatDateIndo(hb.eventDate) }}</strong>
+                  </div>
+                  <div class="order-sub-id">
+                    <small>{{ hb.id }}</small>
+                    <span class="source-micro-tag" :class="hb.source">
+                      {{ hb.source === 'manual' ? 'Manual' : 'Web' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-customer-cell">
+                    <strong>👤 {{ hb.customer.name }}</strong>
+                    <small class="text-muted">{{ hb.customer.phone }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-event-name">
+                    <strong>{{ hb.eventName }}</strong>
+                    <span class="cat-micro-pill" :class="hb.category">
+                      {{ hb.category === 'dekor' ? '🌸 Dekor' : hb.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="venue-text">{{ hb.location }}</span>
+                </td>
+                <td>
+                  <div class="draft-desc-cell">
+                    <strong class="pkg-name-highlight">{{ hb.package.name }}</strong>
+                    <small class="draft-price-text">{{ formatRupiah(hb.package.price) }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="status-stack">
+                    <span class="status-badge selesai">✓ Selesai</span>
+                    <span class="payment-badge" :class="hb.paymentStatus">{{ paymentLabel(hb.paymentStatus) }}</span>
+                  </div>
+                </td>
+                <td class="text-right" @click.stop>
+                  <div class="action-btn-group">
+                    <button class="btn-action primary" @click="openDetailModal(hb)">Detail</button>
+                    <button class="btn-action" title="Cetak Invoice" @click="openInvoiceModal(hb)">🖨️ Invoice</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== MODAL DETAIL PESANAN ==================== -->
@@ -1399,6 +1631,15 @@ onMounted(async () => {
 
           <div class="footer-buttons">
             <button
+              v-if="activeDetailBooking.status !== 'selesai' && activeDetailBooking.status !== 'dibatalkan'"
+              type="button"
+              class="btn-complete-detail"
+              :disabled="completingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              @click="markOrderCompleted(activeDetailBooking)"
+            >
+              ✓ {{ completingOrderId === (activeDetailBooking._id || activeDetailBooking.id) ? 'Memproses...' : 'Tandai Selesai' }}
+            </button>
+            <button
               type="button"
               class="btn-invoice-quick"
               :class="activeDetailBooking.paymentStatus"
@@ -1408,7 +1649,7 @@ onMounted(async () => {
               🖨️ {{ activeDetailBooking.paymentStatus === 'lunas' ? 'Cetak Invoice Pelunasan (PDF)' : 'Cetak Invoice Booking (PDF)' }}
             </button>
             <button
-              v-if="activeDetailBooking.status !== 'dibatalkan'"
+              v-if="activeDetailBooking.status !== 'dibatalkan' && activeDetailBooking.status !== 'selesai'"
               class="btn-danger"
               @click="openCancelModal(activeDetailBooking)"
             >
@@ -5058,6 +5299,180 @@ tr:hover td {
 
 .text-amber {
   color: #d97706;
+}
+
+/* ==================== FITUR SELESAI & RIWAYAT PESANAN ==================== */
+.past-event-tag {
+  display: inline-block;
+  margin-top: 4px;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.draft-date-badge.is-past {
+  color: #b45309;
+}
+
+.btn-action.complete {
+  background: #eef2ff;
+  color: #4338ca;
+  border-color: #c7d2fe;
+}
+
+.btn-action.complete:hover {
+  background: #4f46e5;
+  color: #ffffff;
+  border-color: #4338ca;
+}
+
+.btn-action.complete.highlighted {
+  background: #059669;
+  color: #ffffff;
+  border-color: #047857;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+}
+
+.btn-action.complete.highlighted:hover {
+  background: #047857;
+}
+
+.btn-complete-detail {
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #047857;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-complete-detail:hover {
+  background: #047857;
+}
+
+.history-section-wrapper {
+  margin-top: 20px;
+}
+
+.history-toggle-bar {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-history-toggle {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 13px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.btn-history-toggle:hover,
+.btn-history-toggle.active {
+  background: #f8fafc;
+  border-color: #6366f1;
+  border-style: solid;
+  color: #1e293b;
+}
+
+.history-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-icon {
+  font-size: 16px;
+}
+
+.history-btn-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-count-pill {
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+.btn-history-toggle.active .history-count-pill {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.history-chevron {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.history-panel {
+  margin-top: 14px;
+  border-top: 3px solid #10b981;
+}
+
+.history-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-wrap: wrap;
+}
+
+.history-panel-header h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.history-panel-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.history-search {
+  width: 260px;
+}
+
+.history-empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  color: #64748b;
+}
+
+.history-empty-state p {
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.history-row {
+  background: #fcfdfd;
 }
 
 </style>
