@@ -180,20 +180,23 @@
           </div>
 
           <!-- Description Section -->
-          <div class="space-y-2.5">
+          <div
+            v-if="currentPackage.description && currentPackage.description.trim() !== (currentPackage.inclusions || []).join('\n').trim()"
+            class="space-y-2.5"
+          >
             <h2 class="font-serif text-xl sm:text-2xl text-white font-medium">
               Deskripsi Paket
             </h2>
-            <p class="text-xs sm:text-sm text-stone-300 leading-relaxed font-light">
+            <p class="text-xs sm:text-sm text-stone-300 leading-relaxed font-light whitespace-pre-line">
               {{ currentPackage.description }}
             </p>
           </div>
 
           <!-- Inclusions & Facility List (Grid Checklist) -->
-          <div class="space-y-4">
+          <div v-if="(currentPackage.inclusions || []).length > 0" class="space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="font-serif text-xl sm:text-2xl text-white font-medium">
-                Kelengkapan &amp; Fasilitas Paket
+                {{ currentPackage.category === 'catering' ? 'Daftar Menu &amp; Isi Paket' : 'Kelengkapan &amp; Fasilitas Paket' }}
               </h2>
               <span class="text-xs text-[#C5A265] font-medium">
                 {{ (currentPackage.inclusions || []).length }} Item Termasuk

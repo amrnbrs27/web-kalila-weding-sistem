@@ -35,147 +35,50 @@ const formError = ref('');
 const formData = ref({
   category: 'dekor',
   name: '',
-  tagline: '',
-  badge: '',
   price: '',
-  description: '',
-  decorWidthMeter: 6, // Meter (dikonversi ke decorWidthCm saat submit)
-  servingTypeOrCapacity: '', // Tipe penyajian (Catering) / Kapasitas Tamu (Wedding)
-  floralComposition: 'Fresh & Artificial',
-  lightingAmbiance: 'Full Spot & Warm Ambiance',
-  inclusionsText: '', // Ditulis manual satu baris per rincian
+  decorWidthMeter: 6, // Khusus Dekor: Panjang/Lebar Dekor (Meter -> decorWidthCm)
+  inclusionsText: '', // Deskripsi / Daftar Menu (Isi paket) ditulis per baris
   isActive: true,
 });
 
-// Metadata Dinamis Berdasarkan Kategori Layanan
+// Metadata Sederhana per Kategori
 const categoryMeta = computed(() => {
   const cat = formData.value.category;
   if (cat === 'catering') {
     return {
-      title: 'Kategori Catering',
-      badgeClass: 'catering',
-      icon: '🍽️',
-      namePlaceholder: 'Contoh: Paket Prasmanan Gold, Paket Nasi Box VIP',
-      priceHelper: 'Harga per porsi / pax (misal: 27000 atau 35000), atau total paket',
-      taglinePlaceholder: 'Contoh: CATERING PRASMANAN, PRASMANAN VIP, NASI BOX PREMIUM',
-      badgePlaceholder: 'Contoh: Menu Terfavorit, Best Value, Hemat Lezat, VIP Gold',
-      spec1Label: 'Tipe Penyajian & Minimal Pemesanan',
-      spec1Placeholder: 'Contoh: Prasmanan / Pax (Min. 200 Porsi), Nasi Box, Gubukan',
-      spec2Label: 'Standar Menu & Pilihan Lauk',
-      spec2Placeholder: 'Contoh: Halal, Higienis, Olahan Sapi & Ayam Pilihan',
-      spec3Label: 'Peralatan Makan & Layanan Pramusaji',
-      spec3Placeholder: 'Contoh: Chafing Dish Roll Top Mewah & Waiter Standby',
-      inclusionsLabel: 'Daftar Menu Hidangan & Fasilitas Catering',
-      inclusionsSublabel: 'Tuliskan daftar menu makanan/minuman dan fasilitas per baris (tekan Enter untuk menu baru).',
-      inclusionsPlaceholder: `Nasi Putih Premium Harum & Nasi Liwet Berempah
-Olahan Daging Sapi (Rendang / Daging Balado / Beef Teriyaki)
-Olahan Ayam (Ayam Bakar Madu / Ayam Goreng Lengkuas)
-Sup Spesial (Sup Buntut Sapi / Sup Kimlo / Sup Mutiara)
-Sayur Pilihan (Capcay Seafood / Cah Brokoli Jamur)
-Sambal Goreng Kentang Krecek & Ati Sapi
-Kerupuk Udang Super & Aneka Sambal Pilihan
-Buah Potong Segar 3 Macam (Semangka, Melon, Nanas)
-Dessert: Puding Buah Cocktail + Vla Vanilla
-Minuman: Es Sarang Burung / Es Buah & Air Mineral Cup
-Peralatan Makan Chafing Dish Roll Top Mewah
-Pramusaji / Waiter Standby Berseragam Rapi`,
+      nameLabel: 'Nama Paket',
+      namePlaceholder: 'Contoh: Paket Prasmanan Gold',
+      priceLabel: 'Harga Paket per Porsi (Rp)',
+      pricePlaceholder: 'Contoh: 35000',
+      priceHelperSuffix: '/ porsi',
+      contentLabel: 'Deskripsi / Daftar Menu (Isi Paketnya)',
+      contentPlaceholder: `Contoh:\nNasi Putih & Nasi Goreng Spesial\nRendang Daging Sapi\nAyam Bakar Madu\nSup Kimlo Segar\nCapcay Seafood\nBuah Potong, Puding & Air Mineral`,
     };
   }
-
   if (cat === 'wedding') {
     return {
-      title: 'Kategori Wedding (All-in-One)',
-      badgeClass: 'wedding',
-      icon: '💍',
-      namePlaceholder: 'Contoh: Grand Diamond Wedding, Intimate Royal Wedding',
-      priceHelper: 'Total biaya paket lengkap pernikahan All-in (misal: 45000000)',
-      taglinePlaceholder: 'Contoh: ALL-IN LUXURY, GRAND WEDDING, ROYAL INTIMATE',
-      badgePlaceholder: 'Contoh: Paket Terlengkap, Exclusive VIP, All-in-One',
-      spec1Label: 'Kapasitas Tamu & Estimasi Venue',
-      spec1Placeholder: 'Contoh: 500 - 1000 Tamu / All-in Venue, Intimate 200 Tamu',
-      spec2Label: 'Cakupan Vendor & Layanan All-in',
-      spec2Placeholder: 'Contoh: Dekorasi + Catering + Rias Pengantin + WO + Foto',
-      spec3Label: 'Dokumentasi & Tim Wedding Organizer',
-      spec3Placeholder: 'Contoh: Foto Liputan & Cinematic Video + 6 Personel WO Standby',
-      inclusionsLabel: 'Kelengkapan Paket Pernikahan Lengkap (All-in)',
-      inclusionsSublabel: 'Tuliskan seluruh rincian vendor dan fasilitas per baris (tekan Enter untuk baris baru).',
-      inclusionsPlaceholder: `Dekorasi Pelaminan Eksklusif 10-12 Meter + Full Fresh Florals
-Catering Prasmanan 500 Porsi (Menu Utama Lengkap + 3 Gubukan)
-Rias & Tata Busana Pengantin (Akad + Resepsi, 3x Ganti)
-Rias & Busana 2 Pasang Orang Tua & 4 Penerima Tamu
-Dokumentasi Lengkap: Foto Liputan & Cinematic Highlight Video
-Album Kolase Eksklusif 20 Halaman + Flashdisk All Files
-Master of Ceremony (MC) Akad Nikah & Resepsi Profesional
-Sound System 5000 Watt + Hiburan Musik Akustik / Solo Keyboard
-Tim Wedding Organizer (WO) 6 Personel Standby dari Temu Manten
-Buku Tamu Eksklusif + Spidol & Kotak Angpao (Dipinjamkan)
-Mobil Pengantin Hias (Innova Reborn / Camry) + Driver & BBM`,
+      nameLabel: 'Nama Paket',
+      namePlaceholder: 'Contoh: Grand Diamond Wedding',
+      priceLabel: 'Harga Paket (Rp)',
+      pricePlaceholder: 'Contoh: 45000000',
+      priceHelperSuffix: '',
+      contentLabel: 'Deskripsi / Daftar Menu',
+      contentPlaceholder: `Contoh:\nDekorasi Pelaminan 10 Meter\nCatering Prasmanan 500 Porsi\nRias & Busana Pengantin\nDokumentasi Foto & Video\nTim Wedding Organizer & MC`,
     };
   }
-
-  // Default Dekorasi
   return {
-    title: 'Kategori Dekorasi',
-    badgeClass: 'dekor',
-    icon: '🌸',
-    namePlaceholder: 'Contoh: Dahlia Wedding, Economy Wedding',
-    priceHelper: 'Total biaya paket dekorasi pelaminan (misal: 5500000)',
-    taglinePlaceholder: 'Contoh: FAVORITE CHOICE, DEKORASI HEMAT, LUXURY DECOR',
-    badgePlaceholder: 'Contoh: Paling Diminati, Best Seller, Hemat Budget',
-    spec1Label: 'Lebar Kanvas Self Design (Meter)',
-    spec1Placeholder: 'Lebar panggung dalam meter (pembatas kanvas 2D)',
-    spec2Label: 'Komposisi Bunga',
-    spec2Placeholder: 'Contoh: Fresh & Artificial Florals, Full Fresh Florals',
-    spec3Label: 'Konsep Pencahayaan',
-    spec3Placeholder: 'Contoh: Full Spot & Warm Ambiance, Spotlight Panggung',
-    inclusionsLabel: 'Kelengkapan & Fasilitas Dekorasi',
-    inclusionsSublabel: 'Tuliskan rincian fasilitas secara manual (satu baris per fasilitas, tekan Enter untuk baris baru).',
-    inclusionsPlaceholder: `Backdrop Pelaminan 8 Meter Konsep Minimalis Modern
-Standing Flowers 4 Titik Full Fresh Florals
-Mini Garden Rimbun dengan Rumput & Bunga Segar Pilihan
-Gazebo / Pergola Pintu Masuk Elegan
-Karpet Jalan Rose Petal Sepanjang Pintu Masuk
-Lighting Warm White Ambience & Spotlight Panggung
-1 Pasang Kursi Mempelai & 2 Pasang Kursi Orang Tua
-Meja Akad Nikah + Bunga Meja Segar
-Kotak Angpao 2 Buah + Gembok`,
+    nameLabel: 'Nama Paket',
+    namePlaceholder: 'Contoh: Dahlia Wedding',
+    priceLabel: 'Harga Paket (Rp)',
+    pricePlaceholder: 'Contoh: 5500000',
+    priceHelperSuffix: '',
+    contentLabel: 'Deskripsi / Daftar Menu (Isi Paketnya)',
+    contentPlaceholder: `Contoh:\nBackdrop Pelaminan Bunga Segar\nStanding Flowers 4 Titik\nMini Garden & Karpet Jalan\nLighting Sorot Warm White\nKursi Pengantin & Meja Akad`,
   };
 });
 
-// Penyesuaian Kategori Dinamis
-const setCategory = (cat) => {
-  formData.value.category = cat;
-  if (!isEditing.value) {
-    if (cat === 'catering') {
-      if (!formData.value.servingTypeOrCapacity) {
-        formData.value.servingTypeOrCapacity = 'Prasmanan / Pax (Min. 200 Porsi)';
-      }
-      if (!formData.value.floralComposition || formData.value.floralComposition === 'Fresh & Artificial' || formData.value.floralComposition === 'Fresh & Artificial Florals') {
-        formData.value.floralComposition = 'Halal, Higienis & Fresh';
-      }
-      if (!formData.value.lightingAmbiance || formData.value.lightingAmbiance === 'Full Spot & Warm Ambiance') {
-        formData.value.lightingAmbiance = 'Chafing Dish Roll Top & Waiter Standby';
-      }
-    } else if (cat === 'wedding') {
-      if (!formData.value.servingTypeOrCapacity) {
-        formData.value.servingTypeOrCapacity = '500 - 1000 Tamu / All-in Venue';
-      }
-      if (!formData.value.floralComposition || formData.value.floralComposition === 'Fresh & Artificial' || formData.value.floralComposition === 'Fresh & Artificial Florals') {
-        formData.value.floralComposition = 'Dekorasi + Catering + MUA + WO + Foto';
-      }
-      if (!formData.value.lightingAmbiance || formData.value.lightingAmbiance === 'Full Spot & Warm Ambiance') {
-        formData.value.lightingAmbiance = 'Foto & Cinematic Video + 6 Kru WO Standby';
-      }
-    } else if (cat === 'dekor') {
-      if (!formData.value.floralComposition || formData.value.floralComposition === 'Halal, Higienis & Fresh' || formData.value.floralComposition === 'Dekorasi + Catering + MUA + WO + Foto') {
-        formData.value.floralComposition = 'Fresh & Artificial Florals';
-      }
-      if (!formData.value.lightingAmbiance || formData.value.lightingAmbiance === 'Chafing Dish Roll Top & Waiter Standby' || formData.value.lightingAmbiance === 'Foto & Cinematic Video + 6 Kru WO Standby') {
-        formData.value.lightingAmbiance = 'Full Spot & Warm Ambiance';
-      }
-    }
-  }
-};
+// Simpan field opsional lama agar tidak hilang saat edit
+const preservedOptionalFields = ref({});
 
 // Upload & Ganti Foto Sampul
 const coverFileInputRef = ref(null);
@@ -294,17 +197,12 @@ const openCreateModal = (presetCategory = null) => {
   formError.value = '';
   const initialCategory = presetCategory || (selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor');
 
+  preservedOptionalFields.value = {};
   formData.value = {
     category: initialCategory,
     name: '',
-    tagline: '',
-    badge: '',
     price: '',
-    description: '',
     decorWidthMeter: 6,
-    servingTypeOrCapacity: initialCategory === 'catering' ? 'Prasmanan / Pax (Min. 200 Porsi)' : (initialCategory === 'wedding' ? '500 - 1000 Tamu / All-in Venue' : ''),
-    floralComposition: initialCategory === 'catering' ? 'Halal, Higienis & Fresh' : (initialCategory === 'wedding' ? 'Dekorasi + Catering + MUA + WO + Foto' : 'Fresh & Artificial Florals'),
-    lightingAmbiance: initialCategory === 'catering' ? 'Chafing Dish Roll Top & Waiter Standby' : (initialCategory === 'wedding' ? 'Foto & Cinematic Video + 6 Kru WO Standby' : 'Full Spot & Warm Ambiance'),
     inclusionsText: '',
     isActive: true,
   };
@@ -322,23 +220,33 @@ const openEditModal = (pkg) => {
   isEditing.value = true;
   editingId.value = pkg._id;
   formError.value = '';
-  
-  const incText = Array.isArray(pkg.inclusions)
-    ? pkg.inclusions.join('\n')
-    : (pkg.inclusions || '');
+
+  const incList = Array.isArray(pkg.inclusions) ? pkg.inclusions : [];
+  const desc = (pkg.description || '').trim();
+  const incJoined = incList.join('\n').trim();
+
+  // Gabungkan deskripsi dan daftar isi secara rapi tanpa duplikasi
+  let combinedText = '';
+  if (desc && incJoined) {
+    combinedText = desc === incJoined ? incJoined : `${desc}\n${incJoined}`;
+  } else {
+    combinedText = incJoined || desc;
+  }
+
+  preservedOptionalFields.value = {
+    tagline: pkg.tagline || '',
+    badge: pkg.badge || '',
+    floralComposition: pkg.floralComposition || '',
+    lightingAmbiance: pkg.lightingAmbiance || '',
+    servingTypeOrCapacity: pkg.servingTypeOrCapacity || '',
+  };
 
   formData.value = {
     category: pkg.category,
     name: pkg.name,
-    tagline: pkg.tagline || '',
-    badge: pkg.badge || '',
     price: pkg.price,
-    description: pkg.description || '',
     decorWidthMeter: pkg.decorWidthCm ? pkg.decorWidthCm / 100 : 6,
-    servingTypeOrCapacity: pkg.servingTypeOrCapacity || (pkg.category === 'catering' ? 'Prasmanan / Pax' : (pkg.category === 'wedding' ? 'All-in Venue' : '')),
-    floralComposition: pkg.floralComposition || (pkg.category === 'catering' ? 'Halal, Higienis & Fresh' : (pkg.category === 'wedding' ? 'Dekorasi + Catering + MUA + WO + Foto' : 'Fresh & Artificial Florals')),
-    lightingAmbiance: pkg.lightingAmbiance || (pkg.category === 'catering' ? 'Chafing Dish Roll Top & Waiter Standby' : (pkg.category === 'wedding' ? 'Foto & Cinematic Video + 6 Kru WO Standby' : 'Full Spot & Warm Ambiance')),
-    inclusionsText: incText,
+    inclusionsText: combinedText,
     isActive: pkg.isActive !== undefined ? pkg.isActive : true,
   };
 
@@ -366,16 +274,16 @@ const submitPackageForm = async () => {
   }
   if (formData.value.category === 'dekor') {
     if (!formData.value.decorWidthMeter || Number(formData.value.decorWidthMeter) <= 0) {
-      formError.value = 'Lebar dekor wajib diisi untuk kategori dekor (pembatas Self Design)';
+      formError.value = 'Panjang dekor wajib diisi untuk kategori dekor';
       return;
     }
   }
 
   formSubmitting.value = true;
   try {
-    // Parsing rincian fasilitas dari teks baris
-    const parsedInclusions = formData.value.inclusionsText
-      ? formData.value.inclusionsText
+    const rawText = (formData.value.inclusionsText || '').trim();
+    const parsedInclusions = rawText
+      ? rawText
           .split('\n')
           .map((line) => line.replace(/^[•\-\*✓\d+\.]\s*/, '').trim())
           .filter((line) => line.length > 0)
@@ -384,15 +292,11 @@ const submitPackageForm = async () => {
     const payload = {
       name: formData.value.name.trim(),
       category: formData.value.category,
-      tagline: formData.value.tagline.trim(),
-      badge: formData.value.badge.trim(),
       price: Math.round(Number(formData.value.price)),
-      description: formData.value.description.trim(),
-      floralComposition: formData.value.floralComposition.trim(),
-      lightingAmbiance: formData.value.lightingAmbiance.trim(),
-      servingTypeOrCapacity: formData.value.servingTypeOrCapacity ? formData.value.servingTypeOrCapacity.trim() : '',
+      description: rawText,
       inclusions: parsedInclusions,
       isActive: Boolean(formData.value.isActive),
+      ...(isEditing.value ? preservedOptionalFields.value : {}),
     };
 
     // Khusus kategori dekor sertakan decorWidthCm
@@ -948,12 +852,11 @@ onMounted(() => {
 
           <!-- KATEGORI SELECTOR -->
           <div class="form-group">
-            <label class="form-label">Kategori Layanan <span class="req">*</span></label>
+            <label class="form-label">Pilih Kategori Paket <span class="req">*</span></label>
             <div class="category-radio-group">
               <label
                 class="category-radio-card"
                 :class="{ selected: formData.category === 'dekor' }"
-                @click="setCategory('dekor')"
               >
                 <input
                   v-model="formData.category"
@@ -963,15 +866,13 @@ onMounted(() => {
                 />
                 <span class="radio-icon">🌸</span>
                 <div class="radio-desc">
-                  <strong>Paket Dekor</strong>
-                  <small>Pelaminan &amp; Kanvas 2D</small>
+                  <strong>Dekorasi</strong>
                 </div>
               </label>
 
               <label
                 class="category-radio-card"
                 :class="{ selected: formData.category === 'catering' }"
-                @click="setCategory('catering')"
               >
                 <input
                   v-model="formData.category"
@@ -981,15 +882,13 @@ onMounted(() => {
                 />
                 <span class="radio-icon">🍽️</span>
                 <div class="radio-desc">
-                  <strong>Paket Catering</strong>
-                  <small>Menu prasmanan, porsi &amp; lauk</small>
+                  <strong>Catering</strong>
                 </div>
               </label>
 
               <label
                 class="category-radio-card"
                 :class="{ selected: formData.category === 'wedding' }"
-                @click="setCategory('wedding')"
               >
                 <input
                   v-model="formData.category"
@@ -999,52 +898,33 @@ onMounted(() => {
                 />
                 <span class="radio-icon">💍</span>
                 <div class="radio-desc">
-                  <strong>Paket Wedding</strong>
-                  <small>All-in: Dekor, Catering, WO, MUA</small>
+                  <strong>Wedding</strong>
                 </div>
               </label>
             </div>
           </div>
 
-          <!-- PETUNJUK KATEGORI AKTIF -->
-          <div class="category-guidance-banner" :class="formData.category">
-            <span class="guidance-icon">{{ categoryMeta.icon }}</span>
-            <div class="guidance-text">
-              <strong>Formulir Khusus {{ categoryMeta.title }}</strong>
-              <span v-if="formData.category === 'dekor'">
-                Konfigurasi khusus dekorasi pelaminan: ukuran kanvas 2D Self Design, bunga pelaminan, tata cahaya, dan fasilitas panggung.
-              </span>
-              <span v-else-if="formData.category === 'catering'">
-                Konfigurasi khusus catering: tipe penyajian (prasmanan/box/stall), standar menu lauk, peralatan makan roll-top, dan pramusaji.
-              </span>
-              <span v-else>
-                Konfigurasi khusus pernikahan All-in-One: kapasitas venue/tamu, vendor all-in (MUA, dekor, catering), dokumentasi foto/video, dan tim WO.
-              </span>
-            </div>
-          </div>
-
-          <!-- FOTO SAMPUL UTAMA (COVER IMAGE) -->
+          <!-- 1. GAMBAR SAMPUL -->
           <div class="form-group">
             <label class="form-label">
-              Foto Sampul Paket
+              Gambar Sampul
               <span v-if="isEditing && existingCoverImageId" class="cover-status-badge">✓ Sampul Terpasang</span>
             </label>
-            <p class="form-sublabel">Foto utama yang akan tampil di kartu paket katalog pelanggan.</p>
 
             <div class="cover-uploader-box">
               <!-- Preview Foto Sampul -->
               <div v-if="coverPreviewUrl" class="cover-preview-card">
-                <img :src="coverPreviewUrl" alt="Foto Sampul" class="cover-image-preview" />
+                <img :src="coverPreviewUrl" alt="Gambar Sampul" class="cover-image-preview" />
                 <div class="cover-overlay-actions">
                   <button type="button" class="btn-cover-action change" @click="triggerCoverFileInput">
-                    📷 {{ isEditing ? 'Ganti Foto Sampul' : 'Pilih Foto Lain' }}
+                    📷 {{ isEditing ? 'Ganti Gambar Sampul' : 'Pilih Gambar Lain' }}
                   </button>
                   <button v-if="coverFile" type="button" class="btn-cover-action cancel" @click="removeSelectedCover">
-                    ✕ Batalkan Pilihan
+                    ✕ Batalkan
                   </button>
                 </div>
                 <div class="cover-badge-tag">
-                  {{ coverFile ? (isEditing ? 'Foto Baru (Siap Disimpan)' : 'Foto Sampul Terpilih') : 'Foto Sampul Saat Ini' }}
+                  {{ coverFile ? (isEditing ? 'Gambar Baru (Siap Disimpan)' : 'Gambar Terpilih') : 'Gambar Saat Ini' }}
                 </div>
               </div>
 
@@ -1052,8 +932,8 @@ onMounted(() => {
               <div v-else class="cover-empty-dropzone" @click="triggerCoverFileInput">
                 <div class="dropzone-camera-icon">📸</div>
                 <div class="dropzone-text">
-                  <strong>Pilih Foto Sampul Paket</strong>
-                  <span>Klik untuk browse gambar (JPG, PNG, WEBP maks 10MB)</span>
+                  <strong>Upload Gambar Sampul</strong>
+                  <span>Klik untuk memilih gambar (JPG, PNG, WEBP maks 10MB)</span>
                 </div>
               </div>
 
@@ -1067,215 +947,68 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="form-grid-2">
-            <!-- NAMA PAKET -->
-            <div class="form-group">
-              <label class="form-label">Nama Paket <span class="req">*</span></label>
+          <!-- 2. NAMA PAKET -->
+          <div class="form-group">
+            <label class="form-label">{{ categoryMeta.nameLabel }} <span class="req">*</span></label>
+            <input
+              v-model="formData.name"
+              type="text"
+              class="form-control"
+              :placeholder="categoryMeta.namePlaceholder"
+              required
+            />
+          </div>
+
+          <!-- 3. HARGA PAKET (PER PORSI UNTUK CATERING) -->
+          <div class="form-group">
+            <label class="form-label">{{ categoryMeta.priceLabel }} <span class="req">*</span></label>
+            <div class="input-prefix-wrap">
+              <span class="input-prefix">Rp</span>
               <input
-                v-model="formData.name"
-                type="text"
-                class="form-control"
-                :placeholder="categoryMeta.namePlaceholder"
+                v-model="formData.price"
+                type="number"
+                min="0"
+                step="1000"
+                class="form-control with-prefix"
+                :placeholder="categoryMeta.pricePlaceholder"
                 required
               />
             </div>
+            <small class="helper-text">
+              {{ formatRupiah(formData.price) }} {{ categoryMeta.priceHelperSuffix }}
+            </small>
+          </div>
 
-            <!-- HARGA PAKET -->
-            <div class="form-group">
-              <label class="form-label">Harga Paket (Rp) <span class="req">*</span></label>
-              <div class="input-prefix-wrap">
-                <span class="input-prefix">Rp</span>
-                <input
-                  v-model="formData.price"
-                  type="number"
-                  min="0"
-                  step="1000"
-                  class="form-control with-prefix"
-                  :placeholder="formData.category === 'catering' ? 'Contoh: 35000' : 'Contoh: 5500000'"
-                  required
-                />
-              </div>
-              <small class="helper-text">{{ formatRupiah(formData.price) }} — {{ categoryMeta.priceHelper }}</small>
+          <!-- 4. PANJANG DEKOR (KHUSUS KATEGORI DEKOR) -->
+          <div v-if="formData.category === 'dekor'" class="form-group">
+            <label class="form-label">Panjang Dekor (Meter) <span class="req">*</span></label>
+            <div class="meter-input-row">
+              <input
+                v-model="formData.decorWidthMeter"
+                type="number"
+                min="1"
+                max="50"
+                step="0.5"
+                class="form-control meter-input"
+                placeholder="Contoh: 8"
+                required
+              />
+              <span class="meter-unit">Meter</span>
+              <span class="cm-equivalent">({{ Math.round(Number(formData.decorWidthMeter || 0) * 100) }} cm)</span>
             </div>
           </div>
 
-          <div class="form-grid-2">
-            <!-- TAGLINE / KICKER DI DETAIL VIEW -->
-            <div class="form-group">
-              <label class="form-label">Tagline / Kicker Paket (Lihat Detail)</label>
-              <input
-                v-model="formData.tagline"
-                type="text"
-                class="form-control"
-                :placeholder="categoryMeta.taglinePlaceholder"
-              />
-              <small class="helper-text">Tampil di atas judul utama halaman detail pelanggan</small>
-            </div>
-
-            <!-- BADGE HIGHLIGHT DI SAMPUL -->
-            <div class="form-group">
-              <label class="form-label">Badge Highlight (Lihat Detail)</label>
-              <input
-                v-model="formData.badge"
-                type="text"
-                class="form-control"
-                :placeholder="categoryMeta.badgePlaceholder"
-              />
-              <small class="helper-text">Tampil sebagai pita merah di pojok kanan atas foto</small>
-            </div>
-          </div>
-
-          <!-- ================= SPESIFIKASI KHUSUS DEKORASI ================= -->
-          <template v-if="formData.category === 'dekor'">
-            <!-- KHUSUS DEKOR: LEBAR DEKOR KANVAS -->
-            <div class="special-decor-input">
-              <div class="decor-box-header">
-                <span class="badge-gold">KHUSUS DEKORASI</span>
-                <h4>Lebar Kanvas Self Design (Meter) <span class="req">*</span></h4>
-                <p>
-                  Sesuai PRD, lebar ini akan menjadi batas lebar kanvas 2D pada fitur Self Design pelanggan.
-                  Komponen dekorasi tidak dapat dipindahkan keluar dari batas lebar ini.
-                </p>
-              </div>
-              <div class="meter-input-row">
-                <input
-                  v-model="formData.decorWidthMeter"
-                  type="number"
-                  min="1"
-                  max="50"
-                  step="0.5"
-                  class="form-control meter-input"
-                  required
-                />
-                <span class="meter-unit">Meter</span>
-                <span class="cm-equivalent">({{ Math.round(Number(formData.decorWidthMeter || 0) * 100) }} cm)</span>
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label">🌸 Komposisi Bunga</label>
-                <input
-                  v-model="formData.floralComposition"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: Fresh &amp; Artificial Florals, Full Fresh Florals"
-                />
-                <small class="helper-text">Kartu spesifikasi kedua di halaman Lihat Detail</small>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">💡 Konsep Pencahayaan</label>
-                <input
-                  v-model="formData.lightingAmbiance"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: Full Spot &amp; Warm Ambiance, Spotlight Panggung"
-                />
-                <small class="helper-text">Kartu spesifikasi ketiga di halaman Lihat Detail</small>
-              </div>
-            </div>
-          </template>
-
-          <!-- ================= SPESIFIKASI KHUSUS CATERING ================= -->
-          <template v-else-if="formData.category === 'catering'">
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label">🍱 Tipe Penyajian &amp; Minimal Pemesanan</label>
-                <input
-                  v-model="formData.servingTypeOrCapacity"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: Prasmanan / Pax (Min. 200 Porsi), Nasi Box"
-                />
-                <small class="helper-text">Kartu spesifikasi pertama di halaman Lihat Detail</small>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">🍽️ Standar Menu &amp; Bahan Makanan</label>
-                <input
-                  v-model="formData.floralComposition"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: Halal, Higienis, Olahan Sapi &amp; Ayam Pilihan"
-                />
-                <small class="helper-text">Kartu spesifikasi kedua di halaman Lihat Detail</small>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">👨‍🍳 Peralatan Makan &amp; Layanan Pramusaji</label>
-              <input
-                v-model="formData.lightingAmbiance"
-                type="text"
-                class="form-control"
-                placeholder="Contoh: Chafing Dish Roll Top Mewah &amp; Waiter Standby"
-              />
-              <small class="helper-text">Kartu spesifikasi ketiga di halaman Lihat Detail</small>
-            </div>
-          </template>
-
-          <!-- ================= SPESIFIKASI KHUSUS WEDDING (ALL-IN) ================= -->
-          <template v-else-if="formData.category === 'wedding'">
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label">🏛️ Estimasi Kapasitas Tamu &amp; Venue</label>
-                <input
-                  v-model="formData.servingTypeOrCapacity"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: 500 - 1000 Tamu / All-in Venue, Intimate 200 Tamu"
-                />
-                <small class="helper-text">Kartu spesifikasi pertama di halaman Lihat Detail</small>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">💍 Cakupan Vendor &amp; Layanan All-in</label>
-                <input
-                  v-model="formData.floralComposition"
-                  type="text"
-                  class="form-control"
-                  placeholder="Contoh: Dekorasi + Catering + Rias Pengantin + WO + Foto"
-                />
-                <small class="helper-text">Kartu spesifikasi kedua di halaman Lihat Detail</small>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">📸 Dokumentasi &amp; Tim Wedding Organizer</label>
-              <input
-                v-model="formData.lightingAmbiance"
-                type="text"
-                class="form-control"
-                placeholder="Contoh: Foto Liputan &amp; Cinematic Video + 6 Personel WO Standby"
-              />
-              <small class="helper-text">Kartu spesifikasi ketiga di halaman Lihat Detail</small>
-            </div>
-          </template>
-
-          <!-- DESKRIPSI -->
+          <!-- 5. DESKRIPSI / DAFTAR MENU (ISI PAKETNYA) -->
           <div class="form-group">
-            <label class="form-label">Deskripsi Singkat Paket</label>
-            <textarea
-              v-model="formData.description"
-              rows="3"
-              class="form-control"
-              :placeholder="formData.category === 'catering' ? 'Jelaskan keunggulan cita rasa, standar higienis, dan sajian paket catering ini...' : (formData.category === 'wedding' ? 'Jelaskan cakupan lengkap paket pernikahan All-in-One ini...' : 'Jelaskan keunggulan dan nuansa paket dekorasi pelaminan ini...')"
-            ></textarea>
-          </div>
-
-          <!-- RINCIAN FASILITAS / ISI PAKET (INPUT MANUAL SEPERTI DESKRIPSI) -->
-          <div class="form-group">
-            <label class="form-label">{{ categoryMeta.inclusionsLabel }}</label>
-            <p class="form-sublabel">{{ categoryMeta.inclusionsSublabel }}</p>
+            <label class="form-label">{{ categoryMeta.contentLabel }}</label>
             <textarea
               v-model="formData.inclusionsText"
               rows="6"
               class="form-control inclusions-textarea"
-              :placeholder="categoryMeta.inclusionsPlaceholder"
+              :placeholder="categoryMeta.contentPlaceholder"
             ></textarea>
             <small class="helper-text">
-              Tip: Setiap baris otomatis akan dijadikan satu poin rincian (✓) pada katalog dan detail pesanan.
+              Tulis manual per baris (tekan Enter untuk menambah baris isi paket/menu baru).
             </small>
           </div>
 
@@ -1285,7 +1018,6 @@ onMounted(() => {
               <input v-model="formData.isActive" type="checkbox" />
               <span>Publikasikan paket ini (Status Aktif)</span>
             </label>
-            <small class="helper-text ml-6">Paket aktif akan langsung tampil di katalog website untuk dipesan pelanggan.</small>
           </div>
 
           <!-- MODAL ACTIONS -->
