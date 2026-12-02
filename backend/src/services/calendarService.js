@@ -83,36 +83,40 @@ async function createCalendarBlocks({ category, date, dateFrom, dateTo, reason }
     datesToBlock = getDateRange(dateFrom, dateTo);
   }
 
+  const categoriesToBlock = category === 'semua' ? ['dekor', 'catering', 'wedding'] : [category];
   const created = [];
   const skipped = [];
 
   for (const d of datesToBlock) {
-    // Cek keberadaan awal
-    const existing = await CalendarBlock.findOne({ date: d, category });
-    if (existing) {
-      skipped.push({ date: d, reason: 'Sudah diblokir sebelumnya' });
-      continue;
-    }
+    for (const targetCategory of categoriesToBlock) {
+      // Cek keberadaan awal
+      const existing = await CalendarBlock.findOne({ date: d, category: targetCategory });
+      if (existing) {
+        skipped.push({ date: d, category: targetCategory, reason: 'Sudah diblokir sebelumnya' });
+        continue;
+      }
 
-    try {
-      const block = await CalendarBlock.create({
-        date: d,
-        category,
-        reason: reason || '',
-        createdBy: userId,
-      });
-      created.push({
-        id: block._id,
-        date: block.date,
-        category: block.category,
-        reason: block.reason,
-      });
-    } catch (err) {
-      // Tangani race condition jika ada bentrok indeks unik E11000
-      if (err.code === 11000) {
-        skipped.push({ date: d, reason: 'Sudah diblokir sebelumnya' });
-      } else {
-        throw err;
+      try {
+        const block = await CalendarBlock.create({
+          date: d,
+          category: targetCategory,
+          reason: reason || '',
+          createdBy: userId,
+        });
+        created.push({
+          id: block._id,
+          _id: block._id,
+          date: block.date,
+          category: block.category,
+          reason: block.reason,
+        });
+      } catch (err) {
+        // Tangani race condition jika ada bentrok indeks unik E11000
+        if (err.code === 11000) {
+          skipped.push({ date: d, category: targetCategory, reason: 'Sudah diblokir sebelumnya' });
+        } else {
+          throw err;
+        }
       }
     }
   }

@@ -15,9 +15,9 @@ const getAdminCalendarQuerySchema = z.object({
 
 const createCalendarBlockSchema = z
   .object({
-    category: z.enum(['dekor', 'catering', 'wedding'], {
-      required_error: 'Kategori wajib diisi (dekor, catering, wedding)',
-      invalid_type_error: 'Kategori harus dekor, catering, atau wedding',
+    category: z.enum(['dekor', 'catering', 'wedding', 'semua'], {
+      required_error: 'Kategori wajib diisi (dekor, catering, wedding, atau semua)',
+      invalid_type_error: 'Kategori harus dekor, catering, wedding, atau semua',
     }),
     reason: z.string().max(200, 'Alasan maksimal 200 karakter').optional(),
     date: z.string().optional(),

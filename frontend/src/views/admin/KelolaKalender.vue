@@ -221,10 +221,15 @@ const openQuickBlockModal = (presetDate = null) => {
   isBlockModalOpen.value = true;
 };
 
-// Simpan Pemblokiran Tanggal
+// Simpan Pemblokiran Tanggal ke Database MongoDB
 const saveBlockDate = async () => {
   if (!blockForm.value.date) {
     alert('Pilih tanggal yang ingin diblokir.');
+    return;
+  }
+
+  if (blockForm.value.date < todayDateStr.value) {
+    showToast('Tanggal yang diblokir tidak boleh tanggal yang sudah lewat.', 'error');
     return;
   }
 
@@ -237,39 +242,61 @@ const saveBlockDate = async () => {
     return;
   }
 
-  let createdId = `BLK-${Date.now().toString().slice(-4)}`;
+  const reasonText = blockForm.value.reason.trim() || 'Diblokir oleh admin (Acara besar / Libur tim)';
+
   try {
     const payload = {
       date: blockForm.value.date,
       category: blockForm.value.category,
-      reason: blockForm.value.reason.trim() || 'Diblokir oleh admin (Acara besar / Libur tim)',
+      reason: reasonText,
     };
     const res = await calendarService.createBlocks(payload);
-    if (res?.data?.created?.[0]?.id) {
-      createdId = res.data.created[0].id;
+    const createdList = Array.isArray(res?.data?.created) ? res.data.created : [];
+    const skippedList = Array.isArray(res?.data?.skipped) ? res.data.skipped : [];
+
+    if (createdList.length === 0 && skippedList.length > 0) {
+      showToast(`Tanggal ${formatDateIndo(blockForm.value.date)} sudah diblokir di database sebelumnya.`, 'error');
+      await fetchCalendarData();
+      isBlockModalOpen.value = false;
+      return;
     }
+
+    const mappedCreated = createdList.map((blk) => ({
+      id: blk.id || blk._id,
+      _id: blk._id || blk.id,
+      date: blk.date,
+      category: blk.category,
+      reason: blk.reason || reasonText,
+      createdAt: todayDateStr.value,
+    }));
+
+    mappedCreated.forEach((nb) => {
+      if (!calendarBlocks.value.some((b) => String(b.id) === String(nb.id))) {
+        calendarBlocks.value.unshift(nb);
+      }
+      if (selectedDateObj.value && selectedDateObj.value.dateStr === nb.date) {
+        selectedDateObj.value.blocks.push(nb);
+        selectedDateObj.value.isBlocked = true;
+        selectedDateObj.value.status = 'diblokir';
+      }
+    });
+
+    await fetchCalendarData();
+
+    showToast(
+      `Tanggal ${formatDateIndo(blockForm.value.date)} berhasil diblokir ke database (${
+        blockForm.value.category === 'semua' ? 'SEMUA KATEGORI' : blockForm.value.category.toUpperCase()
+      })!`
+    );
+    isBlockModalOpen.value = false;
   } catch (err) {
-    console.warn('[saveBlockDate] Backend sync notice:', err?.response?.data?.message || err?.message);
-  }
-
-  const newBlock = {
-    id: createdId,
-    _id: createdId,
-    date: blockForm.value.date,
-    category: blockForm.value.category,
-    reason: blockForm.value.reason.trim() || 'Diblokir oleh admin (Acara besar / Libur tim)',
-    createdAt: new Date().toISOString().split('T')[0],
-  };
-
-  calendarBlocks.value.unshift(newBlock);
-  showToast(`Tanggal ${formatDateIndo(newBlock.date)} berhasil diblokir untuk kategori ${newBlock.category.toUpperCase()}!`);
-  isBlockModalOpen.value = false;
-
-  // Refresh selected drawer jika tanggal sama
-  if (selectedDateObj.value && selectedDateObj.value.dateStr === newBlock.date) {
-    selectedDateObj.value.blocks.push(newBlock);
-    selectedDateObj.value.isBlocked = true;
-    selectedDateObj.value.status = 'diblokir';
+    console.error('[saveBlockDate] Gagal menyimpan blokir tanggal:', err);
+    const errMsg =
+      err?.response?.data?.errors?.[0]?.message ||
+      err?.response?.data?.message ||
+      err?.message ||
+      'Gagal menyimpan blokir tanggal ke database.';
+    showToast(errMsg, 'error');
   }
 };
 
@@ -278,7 +305,9 @@ const unblockDate = async (blockId) => {
   try {
     await calendarService.deleteBlock(blockId);
   } catch (err) {
-    console.warn('[unblockDate] Backend sync notice:', err?.response?.data?.message || err?.message);
+    console.error('[unblockDate] Gagal membuka blokir:', err);
+    showToast(err?.response?.data?.message || 'Gagal membuka blokir tanggal di database.', 'error');
+    return;
   }
 
   const idx = calendarBlocks.value.findIndex((b) => b.id === blockId || b._id === blockId);
@@ -295,6 +324,7 @@ const unblockDate = async (blockId) => {
       }
     }
   }
+  await fetchCalendarData();
 };
 
 const fetchCalendarData = async () => {
@@ -1435,7 +1465,7 @@ const executePrintSchedule = () => {
 
           <div class="form-group">
             <label class="form-label">Tanggal yang Ingin Diblokir <span class="req">*</span></label>
-            <input v-model="blockForm.date" type="date" class="form-control" required />
+            <input v-model="blockForm.date" type="date" :min="todayDateStr" class="form-control" required />
           </div>
 
           <div class="form-group">
