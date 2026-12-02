@@ -48,10 +48,9 @@ export const userService = {
    * Reset kata sandi staf oleh admin
    */
   async resetOtherPassword(id, newPassword, confirmPassword) {
-    const res = await api.post(`/admin/users/${id}/reset-password`, {
-      newPassword,
-      confirmPassword,
-    });
+    const payload = { newPassword };
+    if (confirmPassword) payload.confirmPassword = confirmPassword;
+    const res = await api.post(`/admin/users/${id}/reset-password`, payload);
     return res.data;
   },
 

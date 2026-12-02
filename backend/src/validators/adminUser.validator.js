@@ -33,9 +33,7 @@ const createAdminSchema = z
       .optional()
       .default(''),
     password: passwordPolicy,
-    confirmPassword: z
-      .string({ required_error: 'Konfirmasi password admin login wajib diisi' })
-      .min(1, 'Konfirmasi password wajib diisi'),
+    confirmPassword: z.string().optional(),
   })
   .strict({ message: 'Terdapat field yang tidak diizinkan pada penambahan admin' })
   .refine(
@@ -86,9 +84,7 @@ const changeOwnPasswordSchema = z
 const resetOtherPasswordSchema = z
   .object({
     newPassword: passwordPolicy,
-    confirmPassword: z
-      .string({ required_error: 'Konfirmasi password admin login wajib diisi' })
-      .min(1, 'Konfirmasi password wajib diisi'),
+    confirmPassword: z.string().optional(),
   })
   .strict({ message: 'Terdapat field yang tidak diizinkan pada reset password' });
 

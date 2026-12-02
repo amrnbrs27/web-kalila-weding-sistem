@@ -57,7 +57,6 @@ const form = ref({
   email: '',
   whatsapp: '',
   password: '',
-  confirmPassword: '',
   isActive: true,
 });
 
@@ -74,7 +73,6 @@ const openCreateModal = () => {
     email: '',
     whatsapp: '',
     password: '',
-    confirmPassword: '',
     isActive: true,
   };
   showUserModal.value = true;
@@ -88,7 +86,6 @@ const openEditModal = (user) => {
     email: user.email,
     whatsapp: user.whatsapp === '-' ? '' : user.whatsapp,
     password: '',
-    confirmPassword: '',
     isActive: user.isActive,
   };
   showUserModal.value = true;
@@ -111,10 +108,6 @@ const saveUser = async () => {
     }
     if (!/[a-zA-Z]/.test(form.value.password) || !/[0-9]/.test(form.value.password)) {
       showToast('Password awal harus mengombinasikan huruf dan angka!', 'warning');
-      return;
-    }
-    if (!form.value.confirmPassword) {
-      showToast('Password admin yang sedang login wajib diisi untuk konfirmasi!', 'warning');
       return;
     }
   }
@@ -145,7 +138,6 @@ const saveUser = async () => {
         email: form.value.email.trim(),
         phone: form.value.whatsapp ? form.value.whatsapp.trim() : '',
         password: form.value.password,
-        confirmPassword: form.value.confirmPassword,
       });
       const createdId = res?.data?._id;
       if (createdId && form.value.isActive === false) {
@@ -185,12 +177,10 @@ const toggleUserStatus = async (user) => {
 const showPasswordModal = ref(false);
 const targetUserForPassword = ref(null);
 const newPasswordInput = ref('');
-const resetConfirmPasswordInput = ref('');
 
 const openResetPasswordModal = (user) => {
   targetUserForPassword.value = user;
   newPasswordInput.value = '';
-  resetConfirmPasswordInput.value = '';
   showPasswordModal.value = true;
 };
 
@@ -203,16 +193,11 @@ const executeResetPassword = async () => {
     showToast('Password baru harus mengombinasikan huruf dan angka!', 'warning');
     return;
   }
-  if (!resetConfirmPasswordInput.value) {
-    showToast('Password admin yang sedang login wajib diisi!', 'warning');
-    return;
-  }
   try {
     if (targetUserForPassword.value?._id) {
       await userService.resetOtherPassword(
         targetUserForPassword.value._id,
-        newPasswordInput.value,
-        resetConfirmPasswordInput.value
+        newPasswordInput.value
       );
     }
     showToast(`Password untuk ${targetUserForPassword.value.name} berhasil diperbarui.`, 'success');
@@ -610,17 +595,6 @@ onMounted(() => {
             />
           </div>
 
-          <div v-if="!isEditing" class="form-group">
-            <label class="form-label">Konfirmasi Password Admin Anda <span class="required">*</span></label>
-            <input
-              v-model="form.confirmPassword"
-              type="password"
-              class="form-input"
-              placeholder="Masukkan password akun Anda yang sedang login"
-              required
-            />
-          </div>
-
           <div class="form-group">
             <label class="form-label">Status Akun</label>
             <div class="radio-status-group">
@@ -670,17 +644,6 @@ onMounted(() => {
               type="password"
               class="form-input"
               placeholder="Minimal 8 karakter (kombinasi huruf & angka)"
-              required
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Konfirmasi Password Admin Anda <span class="required">*</span></label>
-            <input
-              v-model="resetConfirmPasswordInput"
-              type="password"
-              class="form-input"
-              placeholder="Masukkan password akun Anda yang sedang login"
               required
             />
           </div>
