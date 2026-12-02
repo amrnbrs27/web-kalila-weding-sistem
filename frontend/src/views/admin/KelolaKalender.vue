@@ -317,6 +317,7 @@ const fetchCalendarData = async () => {
       packagePrice: e.packagePrice ?? e.totalPrice,
       packageDescription: e.packageDescription || e.notes || '',
       location: e.location,
+      guestCount: e.guestCount ?? null,
       notes: e.notes || '',
       formData: e.formData || {},
       status: e.status,
@@ -450,6 +451,7 @@ const fetchDraftBookings = async () => {
         packagePrice: b.packageSnapshot?.price ?? b.package?.price ?? b.totalPrice ?? null,
         packageDescription: b.packageSnapshot?.description || b.package?.description || b.notes || '',
         location: b.location,
+        guestCount: b.guestCount ?? null,
         notes: b.notes || '',
         formData: b.formData || {},
         source: b.source || 'website',
@@ -623,6 +625,92 @@ const openEventDetailFromDraft = async (item) => {
   selectedDateObj.value = dayItem;
   isDateDrawerOpen.value = true;
 };
+
+// ==================== FITUR CETAK JADWAL & DOWNLOAD PDF (DEKORASI & CATERING) ====================
+const isPrintModalOpen = ref(false);
+const printCategoryOption = ref('semua'); // 'semua' | 'dekor' | 'catering'
+const printScopeOption = ref('bulan_aktif'); // 'bulan_aktif' | 'semua_aktif' | 'termasuk_selesai'
+
+const getDayNameIndo = (dateStr) => {
+  if (!dateStr) return '-';
+  const parts = String(dateStr).split('-');
+  if (parts.length !== 3) return '-';
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(d.getTime())) return '-';
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  return days[d.getDay()];
+};
+
+const openPrintScheduleModal = (presetCat = null) => {
+  if (presetCat === 'dekor' || presetCat === 'catering') {
+    printCategoryOption.value = presetCat;
+  } else if (draftCategory.value === 'dekor' || draftCategory.value === 'catering') {
+    printCategoryOption.value = draftCategory.value;
+  } else {
+    printCategoryOption.value = 'semua';
+  }
+  isPrintModalOpen.value = true;
+};
+
+const printScheduleBase = computed(() => {
+  const source = allDraftBookings.value.length > 0 ? allDraftBookings.value : activeEvents.value;
+  const monthPrefix = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}`;
+
+  return source
+    .filter((ev) => {
+      if (ev.status === 'dibatalkan') return false;
+      if (printScopeOption.value !== 'termasuk_selesai' && ev.status === 'selesai') return false;
+      if (printScopeOption.value === 'bulan_aktif') {
+        if (!ev.date || !ev.date.startsWith(monthPrefix)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(a.date || a.createdAt) - new Date(b.date || b.createdAt));
+});
+
+const printDekorRows = computed(() => {
+  if (printCategoryOption.value === 'catering') return [];
+  return printScheduleBase.value
+    .filter((ev) => ev.category === 'dekor')
+    .map((ev) => ({
+      ...ev,
+      dayName: getDayNameIndo(ev.date),
+      dateFormatted: formatDateIndo(ev.date),
+    }));
+});
+
+const printCateringRows = computed(() => {
+  if (printCategoryOption.value === 'dekor') return [];
+  return printScheduleBase.value
+    .filter((ev) => ev.category === 'catering')
+    .map((ev) => {
+      const fd = ev.formData || {};
+      const stalls = Array.isArray(fd.stallItems) ? fd.stallItems : [];
+      const prasmananName = fd.prasmananPackageName || (!stalls.length ? ev.packageName : '');
+      const prasmananPortions = Number(fd.prasmananPortions) || (!stalls.length ? Number(ev.guestCount) || 0 : 0);
+      return {
+        ...ev,
+        dayName: getDayNameIndo(ev.date),
+        dateFormatted: formatDateIndo(ev.date),
+        prasmananName,
+        prasmananPortions,
+        stalls,
+      };
+    });
+});
+
+const executePrintSchedule = () => {
+  document.body.classList.add('kalila-printing-schedule');
+  const cleanup = () => {
+    document.body.classList.remove('kalila-printing-schedule');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 1500);
+  }, 120);
+};
 </script>
 
 <template>
@@ -644,6 +732,9 @@ const openEventDetailFromDraft = async (item) => {
       </div>
 
       <div class="header-actions">
+        <button class="btn-print-schedule" @click="openPrintScheduleModal()">
+          <span class="btn-icon">🖨️</span> Cetak Jadwal
+        </button>
         <button class="btn-secondary" @click="openQuickBlockModal()">
           <span class="btn-icon">🔒</span> Blokir Tanggal
         </button>
@@ -1373,6 +1464,218 @@ const openEventDetailFromDraft = async (item) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL CETAK JADWAL & DOWNLOAD PDF ==================== -->
+    <div v-if="isPrintModalOpen" class="modal-backdrop print-schedule-backdrop" @click.self="isPrintModalOpen = false">
+      <div class="modal-box print-schedule-modal">
+        <!-- TOPBAR KONTROL (TIDAK IKUT TERCETAK) -->
+        <div class="print-modal-topbar no-print">
+          <div class="print-topbar-left">
+            <span class="modal-eyebrow">CETAK &amp; EXPORT PDF JADWAL KERJA</span>
+            <h3 class="modal-title">Pratinjau Jadwal Dekorasi &amp; Catering</h3>
+          </div>
+          <div class="print-topbar-actions">
+            <button type="button" class="btn-print-pdf" @click="executePrintSchedule">
+              🖨️ Cetak / Download PDF
+            </button>
+            <button type="button" class="modal-close" @click="isPrintModalOpen = false">✕</button>
+          </div>
+        </div>
+
+        <!-- FILTER OPSI KATEGORI & PERIODE (TIDAK IKUT TERCETAK) -->
+        <div class="print-filter-bar no-print">
+          <div class="print-option-group">
+            <label>Pilih Jenis Jadwal:</label>
+            <div class="print-option-pills">
+              <button
+                type="button"
+                class="print-pill-btn"
+                :class="{ active: printCategoryOption === 'dekor' }"
+                @click="printCategoryOption = 'dekor'"
+              >
+                🌸 Dekorasi
+              </button>
+              <button
+                type="button"
+                class="print-pill-btn"
+                :class="{ active: printCategoryOption === 'catering' }"
+                @click="printCategoryOption = 'catering'"
+              >
+                🍽️ Catering
+              </button>
+              <button
+                type="button"
+                class="print-pill-btn"
+                :class="{ active: printCategoryOption === 'semua' }"
+                @click="printCategoryOption = 'semua'"
+              >
+                📋 Dekorasi &amp; Catering
+              </button>
+            </div>
+          </div>
+
+          <div class="print-option-group">
+            <label>Rentang Data Jadwal:</label>
+            <select v-model="printScopeOption" class="print-scope-select">
+              <option value="bulan_aktif">Bulan Kalender ({{ currentMonthLabel }})</option>
+              <option value="semua_aktif">Semua Jadwal Aktif (Belum Selesai)</option>
+              <option value="termasuk_selesai">Semua Jadwal (Termasuk Selesai)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- AREA LEMBAR CETAK / PDF -->
+        <div id="printable-schedule-content" class="printable-schedule-sheet">
+          <header class="print-sheet-header">
+            <div>
+              <h2>KALILA WEDDING ORGANIZER</h2>
+              <p>Jadwal Operasional Layanan Dekorasi &amp; Catering</p>
+            </div>
+            <div class="print-sheet-meta">
+              <div>
+                <strong>Kategori:</strong>
+                {{
+                  printCategoryOption === 'dekor'
+                    ? 'Dekorasi'
+                    : printCategoryOption === 'catering'
+                      ? 'Catering'
+                      : 'Dekorasi & Catering'
+                }}
+              </div>
+              <div>
+                <strong>Periode:</strong>
+                {{
+                  printScopeOption === 'bulan_aktif'
+                    ? currentMonthLabel
+                    : printScopeOption === 'semua_aktif'
+                      ? 'Semua Jadwal Aktif'
+                      : 'Semua Jadwal (Aktif & Selesai)'
+                }}
+              </div>
+              <div><strong>Dicetak:</strong> {{ formatDateIndo(todayDateStr) }}</div>
+            </div>
+          </header>
+
+          <!-- BAGIAN 1: JADWAL DEKORASI -->
+          <section v-if="printCategoryOption !== 'catering'" class="print-schedule-section">
+            <div class="print-section-title">
+              <span>🌸 JADWAL LAYANAN DEKORASI</span>
+              <small>{{ printDekorRows.length }} Jadwal</small>
+            </div>
+
+            <table v-if="printDekorRows.length" class="print-schedule-table">
+              <thead>
+                <tr>
+                  <th style="width: 36px; text-align: center;">No.</th>
+                  <th style="width: 118px;">Tanggal</th>
+                  <th style="width: 78px;">Hari</th>
+                  <th style="width: 150px;">Nama Pemesan</th>
+                  <th style="width: 85px;">Jenis</th>
+                  <th style="width: 165px;">Venue</th>
+                  <th>Rincian (Isi Paket)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(ev, idx) in printDekorRows" :key="'p-dekor-' + ev.id">
+                  <td style="text-align: center; font-weight: 700;">{{ idx + 1 }}</td>
+                  <td><strong>{{ ev.dateFormatted }}</strong></td>
+                  <td>{{ ev.dayName }}</td>
+                  <td>
+                    <strong>{{ ev.customerName }}</strong>
+                    <div v-if="ev.eventName" class="print-sub">{{ ev.eventName }}</div>
+                    <div v-if="ev.customerPhone" class="print-sub">{{ ev.customerPhone }}</div>
+                  </td>
+                  <td><span class="print-jenis-badge dekor">Dekorasi</span></td>
+                  <td>{{ ev.location || '-' }}</td>
+                  <td>
+                    <strong>{{ ev.packageName }}</strong>
+                    <div v-if="ev.formData?.decorArea" class="print-sub">
+                      Area/Panjang: {{ ev.formData.decorArea }}
+                    </div>
+                    <div v-if="ev.packageDescription" class="print-desc-lines">
+                      {{ ev.packageDescription }}
+                    </div>
+                    <div v-if="ev.notes && ev.notes !== ev.packageDescription" class="print-sub">
+                      Catatan: {{ ev.notes }}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else class="print-empty-note">Tidak ada jadwal Dekorasi untuk periode yang dipilih.</p>
+          </section>
+
+          <!-- BAGIAN 2: JADWAL CATERING -->
+          <section v-if="printCategoryOption !== 'dekor'" class="print-schedule-section">
+            <div class="print-section-title catering">
+              <span>🍽️ JADWAL LAYANAN CATERING</span>
+              <small>{{ printCateringRows.length }} Jadwal</small>
+            </div>
+
+            <table v-if="printCateringRows.length" class="print-schedule-table">
+              <thead>
+                <tr>
+                  <th style="width: 36px; text-align: center;">No.</th>
+                  <th style="width: 118px;">Tanggal</th>
+                  <th style="width: 78px;">Hari</th>
+                  <th style="width: 150px;">Nama Pemesan</th>
+                  <th style="width: 85px;">Jenis</th>
+                  <th style="width: 165px;">Venue</th>
+                  <th>Rincian (Isi Paket &amp; Jumlah Porsi / Pax)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(ev, idx) in printCateringRows" :key="'p-cat-' + ev.id">
+                  <td style="text-align: center; font-weight: 700;">{{ idx + 1 }}</td>
+                  <td><strong>{{ ev.dateFormatted }}</strong></td>
+                  <td>{{ ev.dayName }}</td>
+                  <td>
+                    <strong>{{ ev.customerName }}</strong>
+                    <div v-if="ev.eventName" class="print-sub">{{ ev.eventName }}</div>
+                    <div v-if="ev.customerPhone" class="print-sub">{{ ev.customerPhone }}</div>
+                  </td>
+                  <td><span class="print-jenis-badge catering">Catering</span></td>
+                  <td>{{ ev.location || '-' }}</td>
+                  <td>
+                    <div v-if="ev.prasmananName" class="print-catering-line">
+                      <strong>Prasmanan: {{ ev.prasmananName }}</strong>
+                      <span v-if="ev.prasmananPortions" class="print-pax-tag">
+                        — {{ ev.prasmananPortions }} pax
+                      </span>
+                    </div>
+                    <div
+                      v-for="(st, sIdx) in ev.stalls"
+                      :key="'p-st-' + sIdx"
+                      class="print-catering-line"
+                    >
+                      <strong>Stall: {{ st.packageName }}</strong>
+                      <span v-if="st.portions" class="print-pax-tag">
+                        — {{ st.portions }} pax
+                      </span>
+                    </div>
+                    <div v-if="!ev.prasmananName && !ev.stalls.length" class="print-catering-line">
+                      <strong>{{ ev.packageName }}</strong>
+                      <span v-if="ev.guestCount" class="print-pax-tag">— {{ ev.guestCount }} pax</span>
+                    </div>
+                    <div v-if="ev.guestCount" class="print-sub">
+                      Total Kuantitas: <strong>{{ ev.guestCount }} Porsi / Pax</strong>
+                      <span v-if="ev.formData?.servingTime"> | Jam Saji: {{ ev.formData.servingTime }} WIB</span>
+                    </div>
+                    <div v-if="ev.packageDescription" class="print-desc-lines">
+                      {{ ev.packageDescription }}
+                    </div>
+                    <div v-if="ev.notes && ev.notes !== ev.packageDescription" class="print-sub">
+                      Catatan: {{ ev.notes }}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else class="print-empty-note">Tidak ada jadwal Catering untuk periode yang dipilih.</p>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -3481,5 +3784,307 @@ td {
   text-align: center;
   font-size: 12px;
   color: #64748b;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-print-schedule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #c8a96a;
+  background: #fef9ee;
+  color: #8c6a2b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-print-schedule:hover {
+  background: #b48a3e;
+  color: #ffffff;
+  border-color: #b48a3e;
+}
+
+.print-schedule-modal {
+  width: min(1050px, 95vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.print-modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.print-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-print-pdf {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: none;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-print-pdf:hover {
+  background: #0f172a;
+}
+
+.print-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.print-option-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.print-option-group label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.print-option-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.print-pill-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.print-pill-btn.active {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+
+.print-scope-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 12px;
+  color: #1e293b;
+  background: #ffffff;
+}
+
+.printable-schedule-sheet {
+  padding: 24px 26px;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.print-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid #b48a3e;
+}
+
+.print-sheet-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #0f172a;
+}
+
+.print-sheet-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.print-sheet-meta {
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: right;
+  color: #334155;
+}
+
+.print-schedule-section {
+  margin-bottom: 22px;
+}
+
+.print-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #f5f3ff;
+  border-left: 4px solid #7c3aed;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #4c1d95;
+}
+
+.print-section-title.catering {
+  background: #ecfdf5;
+  border-left-color: #059669;
+  color: #065f46;
+}
+
+.print-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.print-schedule-table th,
+.print-schedule-table td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.print-schedule-table th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.print-sub {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.print-desc-lines {
+  font-size: 11px;
+  color: #334155;
+  white-space: pre-line;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.print-catering-line {
+  margin-bottom: 3px;
+}
+
+.print-pax-tag {
+  font-weight: 700;
+  color: #047857;
+}
+
+.print-jenis-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.print-jenis-badge.dekor {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+.print-jenis-badge.catering {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.print-empty-note {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+  padding: 10px 4px;
+}
+</style>
+
+<style>
+@media print {
+  body.kalila-printing-schedule * {
+    visibility: hidden !important;
+  }
+
+  body.kalila-printing-schedule .no-print {
+    display: none !important;
+  }
+
+  body.kalila-printing-schedule #printable-schedule-content,
+  body.kalila-printing-schedule #printable-schedule-content * {
+    visibility: visible !important;
+  }
+
+  body.kalila-printing-schedule .print-schedule-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.kalila-printing-schedule .print-schedule-modal {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+
+  body.kalila-printing-schedule #printable-schedule-content {
+    position: static !important;
+    width: 100% !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.kalila-printing-schedule .print-schedule-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
 </style>
