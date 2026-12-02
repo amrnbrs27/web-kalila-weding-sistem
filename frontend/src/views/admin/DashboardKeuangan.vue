@@ -608,7 +608,7 @@ onMounted(() => {
       <article class="panel chart-panel">
         <div class="panel-heading">
           <div>
-            <span class="section-eyebrow">REVENUE TREND ({{ periodMeta.label.toUpperCase() }})</span>
+            <span class="section-eyebrow">REVENUE TREND ({{ (periodMeta.label || '').toUpperCase() }})</span>
             <h3>{{ reportMode === 'year' ? 'Grafik Uang Kotor per Bulan' : 'Grafik Uang Kotor per Minggu' }}</h3>
           </div>
           <div class="chart-legend-top">
@@ -620,19 +620,19 @@ onMounted(() => {
           <svg viewBox="0 0 740 210" preserveAspectRatio="none" class="chart-svg">
             <defs>
               <linearGradient id="goldGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#C8A96A" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="#C8A96A" stop-opacity="0" />
+                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
               </linearGradient>
             </defs>
 
             <!-- GRID HORIZONTAL LINES -->
-            <line v-for="y in [20, 62, 104, 146, 188]" :key="y" x1="20" :y1="y" x2="720" :y2="y" stroke="#383229" stroke-dasharray="4 5" />
+            <line v-for="y in [20, 62, 104, 146, 188]" :key="y" x1="20" :y1="y" x2="720" :y2="y" stroke="#e2e8f0" stroke-dasharray="4 5" />
 
             <!-- AREA FILL -->
             <path v-if="chartAreaPath" :d="chartAreaPath" fill="url(#goldGradient)" />
 
             <!-- MAIN LINE -->
-            <path v-if="chartLinePath" :d="chartLinePath" fill="none" stroke="#C8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            <path v-if="chartLinePath" :d="chartLinePath" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
 
             <!-- DATA POINTS -->
             <circle
@@ -641,9 +641,9 @@ onMounted(() => {
               :cx="point.x"
               :cy="point.y"
               r="5"
-              fill="#E7C98E"
-              stroke="#171513"
-              stroke-width="2"
+              fill="#ffffff"
+              stroke="#6366f1"
+              stroke-width="2.5"
               class="chart-dot"
               @mouseenter="hoveredPoint = point"
               @mouseleave="hoveredPoint = null"
@@ -856,7 +856,7 @@ onMounted(() => {
               <td>
                 <div class="pkg-info">
                   <span>{{ ev.packageName }}</span>
-                  <span class="cat-pill" :class="ev.category">{{ ev.category.toUpperCase() }}</span>
+                  <span class="cat-pill" :class="ev.category">{{ (ev.category || 'layanan').toUpperCase() }}</span>
                 </div>
               </td>
               <td>
@@ -920,7 +920,7 @@ onMounted(() => {
               </td>
             </tr>
             <tr v-for="t in filteredTransactions" :key="t.id">
-              <td><span class="trx-id">{{ t.id.slice(-8).toUpperCase() }}</span></td>
+              <td><span class="trx-id">{{ String(t.id || '').slice(-8).toUpperCase() }}</span></td>
               <td><span class="booking-link">{{ t.bookingId }}</span></td>
               <td>
                 <div class="customer-info">
@@ -931,7 +931,7 @@ onMounted(() => {
               <td>
                 <div class="pkg-info">
                   <span>{{ t.packageName }}</span>
-                  <span class="cat-pill" :class="t.category">{{ t.category.toUpperCase() }}</span>
+                  <span class="cat-pill" :class="t.category">{{ (t.category || 'layanan').toUpperCase() }}</span>
                 </div>
               </td>
               <td>
@@ -2256,25 +2256,11 @@ tr:hover td {
 }
 
 .stats-overview-5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
 }
 
-@media (max-width: 1280px) {
-  .stats-overview-5 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .stats-overview-5 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .stats-overview-5 {
-    grid-template-columns: 1fr;
-  }
+.stats-overview-5 .pill-value {
+  font-size: 18px;
 }
 
 .pill-icon.expense {
