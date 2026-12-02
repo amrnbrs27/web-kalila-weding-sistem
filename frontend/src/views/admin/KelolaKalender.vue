@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import calendarService from '../../services/calendarService';
 import bookingService from '../../services/bookingService';
 
-const emit = defineEmits(['navigate']);
+const emit = defineEmits(['navigate', 'order-updated', 'open-order']);
 
 // Notification Toast
 const notification = ref(null);
@@ -103,10 +103,10 @@ const calendarDaysGrid = computed(() => {
   for (let i = 1; i <= daysInMonth; i++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
 
-    // Gabungkan activeEvents dan allDraftBookings agar event selalu tampil di kalender
+    // Gabungkan activeEvents dan allDraftBookings agar event selalu tampil di kalender (kecuali yang dibatalkan)
     const combinedDayEvents = [...activeEvents.value];
     allDraftBookings.value.forEach((db) => {
-      if (db.date === dateStr) {
+      if (db.date === dateStr && db.status !== 'dibatalkan') {
         if (!combinedDayEvents.some((ae) => (ae.id && ae.id === db.id) || (ae._id && ae._id === db._id))) {
           combinedDayEvents.push(db);
         }
@@ -384,13 +384,47 @@ const calendarStats = computed(() => {
   };
 });
 
-// ==================== DRAFT LIST JADWAL DEKORASI & CATERING ====================
-const draftCategory = ref('dekor'); // 'dekor' | 'catering'
+// ==================== LIST PESANAN TERSINKRONISASI DENGAN KELOLA PESANAN ====================
+const draftCategory = ref('semua'); // 'semua' | 'dekor' | 'catering' | 'wedding'
+const selectedListStatus = ref('all'); // 'all' | 'menunggu_dp' | 'terkonfirmasi' | 'berlangsung' | 'selesai' | 'dibatalkan'
+const selectedListPayment = ref('all'); // 'all' | 'belum_dp' | 'dp_dibayar' | 'lunas'
+const listSearchQuery = ref('');
+const showOrderHistory = ref(false);
+const historySearchQuery = ref('');
+const completingOrderId = ref(null);
 const draftPage = ref(1);
-const draftPerPage = 5;
+const draftPerPage = 10;
 const allDraftBookings = ref([]);
 
-// Ambil semua pesanan dari backend agar draft list mencakup seluruh jadwal masa depan
+const isPastEvent = (dateStr) => {
+  if (!dateStr) return false;
+  return dateStr < todayDateStr.value;
+};
+
+const statusLabel = (st) => {
+  switch (st) {
+    case 'menunggu_dp': return 'Menunggu DP';
+    case 'menunggu_verifikasi': return 'Menunggu Verifikasi';
+    case 'terkonfirmasi': return 'Terkonfirmasi';
+    case 'berlangsung': return 'Berlangsung';
+    case 'selesai': return 'Selesai';
+    case 'dibatalkan': return 'Dibatalkan';
+    default: return st || '-';
+  }
+};
+
+const paymentLabel = (pay) => {
+  switch (pay) {
+    case 'belum_dp': return 'Belum DP';
+    case 'menunggu_verifikasi': return 'Menunggu Verifikasi';
+    case 'dp_dibayar': return 'DP Dibayar';
+    case 'lunas': return 'Lunas';
+    case 'ditolak': return 'Ditolak';
+    default: return pay || '-';
+  }
+};
+
+// Ambil semua pesanan dari backend agar list kalender & kelola pesanan selalu 100% sama
 const fetchDraftBookings = async () => {
   try {
     const res = await bookingService.getBookings({ limit: 100 });
@@ -405,7 +439,9 @@ const fetchDraftBookings = async () => {
       allDraftBookings.value = list.map((b) => ({
         id: b.bookingNumber || b._id,
         _id: b._id,
+        bookingNumber: b.bookingNumber || b._id,
         date: b.eventDate ? b.eventDate.split('T')[0] : '',
+        eventDate: b.eventDate ? b.eventDate.split('T')[0] : '',
         eventName: b.eventName,
         customerName: b.customerSnapshot?.name || b.customer?.name || b.contactName || 'Klien',
         customerPhone: b.customerSnapshot?.phone || b.customer?.phone || b.contactPhone || '',
@@ -416,7 +452,10 @@ const fetchDraftBookings = async () => {
         location: b.location,
         notes: b.notes || '',
         formData: b.formData || {},
+        source: b.source || 'website',
         status: b.status,
+        paymentStatus: b.paymentStatus || 'belum_dp',
+        createdAt: b.createdAt,
       }));
     }
   } catch (err) {
@@ -427,41 +466,108 @@ const fetchDraftBookings = async () => {
   }
 };
 
-// Hitung total acara per kategori untuk badge tab
-const countDekor = computed(() => {
+// Tandai Pesanan Selesai langsung dari Kalender & Sinkronkan ke Kelola Pesanan
+const markOrderCompleted = async (item) => {
+  if (!item || item.status === 'selesai' || item.status === 'dibatalkan') return;
+  completingOrderId.value = item._id || item.id;
+  const note = isPastEvent(item.date)
+    ? 'Acara sudah lewat tanggal & ditandai selesai dari Kalender'
+    : 'Pesanan ditandai selesai dari Kalender';
+
+  try {
+    if (item._id) {
+      await bookingService.updateStatus(item._id, 'selesai', note);
+    }
+    // Sinkronkan status di semua state lokal (draft list, activeEvents, dan drawer)
+    const targetDraft = allDraftBookings.value.find((b) => (b._id && b._id === item._id) || b.id === item.id);
+    if (targetDraft) targetDraft.status = 'selesai';
+    const targetActive = activeEvents.value.find((e) => (e._id && e._id === item._id) || e.id === item.id);
+    if (targetActive) targetActive.status = 'selesai';
+    item.status = 'selesai';
+
+    showToast(`Pesanan ${item.id} ditandai Selesai & masuk ke Riwayat Pesanan!`);
+    emit('order-updated');
+  } catch (err) {
+    console.error('[KelolaKalender] markOrderCompleted error:', err);
+    showToast(err?.response?.data?.message || 'Gagal menandai pesanan selesai.', 'error');
+  } finally {
+    completingOrderId.value = null;
+  }
+};
+
+// Hitung jumlah pesanan aktif (belum selesai) per kategori
+const activeSourceList = computed(() => {
   const source = allDraftBookings.value.length > 0 ? allDraftBookings.value : activeEvents.value;
-  return source.filter((e) => e.category === 'dekor').length;
+  return source.filter((e) => e.status !== 'selesai');
 });
 
-const countCatering = computed(() => {
-  const source = allDraftBookings.value.length > 0 ? allDraftBookings.value : activeEvents.value;
-  return source.filter((e) => e.category === 'catering').length;
-});
+const countAllActive = computed(() => activeSourceList.value.length);
+const countDekor = computed(() => activeSourceList.value.filter((e) => e.category === 'dekor').length);
+const countCatering = computed(() => activeSourceList.value.filter((e) => e.category === 'catering').length);
+const countWedding = computed(() => activeSourceList.value.filter((e) => e.category === 'wedding').length);
 
-// Filter list berdasarkan draftCategory (dekor / catering) dan urutkan tanggal
+// Filter list aktif (Sama persis dengan logika KelolaPesanan.vue)
 const filteredDraftList = computed(() => {
   const source = allDraftBookings.value.length > 0 ? allDraftBookings.value : activeEvents.value;
   return source
-    .filter((ev) => ev.category === draftCategory.value)
-    .sort((a, b) => (a.date > b.date ? 1 : -1));
+    .filter((ev) => {
+      if (selectedListStatus.value === 'all' && ev.status === 'selesai') return false;
+      if (draftCategory.value !== 'semua' && ev.category !== draftCategory.value) return false;
+      if (selectedListStatus.value !== 'all' && ev.status !== selectedListStatus.value) return false;
+      if (selectedListPayment.value !== 'all' && ev.paymentStatus !== selectedListPayment.value) return false;
+      if (listSearchQuery.value.trim()) {
+        const q = listSearchQuery.value.toLowerCase().trim();
+        const matchId = (ev.id || '').toLowerCase().includes(q);
+        const matchCust = (ev.customerName || '').toLowerCase().includes(q) || (ev.customerPhone || '').includes(q);
+        const matchEv = (ev.eventName || '').toLowerCase().includes(q) || (ev.location || '').toLowerCase().includes(q);
+        const matchPkg = (ev.packageName || '').toLowerCase().includes(q);
+        if (!matchId && !matchCust && !matchEv && !matchPkg) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date));
 });
 
-// Total Halaman (5 item per halaman)
+// Daftar Riwayat Pesanan Selesai (Sama persis dengan KelolaPesanan.vue)
+const completedDraftList = computed(() => {
+  const source = allDraftBookings.value.length > 0 ? allDraftBookings.value : activeEvents.value;
+  return source
+    .filter((ev) => {
+      if (ev.status !== 'selesai') return false;
+      if (draftCategory.value !== 'semua' && ev.category !== draftCategory.value) return false;
+      if (historySearchQuery.value.trim()) {
+        const q = historySearchQuery.value.toLowerCase().trim();
+        const matchId = (ev.id || '').toLowerCase().includes(q);
+        const matchCust = (ev.customerName || '').toLowerCase().includes(q) || (ev.customerPhone || '').includes(q);
+        const matchEv = (ev.eventName || '').toLowerCase().includes(q) || (ev.location || '').toLowerCase().includes(q);
+        const matchPkg = (ev.packageName || '').toLowerCase().includes(q);
+        if (!matchId && !matchCust && !matchEv && !matchPkg) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt));
+});
+
+// Total Halaman
 const totalDraftPages = computed(() => {
   return Math.ceil(filteredDraftList.value.length / draftPerPage) || 1;
 });
 
-// Item yang ditampilkan pada halaman aktif (maksimal 5 item)
+// Item yang ditampilkan pada halaman aktif
 const paginatedDraftList = computed(() => {
   const start = (draftPage.value - 1) * draftPerPage;
   return filteredDraftList.value.slice(start, start + draftPerPage);
 });
 
-// Ganti kategori draft list saat kotak stat card atau tab diklik
+// Ganti kategori list saat stat card atau tab diklik
 const setDraftCategory = (cat) => {
   draftCategory.value = cat;
   draftPage.value = 1;
 };
+
+watch([selectedListStatus, selectedListPayment, listSearchQuery], () => {
+  draftPage.value = 1;
+});
 
 // Navigasi halaman draft list
 const prevDraftPage = () => {
@@ -599,32 +705,39 @@ const openEventDetailFromDraft = async (item) => {
       </div>
     </div>
 
-    <!-- ==================== DRAFT LIST JADWAL DEKORASI / CATERING (INTERAKTIF & PAGINASI 5) ==================== -->
+    <!-- ==================== LIST JADWAL & PESANAN (TERSINKRONISASI DENGAN KELOLA PESANAN) ==================== -->
     <div class="panel draft-list-panel">
       <div class="draft-list-header">
         <div class="draft-title-wrap">
           <span class="draft-badge" :class="draftCategory">
-            {{ draftCategory === 'dekor' ? '🌸 DEKORASI' : '🍽️ CATERING' }}
+            {{ draftCategory === 'semua' ? '📋 SEMUA' : draftCategory === 'dekor' ? '🌸 DEKORASI' : draftCategory === 'catering' ? '🍽️ CATERING' : '💍 WEDDING' }}
           </span>
           <div>
             <h3 class="draft-main-title">
-              Draft List Jadwal {{ draftCategory === 'dekor' ? 'Dekorasi' : 'Catering' }}
+              Daftar Jadwal &amp; Pesanan {{ draftCategory === 'semua' ? 'Aktif' : draftCategory === 'dekor' ? 'Dekorasi' : draftCategory === 'catering' ? 'Catering' : 'Wedding' }}
             </h3>
             <p class="draft-sub-desc">
-              Daftar reservasi {{ draftCategory === 'dekor' ? 'pelaminan & backdrop' : 'catering prasmanan & box' }}. Klik salah satu baris untuk membuka detail jadwal acara.
+              List ini tersinkronisasi 100% dengan <strong>Kelola Pesanan</strong> (pesanan belum selesai maupun sudah selesai). Klik baris untuk detail jadwal.
             </p>
           </div>
         </div>
 
         <div class="draft-actions-wrap">
-          <!-- CATEGORY TABS SWITCHER -->
+          <!-- CATEGORY TABS SWITCHER (SAMA SEPERTI KELOLA PESANAN) -->
           <div class="draft-toggle-tabs">
+            <button
+              class="draft-tab-btn"
+              :class="{ active: draftCategory === 'semua' }"
+              @click="setDraftCategory('semua')"
+            >
+              Semua ({{ countAllActive }})
+            </button>
             <button
               class="draft-tab-btn"
               :class="{ active: draftCategory === 'dekor' }"
               @click="setDraftCategory('dekor')"
             >
-              🌸 Dekorasi ({{ countDekor }})
+              🌸 Dekor ({{ countDekor }})
             </button>
             <button
               class="draft-tab-btn"
@@ -633,10 +746,17 @@ const openEventDetailFromDraft = async (item) => {
             >
               🍽️ Catering ({{ countCatering }})
             </button>
+            <button
+              class="draft-tab-btn"
+              :class="{ active: draftCategory === 'wedding' }"
+              @click="setDraftCategory('wedding')"
+            >
+              💍 Wedding ({{ countWedding }})
+            </button>
           </div>
 
-          <!-- PAGINATION CONTROLS (5 LIST MAKSIMAL) -->
-          <div v-if="filteredDraftList.length > 5" class="draft-pagination">
+          <!-- PAGINATION CONTROLS -->
+          <div v-if="filteredDraftList.length > draftPerPage" class="draft-pagination">
             <span class="page-info-text">
               {{ (draftPage - 1) * draftPerPage + 1 }} - {{ Math.min(draftPage * draftPerPage, filteredDraftList.length) }} dari {{ filteredDraftList.length }}
             </span>
@@ -663,18 +783,48 @@ const openEventDetailFromDraft = async (item) => {
         </div>
       </div>
 
-      <!-- TABLE DRAFT LIST -->
+      <!-- FILTER BAR (SAMA SEPERTI KELOLA PESANAN) -->
+      <div class="synced-filter-bar">
+        <div class="search-input-wrap-cal">
+          <span class="search-icon">🔍</span>
+          <input
+            v-model="listSearchQuery"
+            type="text"
+            placeholder="Cari ID, pelanggan, acara..."
+          />
+          <button v-if="listSearchQuery" class="clear-search-cal" @click="listSearchQuery = ''">×</button>
+        </div>
+
+        <select v-model="selectedListStatus" class="select-dropdown-cal">
+          <option value="all">Semua Status (Aktif)</option>
+          <option value="menunggu_dp">Menunggu DP</option>
+          <option value="terkonfirmasi">Terkonfirmasi</option>
+          <option value="berlangsung">Berlangsung</option>
+          <option value="selesai">Selesai</option>
+          <option value="dibatalkan">Dibatalkan</option>
+        </select>
+
+        <select v-model="selectedListPayment" class="select-dropdown-cal">
+          <option value="all">Semua Pembayaran</option>
+          <option value="belum_dp">Belum DP</option>
+          <option value="dp_dibayar">DP Dibayar</option>
+          <option value="lunas">Lunas</option>
+        </select>
+      </div>
+
+      <!-- TABLE DRAFT LIST (KOLOM SAMA PERSIS DENGAN KELOLA PESANAN) -->
       <div v-if="paginatedDraftList.length" class="table-wrapper draft-table-wrapper">
         <table class="draft-table">
           <thead>
             <tr>
               <th style="width: 140px;">Tanggal</th>
-              <th style="width: 160px;">Nama Pemesan</th>
-              <th style="width: 180px;">Nama Pengantin / Acara</th>
-              <th style="width: 170px;">Venue / Lokasi</th>
-              <th style="width: 140px;">Harga Dipilih</th>
+              <th style="width: 165px;">Nama Pemesan</th>
+              <th style="width: 185px;">Nama Pengantin / Acara</th>
+              <th style="width: 165px;">Venue / Lokasi</th>
+              <th style="width: 135px;">Harga Dipilih</th>
               <th>Rincian / Isi Paket</th>
-              <th style="width: 90px; text-align: center;">Aksi</th>
+              <th style="width: 135px;">Status &amp; Pembayaran</th>
+              <th style="width: 170px; text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -687,9 +837,21 @@ const openEventDetailFromDraft = async (item) => {
             >
               <!-- TANGGAL -->
               <td>
-                <div class="draft-date-badge">
+                <div class="draft-date-badge" :class="{ 'is-past': isPastEvent(item.date) && item.status !== 'selesai' && item.status !== 'dibatalkan' }">
                   <span class="cal-icon">📅</span>
                   <strong>{{ formatDateIndo(item.date) }}</strong>
+                </div>
+                <span
+                  v-if="isPastEvent(item.date) && item.status !== 'selesai' && item.status !== 'dibatalkan'"
+                  class="past-event-tag"
+                >
+                  ⏰ Lewat Tanggal
+                </span>
+                <div class="order-sub-id-cal">
+                  <small>{{ item.id }}</small>
+                  <span class="source-micro-tag" :class="item.source">
+                    {{ item.source === 'manual' ? 'Manual' : 'Web' }}
+                  </span>
                 </div>
               </td>
 
@@ -706,7 +868,7 @@ const openEventDetailFromDraft = async (item) => {
                 <div class="draft-event-name">
                   <strong>{{ item.eventName }}</strong>
                   <span class="cat-micro-pill" :class="item.category">
-                    {{ item.category === 'dekor' ? '🌸 Dekor' : '🍽️ Catering' }}
+                    {{ item.category === 'dekor' ? '🌸 Dekor' : item.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
                   </span>
                 </div>
               </td>
@@ -736,15 +898,35 @@ const openEventDetailFromDraft = async (item) => {
                 </div>
               </td>
 
-              <!-- AKSI DETAIL -->
-              <td style="text-align: center;">
-                <button
-                  class="btn-view-draft-detail"
-                  title="Lihat Detail Acara"
-                  @click.stop="openEventDetailFromDraft(item)"
-                >
-                  Detail ➔
-                </button>
+              <!-- STATUS & PEMBAYARAN -->
+              <td>
+                <div class="status-stack-cal">
+                  <span class="status-badge-cal" :class="item.status">{{ statusLabel(item.status) }}</span>
+                  <span class="payment-badge-cal" :class="item.paymentStatus">{{ paymentLabel(item.paymentStatus) }}</span>
+                </div>
+              </td>
+
+              <!-- AKSI -->
+              <td style="text-align: right;" @click.stop>
+                <div class="cal-action-group">
+                  <button
+                    class="btn-view-draft-detail"
+                    title="Lihat Detail Acara"
+                    @click="openEventDetailFromDraft(item)"
+                  >
+                    Detail ➔
+                  </button>
+                  <button
+                    v-if="item.status !== 'selesai' && item.status !== 'dibatalkan'"
+                    class="btn-complete-cal"
+                    :class="{ highlighted: isPastEvent(item.date) }"
+                    :disabled="completingOrderId === (item._id || item.id)"
+                    title="Tandai Pesanan Selesai"
+                    @click="markOrderCompleted(item)"
+                  >
+                    {{ completingOrderId === (item._id || item.id) ? '...' : '✓ Selesai' }}
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -753,12 +935,119 @@ const openEventDetailFromDraft = async (item) => {
 
       <!-- EMPTY STATE JIKA BELUM ADA ACARA -->
       <div v-else class="empty-draft-box">
-        <span class="empty-draft-icon">{{ draftCategory === 'dekor' ? '🌸' : '🍽️' }}</span>
-        <h4>Belum ada jadwal {{ draftCategory === 'dekor' ? 'Dekorasi' : 'Catering' }}</h4>
-        <p>Belum ada data reservasi {{ draftCategory === 'dekor' ? 'dekorasi' : 'catering' }} yang tercatat di sistem. Anda dapat menambahkan jadwal acara baru melalui tombol di bawah.</p>
-        <button class="btn-primary-sm mt-2" @click="emit('navigate', 'orders')">
+        <span class="empty-draft-icon">{{ draftCategory === 'dekor' ? '🌸' : draftCategory === 'catering' ? '🍽️' : '📋' }}</span>
+        <h4>Belum ada jadwal aktif yang sesuai filter</h4>
+        <p>Belum ada data reservasi aktif yang tercatat atau sesuai filter. Anda dapat menambahkan pesanan baru melalui Kelola Pesanan.</p>
+        <button class="btn-primary-sm mt-2" @click="emit('navigate', 'Kelola Pesanan')">
           ➕ Buat Pesanan di Kelola Pesanan
         </button>
+      </div>
+
+      <!-- TOMBOL & PANEL RIWAYAT PESANAN SELESAI (TERHUBUNG DENGAN KELOLA PESANAN) -->
+      <div class="history-section-cal">
+        <button
+          type="button"
+          class="btn-history-toggle-cal"
+          :class="{ active: showOrderHistory }"
+          @click="showOrderHistory = !showOrderHistory"
+        >
+          <span class="history-btn-left">
+            <span>📜</span>
+            <span>{{ showOrderHistory ? 'Sembunyikan Riwayat Pesanan' : 'Riwayat Pesanan' }}</span>
+          </span>
+          <span class="history-btn-right">
+            <span class="history-count-pill-cal">{{ completedDraftList.length }} Selesai</span>
+            <span>{{ showOrderHistory ? '▲' : '▼' }}</span>
+          </span>
+        </button>
+
+        <div v-if="showOrderHistory" class="history-panel-cal">
+          <div class="history-panel-header-cal">
+            <div>
+              <h4>📜 Riwayat Pesanan Selesai</h4>
+              <p>Pesanan yang sudah ditandai selesai di Kalender maupun di Kelola Pesanan.</p>
+            </div>
+            <div class="search-input-wrap-cal history-search-cal">
+              <span class="search-icon">🔍</span>
+              <input
+                v-model="historySearchQuery"
+                type="text"
+                placeholder="Cari riwayat ID, pelanggan, acara..."
+              />
+              <button v-if="historySearchQuery" class="clear-search-cal" @click="historySearchQuery = ''">×</button>
+            </div>
+          </div>
+
+          <div v-if="!completedDraftList.length" class="history-empty-cal">
+            <p>Belum ada pesanan yang ditandai selesai.</p>
+          </div>
+
+          <div v-else class="table-wrapper draft-table-wrapper">
+            <table class="draft-table">
+              <thead>
+                <tr>
+                  <th style="width: 140px;">Tanggal Acara</th>
+                  <th style="width: 165px;">Nama Pemesan</th>
+                  <th style="width: 185px;">Nama Acara</th>
+                  <th style="width: 165px;">Lokasi / Venue</th>
+                  <th style="width: 160px;">Paket &amp; Harga</th>
+                  <th style="width: 135px;">Status</th>
+                  <th style="width: 120px; text-align: right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="hb in completedDraftList"
+                  :key="hb.id"
+                  class="draft-row clickable-row"
+                  @click="openEventDetailFromDraft(hb)"
+                >
+                  <td>
+                    <div class="draft-date-badge">
+                      <span class="cal-icon">📅</span>
+                      <strong>{{ formatDateIndo(hb.date) }}</strong>
+                    </div>
+                    <small class="text-muted">{{ hb.id }}</small>
+                  </td>
+                  <td>
+                    <div class="draft-customer-cell">
+                      <strong>👤 {{ hb.customerName }}</strong>
+                      <small v-if="hb.customerPhone" class="text-phone">{{ hb.customerPhone }}</small>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="draft-event-name">
+                      <strong>{{ hb.eventName }}</strong>
+                      <span class="cat-micro-pill" :class="hb.category">
+                        {{ hb.category === 'dekor' ? '🌸 Dekor' : hb.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="venue-text">{{ hb.location }}</span>
+                  </td>
+                  <td>
+                    <div class="draft-desc-cell">
+                      <strong class="pkg-name-highlight">{{ hb.packageName }}</strong>
+                      <small class="draft-price-text">{{ formatRupiah(hb.packagePrice) }}</small>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="status-stack-cal">
+                      <span class="status-badge-cal selesai">✓ Selesai</span>
+                      <span class="payment-badge-cal" :class="hb.paymentStatus">{{ paymentLabel(hb.paymentStatus) }}</span>
+                    </div>
+                  </td>
+                  <td style="text-align: right;" @click.stop>
+                    <button class="btn-view-draft-detail" @click="openEventDetailFromDraft(hb)">
+                      Detail ➔
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -956,7 +1245,10 @@ const openEventDetailFromDraft = async (item) => {
               <div v-for="ev in selectedDateObj.events" :key="ev.id" class="event-detail-card">
                 <div class="event-card-top">
                   <strong class="ev-name">{{ ev.eventName }}</strong>
-                  <span class="cat-pill" :class="ev.category">{{ ev.category === 'dekor' ? '🌸 DEKORASI' : '🍽️ CATERING' }}</span>
+                  <div style="display: flex; gap: 6px; align-items: center;">
+                    <span v-if="ev.status" class="status-badge-cal" :class="ev.status">{{ statusLabel(ev.status) }}</span>
+                    <span class="cat-pill" :class="ev.category">{{ ev.category === 'dekor' ? '🌸 DEKORASI' : ev.category === 'catering' ? '🍽️ CATERING' : '💍 WEDDING' }}</span>
+                  </div>
                 </div>
                 <div class="event-card-body">
                   <div class="ev-info-line">👤 Pemesan: <strong>{{ ev.customerName }}</strong> <span v-if="ev.customerPhone">({{ ev.customerPhone }})</span></div>
@@ -990,6 +1282,25 @@ const openEventDetailFromDraft = async (item) => {
                   <div v-if="ev.notes && ev.notes !== ev.packageDescription" class="ev-notes-box">
                     <span class="ev-notes-title">Catatan Khusus:</span>
                     <p class="ev-notes-text">{{ ev.notes }}</p>
+                  </div>
+
+                  <div class="ev-drawer-actions">
+                    <button
+                      v-if="ev.status && ev.status !== 'selesai' && ev.status !== 'dibatalkan'"
+                      type="button"
+                      class="btn-complete-cal highlighted"
+                      :disabled="completingOrderId === (ev._id || ev.id)"
+                      @click="markOrderCompleted(ev)"
+                    >
+                      {{ completingOrderId === (ev._id || ev.id) ? '...' : '✓ Tandai Selesai' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-view-draft-detail"
+                      @click="isDateDrawerOpen = false; emit('open-order', { rawId: ev._id, id: ev.id })"
+                    >
+                      Buka di Kelola Pesanan ➔
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2888,5 +3199,287 @@ td {
   max-width: 480px;
   margin-left: auto;
   margin-right: auto;
+}
+
+/* SYNCHRONIZED LIST & HISTORY STYLES */
+.synced-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.search-input-wrap-cal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.search-input-wrap-cal input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 12px;
+  color: #0f172a;
+  flex: 1;
+}
+
+.clear-search-cal {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.select-dropdown-cal {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #334155;
+  font-weight: 500;
+  outline: 0;
+}
+
+.past-event-tag {
+  display: inline-block;
+  margin-top: 4px;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.draft-date-badge.is-past {
+  color: #b45309;
+}
+
+.order-sub-id-cal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.order-sub-id-cal small {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.source-micro-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.source-micro-tag.manual {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.cat-micro-pill.wedding {
+  background: #e9d5ff;
+  color: #6b21a8;
+}
+
+.draft-badge.semua {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.draft-badge.wedding {
+  background: #e9d5ff;
+  color: #6b21a8;
+}
+
+.status-stack-cal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.status-badge-cal {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.status-badge-cal.menunggu_dp,
+.status-badge-cal.menunggu_verifikasi { background: #fef3c7; color: #b45309; }
+.status-badge-cal.terkonfirmasi { background: #dcfce7; color: #15803d; }
+.status-badge-cal.berlangsung { background: #e0f2fe; color: #0369a1; }
+.status-badge-cal.selesai { background: #f1f5f9; color: #475569; }
+.status-badge-cal.dibatalkan { background: #fee2e2; color: #b91c1c; }
+
+.payment-badge-cal {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.payment-badge-cal.belum_dp,
+.payment-badge-cal.ditolak { background: #fee2e2; color: #b91c1c; }
+.payment-badge-cal.dp_dibayar,
+.payment-badge-cal.menunggu_verifikasi { background: #fef3c7; color: #b45309; }
+.payment-badge-cal.lunas { background: #dcfce7; color: #15803d; font-weight: 700; }
+
+.cal-action-group {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.btn-complete-cal {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-complete-cal:hover {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.btn-complete-cal.highlighted {
+  background: #059669;
+  color: #ffffff;
+  border-color: #047857;
+}
+
+.btn-complete-cal.highlighted:hover {
+  background: #047857;
+}
+
+.ev-drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.history-section-cal {
+  margin-top: 16px;
+}
+
+.btn-history-toggle-cal {
+  width: 100%;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-history-toggle-cal:hover,
+.btn-history-toggle-cal.active {
+  background: #ffffff;
+  border-style: solid;
+  border-color: #6366f1;
+}
+
+.history-btn-left,
+.history-btn-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-count-pill-cal {
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+
+.btn-history-toggle-cal.active .history-count-pill-cal {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.history-panel-cal {
+  margin-top: 12px;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #10b981;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.history-panel-header-cal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.history-panel-header-cal h4 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.history-panel-header-cal p {
+  margin: 0;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.history-search-cal {
+  flex: 0 0 240px;
+}
+
+.history-empty-cal {
+  padding: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
 }
 </style>

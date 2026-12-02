@@ -659,7 +659,11 @@ const getAvatarBg = (index) => {
 
         <!-- KELOLA KALENDER -->
         <template v-else-if="activeMenu === 'Kelola Kalender'">
-          <KelolaKalender />
+          <KelolaKalender
+            @order-updated="handleOrderUpdated"
+            @open-order="openOrderDetailFromDashboard"
+            @navigate="(target) => handleMenuClick(target === 'orders' ? 'Kelola Pesanan' : target)"
+          />
         </template>
 
         <!-- DASHBOARD KEUANGAN -->
