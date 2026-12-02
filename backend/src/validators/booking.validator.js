@@ -215,6 +215,61 @@ const recordSettlementSchema = z
   })
   .strict();
 
+// Skema pembaruan detail pesanan oleh admin
+const updateBookingSchema = z
+  .object({
+    category: z.enum(['dekor', 'catering', 'wedding']).optional(),
+    eventDate: z
+      .string()
+      .refine(isValidDate, 'Format tanggal acara tidak valid kalender (harus YYYY-MM-DD)')
+      .optional(),
+    eventName: z
+      .string()
+      .trim()
+      .min(3, 'Nama acara minimal 3 karakter')
+      .max(120, 'Nama acara maksimal 120 karakter')
+      .optional(),
+    location: z
+      .string()
+      .trim()
+      .min(3, 'Lokasi acara minimal 3 karakter')
+      .max(300, 'Lokasi acara maksimal 300 karakter')
+      .optional(),
+    customer: z
+      .object({
+        name: z.string().trim().min(2, 'Nama pelanggan minimal 2 karakter').max(100),
+        phone: z
+          .string()
+          .trim()
+          .transform(normalizePhoneNumber)
+          .refine(isValidPhoneNumber, 'Nomor telepon pelanggan tidak valid (harus nomor Indonesia)'),
+        email: z
+          .string()
+          .trim()
+          .email('Format email tidak valid')
+          .toLowerCase()
+          .or(z.literal(''))
+          .nullable()
+          .optional(),
+      })
+      .optional(),
+    packageId: z.string().regex(mongoIdRegex, 'ID Paket tidak valid').or(z.literal('')).nullable().optional(),
+    packageSnapshot: z
+      .object({
+        name: z.string().trim().min(2, 'Nama paket minimal 2 karakter').max(120),
+        price: z.number().int('Harga harus bilangan bulat').min(0).nullable().optional(),
+        category: z.enum(['dekor', 'catering', 'wedding']).optional(),
+        description: z.string().trim().max(2000).optional(),
+      })
+      .optional(),
+    totalPrice: z.number().int('Total harga harus bilangan bulat').min(0).nullable().optional(),
+    guestCount: z.number().int().min(1).nullable().optional(),
+    notes: z.string().trim().max(1000).nullable().optional(),
+    formData: formDataSchema.optional(),
+    editReason: z.string().trim().max(300).optional(),
+  })
+  .strict('Field tidak dikenal pada form edit pesanan');
+
 module.exports = {
   createBookingSchema,
   createManualBookingSchema,
@@ -222,5 +277,6 @@ module.exports = {
   customerBookingQuerySchema,
   updateBookingStatusSchema,
   recordSettlementSchema,
+  updateBookingSchema,
 };
 

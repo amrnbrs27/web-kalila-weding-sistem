@@ -439,9 +439,12 @@ const confirmCancelBooking = async () => {
   emit('order-updated');
 };
 
-// ==================== MODAL BUAT PESANAN MANUAL (DEKORASI & CATERING) ====================
+// ==================== MODAL BUAT / EDIT PESANAN (DEKORASI, CATERING, WEDDING) ====================
 const isManualModalOpen = ref(false);
 const manualSubmitting = ref(false);
+const editingBookingId = ref(null);
+const editingBookingNumber = ref('');
+const isEditingOrder = computed(() => Boolean(editingBookingId.value));
 const fullImageUrl = ref('');
 
 const previewFullImage = (url) => {
@@ -456,7 +459,7 @@ const todayDateStr = computed(() => {
 });
 
 const manualForm = ref({
-  category: 'dekor', // 'dekor' | 'catering'
+  category: 'dekor', // 'dekor' | 'catering' | 'wedding'
   eventDate: '',
   eventName: '',
   customerName: '',
@@ -472,14 +475,18 @@ const manualForm = ref({
   decorImage: '', // Khusus Dekorasi: gambar/foto dekorasi yang dipilih admin
   decorImageMode: 'file', // 'file' | 'url'
   decorImageUrlInput: '',
-  guestCount: null, // Khusus Catering (PRD 4.5): jumlah tamu atau porsi
+  guestCount: null, // Khusus Catering / Wedding (PRD 4.5): jumlah tamu atau porsi
   servingTime: '', // Khusus Catering (PRD 4.5): waktu penyajian makanan (HH:mm)
+  additionalNeeds: '', // Khusus Wedding (PRD 4.5)
+  editReason: '', // Catatan alasan edit saat mode ubah detail pesanan
   markDpPaid: true,
   dpMethod: 'tunai',
 });
 
 const openManualModal = (presetCategory = 'dekor') => {
   const cat = typeof presetCategory === 'string' ? presetCategory : 'dekor';
+  editingBookingId.value = null;
+  editingBookingNumber.value = '';
   manualForm.value = {
     category: cat,
     eventDate: new Date().toISOString().split('T')[0],
@@ -499,8 +506,49 @@ const openManualModal = (presetCategory = 'dekor') => {
     decorImageUrlInput: '',
     guestCount: cat === 'catering' ? 500 : null,
     servingTime: cat === 'catering' ? '11:30' : '',
+    additionalNeeds: '',
+    editReason: '',
     markDpPaid: true,
     dpMethod: 'tunai',
+  };
+  isManualModalOpen.value = true;
+};
+
+const openEditOrderModal = (b) => {
+  if (!b) return;
+  const mongoId = b._id || b.id;
+  if (!mongoId || !/^[0-9a-fA-F]{24}$/.test(String(mongoId))) {
+    showToast('Pesanan ini belum tersimpan di database sehingga tidak dapat diedit.', 'error');
+    return;
+  }
+  editingBookingId.value = String(mongoId);
+  editingBookingNumber.value = b.id || b.bookingNumber || '';
+
+  const rawDecorImg = b.formData?.decorImage || '';
+  const pkgId = b.package?.id && /^[0-9a-fA-F]{24}$/.test(String(b.package.id)) ? String(b.package.id) : '';
+  manualForm.value = {
+    category: b.category || 'dekor',
+    eventDate: b.eventDate ? String(b.eventDate).split('T')[0] : '',
+    eventName: b.eventName || '',
+    customerName: b.customer?.name || '',
+    customerPhone: b.customer?.phone && b.customer.phone !== '-' ? b.customer.phone : '',
+    customerEmail: b.customer?.email && b.customer.email !== '-' ? b.customer.email : '',
+    packageName: b.package?.name || '',
+    packageId: pkgId,
+    price: b.package?.price ?? '',
+    location: b.location || '',
+    description: b.package?.description || '',
+    notes: b.notes || '',
+    decorArea: b.formData?.decorArea || '',
+    decorImage: rawDecorImg,
+    decorImageMode: rawDecorImg.startsWith('http') ? 'url' : 'file',
+    decorImageUrlInput: rawDecorImg.startsWith('http') ? rawDecorImg : '',
+    guestCount: b.guestCount ?? (b.category === 'catering' ? 500 : null),
+    servingTime: b.formData?.servingTime || '',
+    additionalNeeds: b.formData?.additionalNeeds || '',
+    editReason: '',
+    markDpPaid: b.paymentStatus !== 'belum_dp',
+    dpMethod: b.dpPayment?.method || 'tunai',
   };
   isManualModalOpen.value = true;
 };
@@ -569,13 +617,13 @@ const removeDecorImage = () => {
   manualForm.value.decorImageUrlInput = '';
 };
 
-// Simpan Pesanan Manual ke Database MongoDB & Kalender
+// Simpan Pesanan Manual (Buat Baru atau Edit Detail Pesanan) ke Database MongoDB & Kalender
 const saveManualBooking = async () => {
   if (!manualForm.value.eventDate) {
     alert('Pilih tanggal acara.');
     return;
   }
-  if (manualForm.value.eventDate < todayDateStr.value) {
+  if (!isEditingOrder.value && manualForm.value.eventDate < todayDateStr.value) {
     alert('Tanggal acara tidak boleh di masa lalu.');
     return;
   }
@@ -619,7 +667,7 @@ const saveManualBooking = async () => {
       alert('Jumlah tamu atau porsi untuk catering wajib diisi minimal 1.');
       return;
     }
-    if (!manualForm.value.servingTime) {
+    if (!isEditingOrder.value && !manualForm.value.servingTime) {
       alert('Waktu penyajian makanan wajib diisi.');
       return;
     }
@@ -627,8 +675,14 @@ const saveManualBooking = async () => {
 
   manualSubmitting.value = true;
   try {
-    const parsedPrice = manualForm.value.price && !isNaN(Number(manualForm.value.price)) ? Number(manualForm.value.price) : null;
-    const catLabel = manualForm.value.category === 'dekor' ? 'Dekorasi' : 'Catering';
+    const parsedPrice =
+      manualForm.value.price !== '' && manualForm.value.price !== null && !isNaN(Number(manualForm.value.price))
+        ? Number(manualForm.value.price)
+        : null;
+    const catLabel =
+      manualForm.value.category === 'dekor'
+        ? 'Dekorasi'
+        : (manualForm.value.category === 'catering' ? 'Catering' : 'Wedding');
 
     // Susun formData sesuai pertanyaan spesifik PRD 4.5
     const formData = {};
@@ -643,6 +697,63 @@ const saveManualBooking = async () => {
       if (manualForm.value.servingTime?.trim()) {
         formData.servingTime = manualForm.value.servingTime.trim();
       }
+    } else if (manualForm.value.category === 'wedding') {
+      if (manualForm.value.additionalNeeds?.trim()) {
+        formData.additionalNeeds = manualForm.value.additionalNeeds.trim();
+      }
+    }
+
+    if (isEditingOrder.value) {
+      const targetId = editingBookingId.value;
+      const validPkgId = /^[0-9a-fA-F]{24}$/.test(manualForm.value.packageId || '')
+        ? manualForm.value.packageId
+        : null;
+
+      const editPayload = {
+        category: manualForm.value.category,
+        eventDate: manualForm.value.eventDate,
+        eventName: manualForm.value.eventName.trim(),
+        location: manualForm.value.location.trim(),
+        customer: {
+          name: manualForm.value.customerName.trim(),
+          phone: manualForm.value.customerPhone.trim(),
+          email: manualForm.value.customerEmail?.trim() || '',
+        },
+        packageId: validPkgId,
+        packageSnapshot: {
+          name: manualForm.value.packageName.trim() || `Paket ${catLabel} Khusus`,
+          price: parsedPrice,
+          category: manualForm.value.category,
+          description: manualForm.value.description?.trim() || '',
+        },
+        totalPrice: parsedPrice,
+        formData,
+        guestCount:
+          (manualForm.value.category === 'catering' || manualForm.value.category === 'wedding') &&
+          manualForm.value.guestCount
+            ? Number(manualForm.value.guestCount)
+            : null,
+        notes: manualForm.value.notes?.trim() || '',
+        editReason: manualForm.value.editReason?.trim() || undefined,
+      };
+
+      await bookingService.updateBooking(targetId, editPayload);
+      showToast(`Detail pesanan ${editingBookingNumber.value || ''} berhasil diperbarui!`);
+      isManualModalOpen.value = false;
+      editingBookingId.value = null;
+      editingBookingNumber.value = '';
+
+      await fetchBookings();
+      if (isDetailModalOpen.value && activeDetailBooking.value) {
+        const refreshed = bookings.value.find(
+          (item) => String(item._id || item.id) === String(targetId)
+        );
+        if (refreshed) {
+          activeDetailBooking.value = refreshed;
+        }
+      }
+      emit('order-updated');
+      return;
     }
 
     const payload = {
@@ -661,7 +772,11 @@ const saveManualBooking = async () => {
         description: manualForm.value.description.trim(),
       },
       formData,
-      guestCount: manualForm.value.category === 'catering' ? Number(manualForm.value.guestCount) : undefined,
+      guestCount:
+        (manualForm.value.category === 'catering' || manualForm.value.category === 'wedding') &&
+        manualForm.value.guestCount
+          ? Number(manualForm.value.guestCount)
+          : undefined,
       notes: manualForm.value.notes?.trim() || manualForm.value.description.trim() || undefined,
       dpPaid: manualForm.value.markDpPaid,
       dpMethod: manualForm.value.dpMethod || 'tunai',
@@ -1157,6 +1272,9 @@ onMounted(async () => {
                   <button class="btn-action primary" title="Lihat Detail Pesanan" @click="openDetailModal(b)">
                     Detail ➔
                   </button>
+                  <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
+                    ✏️ Edit
+                  </button>
                   <button
                     v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
                     class="btn-action complete"
@@ -1254,6 +1372,9 @@ onMounted(async () => {
         <div class="order-card-footer">
           <button class="btn-action primary" @click="openDetailModal(b)">
             Detail Pesanan
+          </button>
+          <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
+            ✏️ Edit
           </button>
           <button
             v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
@@ -1382,6 +1503,7 @@ onMounted(async () => {
                 <td class="text-right" @click.stop>
                   <div class="action-btn-group">
                     <button class="btn-action primary" @click="openDetailModal(hb)">Detail</button>
+                    <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(hb)">✏️ Edit</button>
                     <button class="btn-action" title="Cetak Invoice" @click="openInvoiceModal(hb)">🖨️ Invoice</button>
                   </div>
                 </td>
@@ -1631,6 +1753,14 @@ onMounted(async () => {
 
           <div class="footer-buttons">
             <button
+              type="button"
+              class="btn-edit-detail"
+              title="Ubah Detail Pesanan (Nama, Tanggal, Lokasi, Paket, Harga, dll.)"
+              @click="openEditOrderModal(activeDetailBooking)"
+            >
+              ✏️ Edit Pesanan
+            </button>
+            <button
               v-if="activeDetailBooking.status !== 'selesai' && activeDetailBooking.status !== 'dibatalkan'"
               type="button"
               class="btn-complete-detail"
@@ -1744,19 +1874,21 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- ==================== MODAL BUAT PESANAN MANUAL (DEKORASI & CATERING) ==================== -->
+    <!-- ==================== MODAL BUAT / EDIT PESANAN (DEKORASI, CATERING, WEDDING) ==================== -->
     <div v-if="isManualModalOpen" class="modal-backdrop" @click.self="isManualModalOpen = false">
       <div class="modal-box modal-lg">
         <div class="modal-header">
           <div>
-            <span class="modal-eyebrow">BUAT PESANAN MANUAL</span>
-            <h3 class="modal-title">Input Pesanan & Jadwalkan Acara</h3>
+            <span class="modal-eyebrow">{{ isEditingOrder ? 'EDIT DETAIL PESANAN' : 'BUAT PESANAN MANUAL' }}</span>
+            <h3 class="modal-title">
+              {{ isEditingOrder ? `Ubah Detail Pesanan ${editingBookingNumber}` : 'Input Pesanan & Jadwalkan Acara' }}
+            </h3>
           </div>
           <button class="modal-close" @click="isManualModalOpen = false">✕</button>
         </div>
 
         <form class="modal-body" @submit.prevent="saveManualBooking">
-          <!-- PILIHAN KATEGORI (DEKORASI / CATERING) -->
+          <!-- PILIHAN KATEGORI (DEKORASI / CATERING / WEDDING) -->
           <div class="form-group">
             <label class="form-label">Kategori Layanan <span class="req">*</span></label>
             <div class="category-toggle-pills">
@@ -1776,6 +1908,15 @@ onMounted(async () => {
               >
                 🍽️ Catering Prasmanan / Nasi Box
               </button>
+              <button
+                v-if="isEditingOrder || manualForm.category === 'wedding'"
+                type="button"
+                class="cat-pill-opt"
+                :class="{ active: manualForm.category === 'wedding' }"
+                @click="manualForm.category = 'wedding'; if (!manualForm.guestCount) manualForm.guestCount = 500;"
+              >
+                💍 Paket Wedding Lengkap
+              </button>
             </div>
           </div>
 
@@ -1783,8 +1924,8 @@ onMounted(async () => {
           <div class="form-row-2">
             <div class="form-group">
               <label class="form-label">Tanggal Acara <span class="req">*</span></label>
-              <input v-model="manualForm.eventDate" type="date" :min="todayDateStr" class="form-control" required />
-              <small class="field-hint">Pilih tanggal hari ini atau tanggal yang akan datang.</small>
+              <input v-model="manualForm.eventDate" type="date" :min="isEditingOrder ? undefined : todayDateStr" class="form-control" required />
+              <small class="field-hint">{{ isEditingOrder ? 'Ubah tanggal acara jika diperlukan.' : 'Pilih tanggal hari ini atau tanggal yang akan datang.' }}</small>
             </div>
 
             <div class="form-group">
@@ -2005,29 +2146,63 @@ onMounted(async () => {
               </div>
 
               <div class="form-group">
-                <label class="form-label">Waktu Penyajian Makanan <span class="req">*</span></label>
+                <label class="form-label">Waktu Penyajian Makanan <span v-if="!isEditingOrder" class="req">*</span></label>
                 <input
                   v-model="manualForm.servingTime"
                   type="time"
                   class="form-control"
-                  required
+                  :required="!isEditingOrder"
                 />
                 <small class="field-hint">Jam makanan siap dihidangkan (contoh: 11:30 atau 18:30 WIB).</small>
               </div>
             </div>
           </div>
 
+          <!-- 3. KHUSUS WEDDING: JUMLAH TAMU & KEBUTUHAN TAMBAHAN -->
+          <div v-if="manualForm.category === 'wedding'" class="category-specific-box">
+            <div class="specific-box-header">
+              <span class="specific-icon">💍</span>
+              <div>
+                <strong>Detail Tambahan Paket Wedding</strong>
+                <small>Estimasi tamu undangan dan kebutuhan tambahan acara pernikahan.</small>
+              </div>
+            </div>
+
+            <div class="form-row-2 mt-3">
+              <div class="form-group">
+                <label class="form-label">Jumlah Tamu (Pax)</label>
+                <input
+                  v-model.number="manualForm.guestCount"
+                  type="number"
+                  class="form-control"
+                  placeholder="Contoh: 500"
+                  min="1"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Kebutuhan Tambahan</label>
+                <input
+                  v-model="manualForm.additionalNeeds"
+                  type="text"
+                  class="form-control"
+                  placeholder="Contoh: MC, Music Acoustic, Photo Booth..."
+                />
+              </div>
+            </div>
+          </div>
+
           <!-- DESKRIPSI ISI PAKET (MANUAL) -->
           <div class="form-group">
-            <label class="form-label">Deskripsi Isi Paket (Tulis Manual) <span class="req">*</span></label>
+            <label class="form-label">Deskripsi Isi Paket (Tulis Manual) <span v-if="!isEditingOrder" class="req">*</span></label>
             <textarea
               v-model="manualForm.description"
               rows="3"
               class="form-control"
               :placeholder="manualForm.category === 'dekor'
                 ? 'Tuliskan rincian item dekorasi secara manual. Contoh:\n- Pelaminan 8 meter tema Rustic Minimalis\n- Tenda VIP 2 plong + lighting spotlight warm\n- Mini gallery photo booth 3 frame + janur kuning 2 pasang\n- Standing flower jalan 6 buah'
-                : 'Tuliskan rincian menu catering secara manual. Contoh:\n- Menu Utama: Nasi Putih, Sop Kimlo, Ayam Suwir Pedas Manis, Daging Sapi Lada Hitam, Kakap Asam Manis\n- Pondokan: Sate Ayam 200 porsi, Bakso Malang 200 porsi\n- Dessert: Aneka Puding, Buah Potong Segar, Es Kopyor\n- Minuman: Air Mineral & Softdrink'"
-              required
+                : 'Tuliskan rincian menu/layanan paket secara manual.'"
+              :required="!isEditingOrder"
             ></textarea>
           </div>
 
@@ -2054,33 +2229,46 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- METODE PEMBAYARAN DP & OPSIONAL KONFIRMASI LANGSUNG -->
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label">Metode Pembayaran DP</label>
-              <select v-model="manualForm.dpMethod" class="form-control">
-                <option value="tunai">Tunai / Cash</option>
-                <option value="transfer">Transfer Bank</option>
-                <option value="qris">QRIS</option>
-                <option value="lainnya">Lainnya</option>
-              </select>
-            </div>
+          <!-- ALASAN / CATATAN EDIT SAAT MODE UBAH DETAIL -->
+          <div v-if="isEditingOrder" class="form-group">
+            <label class="form-label">Catatan Perubahan (Opsional)</label>
+            <input
+              v-model="manualForm.editReason"
+              type="text"
+              class="form-control"
+              placeholder="Contoh: Penyesuaian harga dan nama pengantin sesuai konfirmasi WA"
+            />
           </div>
 
-          <div class="checkbox-group-card">
-            <label class="styled-checkbox-label">
-              <input v-model="manualForm.markDpPaid" type="checkbox" class="styled-checkbox" />
-              <span>
-                <strong>Tandai DP sudah dibayar (Terkonfirmasi)</strong>
-                <small>Slot tanggal langsung dikunci dan status pesanan otomatis "Terkonfirmasi".</small>
-              </span>
-            </label>
-          </div>
+          <!-- METODE PEMBAYARAN DP & OPSIONAL KONFIRMASI LANGSUNG (HANYA SAAT BUAT BARU) -->
+          <template v-if="!isEditingOrder">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label">Metode Pembayaran DP</label>
+                <select v-model="manualForm.dpMethod" class="form-control">
+                  <option value="tunai">Tunai / Cash</option>
+                  <option value="transfer">Transfer Bank</option>
+                  <option value="qris">QRIS</option>
+                  <option value="lainnya">Lainnya</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkbox-group-card">
+              <label class="styled-checkbox-label">
+                <input v-model="manualForm.markDpPaid" type="checkbox" class="styled-checkbox" />
+                <span>
+                  <strong>Tandai DP sudah dibayar (Terkonfirmasi)</strong>
+                  <small>Slot tanggal langsung dikunci dan status pesanan otomatis "Terkonfirmasi".</small>
+                </span>
+              </label>
+            </div>
+          </template>
 
           <div class="modal-footer">
             <button type="button" class="btn-cancel" @click="isManualModalOpen = false">Batal</button>
             <button type="submit" class="btn-primary" :disabled="manualSubmitting">
-              {{ manualSubmitting ? 'Menyimpan...' : '✓ Simpan & Buat Pesanan' }}
+              {{ manualSubmitting ? 'Menyimpan...' : (isEditingOrder ? '✓ Simpan Perubahan' : '✓ Simpan & Buat Pesanan') }}
             </button>
           </div>
         </form>
@@ -5316,6 +5504,36 @@ tr:hover td {
 
 .draft-date-badge.is-past {
   color: #b45309;
+}
+
+.btn-action.edit {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.btn-action.edit:hover {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #b45309;
+}
+
+.btn-edit-detail {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-edit-detail:hover {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #b45309;
 }
 
 .btn-action.complete {

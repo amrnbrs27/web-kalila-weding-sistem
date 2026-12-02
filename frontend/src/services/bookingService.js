@@ -53,6 +53,14 @@ export const bookingService = {
   },
 
   /**
+   * Memperbarui detail pesanan lengkap (nama pelanggan, acara, tanggal, lokasi, paket, harga, catatan, formData)
+   */
+  async updateBooking(id, payload) {
+    const res = await api.put(`/admin/bookings/${id}`, payload);
+    return res.data;
+  },
+
+  /**
    * Mencatat pengembalian dana (refund)
    */
   async recordRefund(id, payload) {

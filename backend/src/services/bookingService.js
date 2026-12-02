@@ -9,6 +9,7 @@ const { withSlotLock } = require('./slotService');
 const { getBookingBilling } = require('./paymentService');
 const emailService = require('./email/emailService');
 const AppError = require('../utils/AppError');
+const { isDateInPast } = require('../utils/dateUtils');
 
 /**
  * Validasi spesifik aturan form kategori dan jumlah tamu
@@ -789,6 +790,155 @@ async function updateBookingTotalPrice(id, { totalPrice, reason }, adminId) {
 }
 
 /**
+ * 9b. Memperbarui detail lengkap pesanan oleh admin (nama, acara, tanggal, lokasi, paket, harga, catatan, formData)
+ */
+async function updateBookingDetails(id, data, adminId) {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  const booking = await Booking.findById(id);
+  if (!booking) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  const nextCategory = data.category || booking.category;
+  const nextEventDate = data.eventDate || booking.eventDate;
+  const nextEventName = data.eventName !== undefined ? data.eventName : booking.eventName;
+  const nextLocation = data.location !== undefined ? data.location : booking.location;
+  const nextGuestCount = data.guestCount !== undefined ? data.guestCount : booking.guestCount;
+  const nextNotes = data.notes !== undefined ? (data.notes || '') : booking.notes;
+
+  const nextCustomerSnapshot = {
+    name: data.customer?.name ?? booking.customerSnapshot?.name,
+    phone: data.customer?.phone ?? booking.customerSnapshot?.phone,
+    email:
+      data.customer?.email !== undefined
+        ? (data.customer.email || '')
+        : (booking.customerSnapshot?.email || ''),
+  };
+
+  let nextPackageId = booking.package;
+  if (data.packageId !== undefined) {
+    if (data.packageId && mongoose.Types.ObjectId.isValid(data.packageId)) {
+      const pkg = await Package.findById(data.packageId);
+      if (!pkg) {
+        throw new AppError('Paket yang dipilih tidak ditemukan', 404);
+      }
+      nextPackageId = pkg._id;
+    } else if (data.packageId === null || data.packageId === '') {
+      nextPackageId = null;
+    }
+  }
+
+  const currentPkgSnap = booking.packageSnapshot ? { ...booking.packageSnapshot.toObject?.() || booking.packageSnapshot } : {};
+  const nextPackageSnapshot = {
+    name: data.packageSnapshot?.name ?? currentPkgSnap.name,
+    price:
+      data.packageSnapshot?.price !== undefined
+        ? data.packageSnapshot.price
+        : (data.totalPrice !== undefined ? data.totalPrice : currentPkgSnap.price ?? null),
+    category: data.packageSnapshot?.category ?? nextCategory,
+    description:
+      data.packageSnapshot?.description !== undefined
+        ? data.packageSnapshot.description
+        : (currentPkgSnap.description || ''),
+  };
+
+  const nextTotalPrice =
+    data.totalPrice !== undefined
+      ? data.totalPrice
+      : (data.packageSnapshot?.price !== undefined ? data.packageSnapshot.price : booking.totalPrice);
+
+  let nextFormData = { ...(booking.formData || {}) };
+  if (data.formData !== undefined) {
+    const incoming = data.formData || {};
+    if (nextCategory === 'dekor') {
+      nextFormData = {};
+      if (incoming.decorArea !== undefined && String(incoming.decorArea).trim() !== '') {
+        nextFormData.decorArea = String(incoming.decorArea).trim();
+      }
+      if (incoming.decorImage !== undefined && String(incoming.decorImage).trim() !== '') {
+        nextFormData.decorImage = String(incoming.decorImage).trim();
+      }
+    } else if (nextCategory === 'catering') {
+      nextFormData = {};
+      if (incoming.servingTime !== undefined && String(incoming.servingTime).trim() !== '') {
+        nextFormData.servingTime = String(incoming.servingTime).trim();
+      }
+    } else if (nextCategory === 'wedding') {
+      nextFormData = {};
+      if (incoming.additionalNeeds !== undefined && String(incoming.additionalNeeds).trim() !== '') {
+        nextFormData.additionalNeeds = String(incoming.additionalNeeds).trim();
+      }
+    }
+  } else if (nextCategory !== booking.category) {
+    nextFormData = {};
+  }
+
+  if (data.category || data.guestCount !== undefined || data.formData !== undefined) {
+    const validationGuestCount =
+      nextGuestCount || (nextCategory === 'catering' || nextCategory === 'wedding' ? 100 : null);
+    validateCategoryFormData(nextCategory, validationGuestCount, nextFormData);
+  }
+
+  const changes = [];
+  if (nextCustomerSnapshot.name !== booking.customerSnapshot?.name) changes.push('nama pelanggan');
+  if (nextCustomerSnapshot.phone !== booking.customerSnapshot?.phone) changes.push('no. HP');
+  if (nextEventName !== booking.eventName) changes.push('nama acara');
+  if (nextEventDate !== booking.eventDate) changes.push(`tanggal (${booking.eventDate} -> ${nextEventDate})`);
+  if (nextLocation !== booking.location) changes.push('lokasi');
+  if (nextCategory !== booking.category) changes.push('kategori');
+  if (nextPackageSnapshot.name !== currentPkgSnap.name) changes.push('nama paket');
+  if ((nextTotalPrice ?? null) !== (booking.totalPrice ?? null)) changes.push('harga');
+  if (nextNotes !== booking.notes) changes.push('catatan');
+
+  const noteText = `Detail pesanan diperbarui oleh admin${
+    changes.length ? ' (' + changes.join(', ') + ')' : ''
+  }${data.editReason ? ' - ' + data.editReason : ''}`;
+
+  const updatePayload = {
+    category: nextCategory,
+    eventDate: nextEventDate,
+    eventName: nextEventName,
+    location: nextLocation,
+    guestCount: nextGuestCount,
+    notes: nextNotes,
+    customerSnapshot: nextCustomerSnapshot,
+    package: nextPackageId,
+    packageSnapshot: nextPackageSnapshot,
+    totalPrice: nextTotalPrice,
+    formData: nextFormData,
+    $push: {
+      statusHistory: {
+        status: booking.status,
+        at: new Date(),
+        by: adminId,
+        note: noteText,
+      },
+    },
+  };
+
+  const slotChanged = nextEventDate !== booking.eventDate || nextCategory !== booking.category;
+  const occupiesSlot = ['terkonfirmasi', 'berlangsung'].includes(booking.status);
+
+  if (slotChanged && occupiesSlot && !isDateInPast(nextEventDate)) {
+    return await withSlotLock({ category: nextCategory, date: nextEventDate }, async (session) => {
+      return await Booking.findByIdAndUpdate(id, updatePayload, {
+        session,
+        returnDocument: 'after',
+        runValidators: true,
+      });
+    });
+  }
+
+  return await Booking.findByIdAndUpdate(id, updatePayload, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+}
+
+/**
  * 10. Mencatat pengembalian dana (refund) untuk pesanan yang dibatalkan
  */
 async function recordRefund(id, data, adminId) {
@@ -869,6 +1019,7 @@ module.exports = {
   createManualBooking,
   recordSettlement,
   updateBookingTotalPrice,
+  updateBookingDetails,
   recordRefund,
   validateCategoryFormData,
   formatCustomerBookingResponse,

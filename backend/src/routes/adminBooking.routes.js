@@ -5,6 +5,7 @@ const {
   adminBookingQuerySchema,
   createManualBookingSchema,
   updateBookingStatusSchema,
+  updateBookingSchema,
 } = require('../validators/booking.validator');
 const {
   recordSettlementSchema,
@@ -18,6 +19,7 @@ const {
   createManualBooking,
   recordSettlement,
   updateBookingTotalPrice,
+  updateBookingDetails,
   recordRefund,
 } = require('../controllers/adminBooking.controller');
 
@@ -28,6 +30,7 @@ router.use(authenticate, requireAdmin);
 router.get('/', validateQuery(adminBookingQuerySchema), getAdminBookings);
 router.post('/manual', validate(createManualBookingSchema), createManualBooking);
 router.get('/:id', getAdminBookingById);
+router.put('/:id', validate(updateBookingSchema), updateBookingDetails);
 router.patch('/:id/status', validate(updateBookingStatusSchema), updateBookingStatus);
 router.patch('/:id/settlement', validate(recordSettlementSchema), recordSettlement);
 router.patch('/:id/total', validate(updateBookingTotalPriceSchema), updateBookingTotalPrice);
