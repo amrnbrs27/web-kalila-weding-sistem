@@ -266,10 +266,10 @@
     </section>
 
     <!-- 4. WEDDING PACKAGE SECTION ("Paket Pernikahan") - Full Bleed Banner (Mentok Kiri Kanan) -->
-    <section class="relative w-full mt-6 sm:mt-7 lg:mt-8 mb-0 overflow-hidden min-h-[380px] sm:min-h-[420px] lg:min-h-[450px] flex items-center bg-[#151314]">
-      <!-- Background Image: Couple pouring wine on floral stage (Stretches edge-to-edge) -->
+    <section v-if="appearance.style.showWeddingPackage !== false" class="relative w-full mt-6 sm:mt-7 lg:mt-8 mb-0 overflow-hidden min-h-[380px] sm:min-h-[420px] lg:min-h-[450px] flex items-center bg-[#151314]">
+      <!-- Background Image -->
       <img
-        :src="weddingPackageBg"
+        :src="appearance.weddingPackage.backgroundImage || weddingPackageBg"
         alt="Paket Pernikahan Kalila Catering & Dekorasi"
         loading="lazy"
         decoding="async"
@@ -285,102 +285,58 @@
       <div class="relative z-20 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-14">
         <div class="max-w-xl lg:max-w-2xl">
           <!-- Kicker / Tag -->
-          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#DFBA73] font-semibold">
-            WEDDING PACKAGE
+          <span
+            class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-semibold"
+            :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+          >
+            {{ appearance.weddingPackage.kicker || 'WEDDING PACKAGE' }}
           </span>
 
           <!-- Heading -->
-          <h2 class="font-serif text-3xl sm:text-4xl lg:text-[44px] text-white font-normal mt-1.5 sm:mt-2 leading-tight tracking-tight">
-            Paket Pernikahan
+          <h2
+            :class="[
+              appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif font-normal',
+              'text-3xl sm:text-4xl lg:text-[44px] text-white mt-1.5 sm:mt-2 leading-tight tracking-tight'
+            ]"
+          >
+            {{ appearance.weddingPackage.title || 'Paket Pernikahan' }}
           </h2>
 
           <!-- Subtitle -->
           <p class="text-xs sm:text-sm text-gray-200/90 leading-relaxed font-light mt-3 sm:mt-3.5 max-w-md sm:max-w-lg">
-            Kami menyediakan berbagai paket pernikahan yang bisa disesuaikan dengan kebutuhan dan anggaran Anda.
+            {{ appearance.weddingPackage.description }}
           </p>
 
-          <!-- 2-Columns Checklist with Red Checkmark Badges (Exact from Figma) -->
+          <!-- 2-Columns Checklist with Accent Checkmark Badges -->
           <div class="grid grid-cols-2 gap-y-3 sm:gap-y-3.5 gap-x-6 sm:gap-x-10 mt-6 sm:mt-7 text-xs sm:text-[13px]">
-            <!-- Column 1 -->
-            <div class="space-y-3 sm:space-y-3.5">
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Wedding Organizer</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Catering</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Dekorasi</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Make Up</span>
-              </div>
-            </div>
-
-            <!-- Column 2 -->
-            <div class="space-y-3 sm:space-y-3.5">
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Entertaint</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Dokumentasi</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Master of Ceremony (MC)</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-4 h-4 rounded-full bg-[#8B1E2F] flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                </span>
-                <span class="text-white font-normal tracking-wide">Venue</span>
-              </div>
+            <div
+              v-for="(itemLabel, idx) in appearance.weddingPackage.items"
+              :key="idx"
+              class="flex items-center gap-2.5"
+            >
+              <span
+                class="w-4 h-4 rounded-full flex items-center justify-center text-white shrink-0 shadow-sm"
+                :style="{ backgroundColor: appearance.style.secondaryAccentColor || '#8B1E2F' }"
+              >
+                <svg class="w-2.5 h-2.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <span class="text-white font-normal tracking-wide">{{ itemLabel }}</span>
             </div>
           </div>
 
-          <!-- Button: Red Pill -->
+          <!-- Button -->
           <div class="mt-8">
             <router-link
-              to="/katalog/wedding"
-              class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-full bg-[#8B1E2F] hover:bg-[#A32438] text-white text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_16px_rgba(139,30,47,0.45)] hover:scale-105 active:scale-95"
+              :to="appearance.weddingPackage.buttonLink || '/katalog/wedding'"
+              :class="[
+                appearance.style.buttonRadius === 'rounded' ? 'rounded-xl' : 'rounded-full',
+                'inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 text-white text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_16px_rgba(139,30,47,0.45)] hover:scale-105 active:scale-95 hover:brightness-110'
+              ]"
+              :style="{ backgroundColor: appearance.style.secondaryAccentColor || '#8B1E2F' }"
             >
-              <span>Lihat Paket</span>
+              <span>{{ appearance.weddingPackage.buttonText || 'Lihat Paket' }}</span>
               <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
@@ -391,23 +347,34 @@
     </section>
 
     <!-- 5. WHY CHOOSE US ("Kenapa Harus Kalila?") -->
-    <section class="pt-8 sm:pt-10 lg:pt-12 pb-14 sm:pb-16 lg:pb-20 bg-[#151314]">
+    <section v-if="appearance.style.showWhyUs !== false" class="pt-8 sm:pt-10 lg:pt-12 pb-14 sm:pb-16 lg:pb-20 bg-[#151314]">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#DFBA73] font-semibold">
-          ALASAN MEMILIH KAMI
+        <span
+          class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-semibold"
+          :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+        >
+          {{ appearance.whyUs.kicker || 'ALASAN MEMILIH KAMI' }}
         </span>
-        <h2 class="font-serif text-3xl sm:text-4xl lg:text-[44px] text-white font-normal mt-1.5 mb-10 sm:mb-14 tracking-tight">
-          Kenapa Harus Kalila?
+        <h2
+          :class="[
+            appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif font-normal',
+            'text-3xl sm:text-4xl lg:text-[44px] text-white mt-1.5 mb-10 sm:mb-14 tracking-tight'
+          ]"
+        >
+          {{ appearance.whyUs.title || 'Kenapa Harus Kalila?' }}
         </h2>
 
-        <!-- 3 Cards Grid (Matching Figma) -->
+        <!-- 3 Cards Grid -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 text-center">
-          <!-- Card 1: 20+ Tahun Pengalaman -->
-          <div class="rounded-2xl sm:rounded-3xl overflow-hidden bg-white text-gray-800 shadow-2xl flex flex-col transition-transform duration-300 hover:-translate-y-1">
+          <div
+            v-for="(card, cIdx) in appearance.whyUs.cards"
+            :key="cIdx"
+            class="rounded-2xl sm:rounded-3xl overflow-hidden bg-white text-gray-800 shadow-2xl flex flex-col transition-transform duration-300 hover:-translate-y-1"
+          >
             <div class="h-56 sm:h-64 lg:h-72 overflow-hidden bg-black/10">
               <img
-                :src="reason1Img"
-                alt="20+ Tahun Pengalaman Kalila Catering & Dekorasi"
+                :src="card.imageUrl || defaultReasonImgs[cIdx % defaultReasonImgs.length]"
+                :alt="card.title"
                 loading="lazy"
                 decoding="async"
                 width="457"
@@ -416,67 +383,19 @@
               />
             </div>
             <div class="px-6 pb-8 pt-0 relative flex-1 flex flex-col items-center">
-              <!-- Floating Red Circle Icon -->
-              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#8B1E2F] text-white flex items-center justify-center -mt-7 sm:-mt-8 mb-4 sm:mb-5 shadow-lg border-[3.5px] border-white">
+              <div
+                class="w-14 h-14 sm:w-16 sm:h-16 rounded-full text-white flex items-center justify-center -mt-7 sm:-mt-8 mb-4 sm:mb-5 shadow-lg border-[3.5px] border-white"
+                :style="{ backgroundColor: appearance.style.secondaryAccentColor || '#8B1E2F' }"
+              >
                 <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                  <path v-if="cIdx === 0" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                  <path v-else-if="cIdx === 1" d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/>
+                  <path v-else d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
                 </svg>
               </div>
-              <h3 class="font-sans text-base sm:text-[18px] font-bold text-gray-900 mb-2">20+ Tahun Pengalaman</h3>
+              <h3 class="font-sans text-base sm:text-[18px] font-bold text-gray-900 mb-2">{{ card.title }}</h3>
               <p class="text-xs sm:text-[13px] text-gray-600 leading-relaxed font-normal max-w-[280px]">
-                Kami telah dipercaya menangani ribuan acara pernikahan sejak 2005.
-              </p>
-            </div>
-          </div>
-
-          <!-- Card 2: Free Konsultasi -->
-          <div class="rounded-2xl sm:rounded-3xl overflow-hidden bg-white text-gray-800 shadow-2xl flex flex-col transition-transform duration-300 hover:-translate-y-1">
-            <div class="h-56 sm:h-64 lg:h-72 overflow-hidden bg-black/10">
-              <img
-                :src="reason2Img"
-                alt="Free Konsultasi Kalila Catering & Dekorasi"
-                loading="lazy"
-                decoding="async"
-                width="456"
-                height="472"
-                class="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
-              />
-            </div>
-            <div class="px-6 pb-8 pt-0 relative flex-1 flex flex-col items-center">
-              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#8B1E2F] text-white flex items-center justify-center -mt-7 sm:-mt-8 mb-4 sm:mb-5 shadow-lg border-[3.5px] border-white">
-                <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/>
-                </svg>
-              </div>
-              <h3 class="font-sans text-base sm:text-[18px] font-bold text-gray-900 mb-2">Free Konsultasi</h3>
-              <p class="text-xs sm:text-[13px] text-gray-600 leading-relaxed font-normal max-w-[280px]">
-                Dapatkan konsultasi gratis untuk mewujudkan konsep pernikahan sesuai impian Anda.
-              </p>
-            </div>
-          </div>
-
-          <!-- Card 3: Fleksibel Sesuai Budget -->
-          <div class="rounded-2xl sm:rounded-3xl overflow-hidden bg-white text-gray-800 shadow-2xl flex flex-col transition-transform duration-300 hover:-translate-y-1">
-            <div class="h-56 sm:h-64 lg:h-72 overflow-hidden bg-black/10">
-              <img
-                :src="reason3Img"
-                alt="Fleksibel Sesuai Budget Kalila Catering & Dekorasi"
-                loading="lazy"
-                decoding="async"
-                width="457"
-                height="473"
-                class="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
-              />
-            </div>
-            <div class="px-6 pb-8 pt-0 relative flex-1 flex flex-col items-center">
-              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#8B1E2F] text-white flex items-center justify-center -mt-7 sm:-mt-8 mb-4 sm:mb-5 shadow-lg border-[3.5px] border-white">
-                <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-                </svg>
-              </div>
-              <h3 class="font-sans text-base sm:text-[18px] font-bold text-gray-900 mb-2">Fleksibel Sesuai Budget</h3>
-              <p class="text-xs sm:text-[13px] text-gray-600 leading-relaxed font-normal max-w-[280px]">
-                Kami menawarkan paket yang bisa disesuaikan dengan kebutuhan dan anggaran Anda.
+                {{ card.description }}
               </p>
             </div>
           </div>
@@ -485,11 +404,11 @@
     </section>
 
     <!-- 6. TESTIMONIALS SECTION ("Apa Kata Mereka?") -->
-    <section class="py-10 sm:py-12 lg:py-14 relative overflow-hidden bg-[#151314]">
+    <section v-if="appearance.style.showTestimonials !== false" class="py-10 sm:py-12 lg:py-14 relative overflow-hidden bg-[#151314]">
       <!-- Background Blurred Wedding Stage (Matching Figma with visible warm floral bokeh) -->
       <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <img
-          :src="aboutWeddingImg"
+          :src="appearance.about.imageUrl || aboutWeddingImg"
           alt=""
           loading="lazy"
           decoding="async"
@@ -501,13 +420,21 @@
 
       <div class="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <!-- Kicker -->
-        <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#DFBA73] font-semibold">
-          TESTIMONIALS
+        <span
+          class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-semibold"
+          :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+        >
+          {{ appearance.testimonials.kicker || 'TESTIMONIALS' }}
         </span>
 
         <!-- Title -->
-        <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl text-white font-normal mt-1 mb-2 sm:mb-3 tracking-tight">
-          Apa Kata Mereka?
+        <h2
+          :class="[
+            appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif font-normal',
+            'text-2xl sm:text-3xl lg:text-4xl text-white mt-1 mb-2 sm:mb-3 tracking-tight'
+          ]"
+        >
+          {{ appearance.testimonials.title || 'Apa Kata Mereka?' }}
         </h2>
 
         <!-- Carousel Slider Track with Overflow Hidden (Cukup padding-top agar avatar bulat tidak terpotong) -->
@@ -603,36 +530,48 @@
     </section>
 
     <!-- 7. BLOG UPDATES ("ARTIKEL TERBARU") -->
-    <section class="py-12 sm:py-16 lg:py-20 bg-[#151314]">
+    <section v-if="appearance.style.showBlog !== false" class="py-12 sm:py-16 lg:py-20 bg-[#151314]">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header: Title on Left, "Lihat Semua →" on Right -->
         <div class="flex items-end justify-between mb-8 sm:mb-10">
           <div>
-            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#DFBA73] font-semibold">
-              ARTIKEL TERBARU
+            <span
+              class="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-semibold"
+              :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+            >
+              {{ appearance.blog.kicker || 'ARTIKEL TERBARU' }}
             </span>
-            <h2 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal mt-1 leading-tight tracking-tight">
-              Blog Updates
+            <h2
+              :class="[
+                appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif font-normal',
+                'text-3xl sm:text-4xl lg:text-[42px] text-white mt-1 leading-tight tracking-tight'
+              ]"
+            >
+              {{ appearance.blog.title || 'Blog Updates' }}
             </h2>
           </div>
           <router-link
             to="/blog"
             aria-label="Lihat semua artikel blog Kalila"
-            class="text-xs sm:text-[13px] text-[#DFBA73] hover:text-[#f3d38e] font-semibold flex items-center gap-1.5 transition-colors group"
+            class="text-xs sm:text-[13px] font-semibold flex items-center gap-1.5 transition-colors group"
+            :style="{ color: appearance.style.accentColor || '#DFBA73' }"
           >
-            <span>Lihat Semua</span>
+            <span>{{ appearance.blog.ctaText || 'Lihat Semua' }}</span>
             <span class="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">→</span>
           </router-link>
         </div>
 
-        <!-- 3 Cards Grid (Matching Figma) -->
+        <!-- 3 Cards Grid -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          <!-- Blog 1 -->
-          <div class="rounded-2xl bg-[#181617] border border-white/10 p-3.5 sm:p-4 flex flex-col shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#DFBA73]/30">
+          <div
+            v-for="(bCard, bIdx) in appearance.blog.cards"
+            :key="bIdx"
+            class="rounded-2xl bg-[#181617] border border-white/10 p-3.5 sm:p-4 flex flex-col shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#DFBA73]/30"
+          >
             <div class="w-full aspect-[16/9] rounded-xl overflow-hidden mb-4 bg-black/30">
               <img
-                :src="blog1Img"
-                alt="20 Tahun Kalila Catering & Dekorasi"
+                :src="bCard.imageUrl || defaultBlogImgs[bIdx % defaultBlogImgs.length]"
+                :alt="bCard.title"
                 loading="lazy"
                 decoding="async"
                 width="600"
@@ -642,91 +581,19 @@
             </div>
             <div class="flex-1 flex flex-col justify-between px-1 pb-1">
               <div>
-                <span class="text-[11px] sm:text-xs text-[#DFBA73] font-medium tracking-wide">27 Jul 2024</span>
+                <span class="text-[11px] sm:text-xs font-medium tracking-wide" :style="{ color: appearance.style.accentColor || '#DFBA73' }">{{ bCard.date }}</span>
                 <h3 class="font-sans text-sm sm:text-base font-bold text-white mt-1.5 mb-2 leading-snug">
-                  20 Tahun Kalila Catering & Dekorasi
+                  {{ bCard.title }}
                 </h3>
                 <p class="text-xs sm:text-[13px] text-gray-400 font-light leading-relaxed line-clamp-2">
-                  Perjalanan kami dalam menghadirkan momen spesial untuk Anda.
+                  {{ bCard.excerpt }}
                 </p>
               </div>
               <div class="pt-4 mt-auto">
                 <router-link
                   to="/blog"
-                  aria-label="Baca selengkapnya artikel 20 Tahun Kalila Catering & Dekorasi"
-                  class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-[#DFBA73] hover:text-[#f3d38e] font-semibold transition-colors group"
-                >
-                  <span>Baca Selengkapnya</span>
-                  <span class="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">→</span>
-                </router-link>
-              </div>
-            </div>
-          </div>
-
-          <!-- Blog 2 -->
-          <div class="rounded-2xl bg-[#181617] border border-white/10 p-3.5 sm:p-4 flex flex-col shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#DFBA73]/30">
-            <div class="w-full aspect-[16/9] rounded-xl overflow-hidden mb-4 bg-black/30">
-              <img
-                :src="blog2Img"
-                alt="5 Tren Suasana Acara Pernikahan untuk Tahun Ini"
-                loading="lazy"
-                decoding="async"
-                width="600"
-                height="338"
-                class="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
-              />
-            </div>
-            <div class="flex-1 flex flex-col justify-between px-1 pb-1">
-              <div>
-                <span class="text-[11px] sm:text-xs text-[#DFBA73] font-medium tracking-wide">17 Jul 2024</span>
-                <h3 class="font-sans text-sm sm:text-base font-bold text-white mt-1.5 mb-2 leading-snug">
-                  5 Tren Suasana Acara Pernikahan untuk Tahun Ini
-                </h3>
-                <p class="text-xs sm:text-[13px] text-gray-400 font-light leading-relaxed line-clamp-2">
-                  Inspirasi tema dan dekorasi yang sedang populer di tahun ini.
-                </p>
-              </div>
-              <div class="pt-4 mt-auto">
-                <router-link
-                  to="/blog"
-                  aria-label="Baca selengkapnya artikel 5 Tren Suasana Acara Pernikahan untuk Tahun Ini"
-                  class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-[#DFBA73] hover:text-[#f3d38e] font-semibold transition-colors group"
-                >
-                  <span>Baca Selengkapnya</span>
-                  <span class="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">→</span>
-                </router-link>
-              </div>
-            </div>
-          </div>
-
-          <!-- Blog 3 -->
-          <div class="rounded-2xl bg-[#181617] border border-white/10 p-3.5 sm:p-4 flex flex-col shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#DFBA73]/30">
-            <div class="w-full aspect-[16/9] rounded-xl overflow-hidden mb-4 bg-black/30">
-              <img
-                :src="blog3Img"
-                alt="Tips Memilih Dekorasi Pernikahan Sesuai Budget"
-                loading="lazy"
-                decoding="async"
-                width="600"
-                height="338"
-                class="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
-              />
-            </div>
-            <div class="flex-1 flex flex-col justify-between px-1 pb-1">
-              <div>
-                <span class="text-[11px] sm:text-xs text-[#DFBA73] font-medium tracking-wide">10 Jul 2024</span>
-                <h3 class="font-sans text-sm sm:text-base font-bold text-white mt-1.5 mb-2 leading-snug">
-                  Tips Memilih Dekorasi Pernikahan Sesuai Budget
-                </h3>
-                <p class="text-xs sm:text-[13px] text-gray-400 font-light leading-relaxed line-clamp-2">
-                  Panduan praktis agar pernikahan tetap indah tanpa menguras biaya.
-                </p>
-              </div>
-              <div class="pt-4 mt-auto">
-                <router-link
-                  to="/blog"
-                  aria-label="Baca selengkapnya artikel Tips Memilih Dekorasi Pernikahan Sesuai Budget"
-                  class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-[#DFBA73] hover:text-[#f3d38e] font-semibold transition-colors group"
+                  class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold transition-colors group"
+                  :style="{ color: appearance.style.accentColor || '#DFBA73' }"
                 >
                   <span>Baca Selengkapnya</span>
                   <span class="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">→</span>
@@ -739,7 +606,7 @@
     </section>
 
     <!-- Footer -->
-    <Footer />
+    <Footer v-if="appearance.style.showFooter !== false" />
   </div>
 </template>
 
@@ -770,6 +637,9 @@ const whatsappUrl = computed(
       "Halo admin Kalila Catering & Dekorasi, saya tertarik untuk konsultasi acara pernikahan."
     )}`
 );
+
+const defaultReasonImgs = [reason1Img, reason2Img, reason3Img];
+const defaultBlogImgs = [blog1Img, blog2Img, blog3Img];
 
 const appearance = ref({
   hero: {
@@ -805,14 +675,90 @@ const appearance = ref({
     buttonLink: "/kontak",
     imageUrl: "",
   },
+  weddingPackage: {
+    kicker: "WEDDING PACKAGE",
+    title: "Paket Pernikahan",
+    description:
+      "Kami menyediakan berbagai paket pernikahan yang bisa disesuaikan dengan kebutuhan dan anggaran Anda.",
+    items: [
+      "Wedding Organizer",
+      "Catering",
+      "Dekorasi",
+      "Make Up",
+      "Entertaint",
+      "Dokumentasi",
+      "Master of Ceremony (MC)",
+      "Venue",
+    ],
+    buttonText: "Lihat Paket",
+    buttonLink: "/katalog/wedding",
+    backgroundImage: "",
+  },
+  whyUs: {
+    kicker: "ALASAN MEMILIH KAMI",
+    title: "Kenapa Harus Kalila?",
+    cards: [
+      {
+        title: "20+ Tahun Pengalaman",
+        description: "Kami telah dipercaya menangani ribuan acara pernikahan sejak 2005.",
+        imageUrl: "",
+      },
+      {
+        title: "Free Konsultasi",
+        description: "Dapatkan konsultasi gratis untuk mewujudkan konsep pernikahan sesuai impian Anda.",
+        imageUrl: "",
+      },
+      {
+        title: "Fleksibel Sesuai Budget",
+        description: "Kami menawarkan paket yang bisa disesuaikan dengan kebutuhan dan anggaran Anda.",
+        imageUrl: "",
+      },
+    ],
+  },
+  testimonials: {
+    kicker: "TESTIMONIALS",
+    title: "Apa Kata Mereka?",
+    items: [],
+  },
+  blog: {
+    kicker: "ARTIKEL TERBARU",
+    title: "Blog Updates",
+    ctaText: "Lihat Semua",
+    cards: [
+      {
+        date: "27 Jul 2024",
+        title: "20 Tahun Kalila Catering & Dekorasi",
+        excerpt: "Perjalanan kami dalam menghadirkan momen spesial untuk Anda.",
+        imageUrl: "",
+      },
+      {
+        date: "17 Jul 2024",
+        title: "5 Tren Suasana Acara Pernikahan untuk Tahun Ini",
+        excerpt: "Inspirasi tema dan dekorasi yang sedang populer di tahun ini.",
+        imageUrl: "",
+      },
+      {
+        date: "10 Jul 2024",
+        title: "Tips Memilih Dekorasi Pernikahan Sesuai Budget",
+        excerpt: "Panduan praktis menata dekorasi impian tanpa melebihi anggaran.",
+        imageUrl: "",
+      },
+    ],
+  },
   style: {
     accentColor: "#D4AF6B",
+    secondaryAccentColor: "#8B1E2F",
     heroOverlayOpacity: 45,
     headlineFont: "serif",
     buttonRadius: "pill",
     showFeaturesStrip: true,
     showStatsBar: true,
     showAboutSection: true,
+    showWeddingPackage: true,
+    showWhyUs: true,
+    showTestimonials: true,
+    showBlog: true,
+    showFooter: true,
   },
 });
 
@@ -846,6 +792,21 @@ const fetchPublicSettings = async () => {
         targets.pengalaman = Number(appearance.value.stats.pengalaman) || 20;
       }
       if (web.about) appearance.value.about = { ...appearance.value.about, ...web.about };
+      if (web.weddingPackage) appearance.value.weddingPackage = { ...appearance.value.weddingPackage, ...web.weddingPackage };
+      if (web.whyUs) appearance.value.whyUs = { ...appearance.value.whyUs, ...web.whyUs };
+      if (web.testimonials) {
+        appearance.value.testimonials = { ...appearance.value.testimonials, ...web.testimonials };
+        if (Array.isArray(web.testimonials.items) && web.testimonials.items.length > 0) {
+          const avatars = [avatar1, avatar2, avatar3];
+          testimonialSlides.value[0] = web.testimonials.items.map((t, i) => ({
+            name: t.name,
+            event: t.event,
+            quote: t.quote,
+            avatar: avatars[i % avatars.length],
+          }));
+        }
+      }
+      if (web.blog) appearance.value.blog = { ...appearance.value.blog, ...web.blog };
       if (web.style) appearance.value.style = { ...appearance.value.style, ...web.style };
     }
   } catch {
@@ -931,7 +892,7 @@ onUnmounted(() => {
 // Testimonials Carousel State & Functions
 const activeSlide = ref(0);
 
-const testimonialSlides = [
+const testimonialSlides = ref([
   [
     {
       name: "Rina & Dika",
@@ -1001,7 +962,7 @@ const testimonialSlides = [
         "Momen sekali seumur hidup yang tak terlupakan. Kalila Catering & Dekorasi memberikan pelayanan bintang lima dari awal hingga selesai.",
     },
   ],
-];
+]);
 
 const nextSlide = () => {
   activeSlide.value = (activeSlide.value + 1) % testimonialSlides.length;
