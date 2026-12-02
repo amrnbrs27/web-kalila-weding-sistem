@@ -8,7 +8,7 @@
       <!-- Exact Hero Background Image (Clean 1736x906 export from Figma) -->
       <div class="absolute inset-0 z-0">
         <img
-          :src="heroBg"
+          :src="appearance.hero.backgroundImage || heroBg"
           alt="Kalila Wedding Dream Stage"
           fetchpriority="high"
           decoding="sync"
@@ -17,42 +17,61 @@
           class="w-full h-full object-cover object-bottom"
         />
         <!-- Subtle Top vignette so Navbar and Headline are readable without obscuring stage -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent"></div>
+        <div
+          class="absolute inset-0"
+          :style="{
+            background: `linear-gradient(to bottom, rgba(0, 0, 0, ${((appearance.style.heroOverlayOpacity ?? 45) / 100).toFixed(2)}), transparent, transparent)`
+          }"
+        ></div>
       </div>
 
       <!-- Center Hero Content -->
       <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center my-auto">
         <!-- Subtitle with lines -->
         <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 md:w-10 h-[1.5px] bg-[#DFBA73]"></span>
-          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#DFBA73] font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-            WEDDING PLANNER & DECORATION
+          <span class="w-8 md:w-10 h-[1.5px]" :style="{ backgroundColor: appearance.style.accentColor || '#DFBA73' }"></span>
+          <span
+            class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
+            :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+          >
+            {{ appearance.hero.label || 'WEDDING PLANNER & DECORATION' }}
           </span>
-          <span class="w-8 md:w-10 h-[1.5px] bg-[#DFBA73]"></span>
+          <span class="w-8 md:w-10 h-[1.5px]" :style="{ backgroundColor: appearance.style.accentColor || '#DFBA73' }"></span>
         </div>
 
         <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-5xl md:text-5xl lg:text-[56px] text-white font-normal tracking-tight leading-[1.12] mb-3 sm:mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          Create Your Dream Wedding
+        <h1
+          :class="[
+            appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif font-normal',
+            'text-3xl sm:text-5xl md:text-5xl lg:text-[56px] text-white tracking-tight leading-[1.12] mb-3 sm:mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]'
+          ]"
+        >
+          {{ appearance.hero.headlineMain || 'Create Your Dream' }}
+          <span v-if="appearance.hero.headlineAccent" :style="{ color: appearance.style.accentColor || '#DFBA73' }">
+            {{ ' ' + appearance.hero.headlineAccent }}
+          </span>
         </h1>
 
         <!-- Subheading (2 lines exactly as in Figma) -->
         <p class="text-xs sm:text-sm md:text-[15px] text-white/95 max-w-xl mx-auto font-light leading-relaxed mb-6 sm:mb-7 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
-          Wujudkan pernikahan impian Anda dengan dekorasi yang elegan<br class="hidden sm:inline" />
-          dan layanan profesional dari Kalila Catering & Dekorasi.
+          {{ appearance.hero.description }}
         </p>
 
         <!-- CTA Buttons -->
         <div class="flex flex-row items-center justify-center gap-3.5 sm:gap-4">
           <!-- Button 1: Warm Gold / Champagne -->
           <a
-            :href="whatsappUrl"
-            target="_blank"
-            rel="noopener noreferrer"
+            :href="primaryCtaHref"
+            :target="primaryCtaIsExternal ? '_blank' : undefined"
+            :rel="primaryCtaIsExternal ? 'noopener noreferrer' : undefined"
             aria-label="Konsultasi sekarang via WhatsApp"
-            class="inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#D4AF6B] hover:bg-[#E2BE7A] text-[#111111] text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95"
+            :class="[
+              appearance.style.buttonRadius === 'rounded' ? 'rounded-xl' : 'rounded-full',
+              'inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 text-[#111111] text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 hover:brightness-110'
+            ]"
+            :style="{ backgroundColor: appearance.style.accentColor || '#D4AF6B' }"
           >
-            <span>Konsultasi Sekarang</span>
+            <span>{{ appearance.hero.primaryBtnText || 'Konsultasi Sekarang' }}</span>
             <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -60,11 +79,14 @@
 
           <!-- Button 2: Semi-Transparent Glass with White Border & Right Arrow -->
           <router-link
-            to="/portofolio"
+            :to="appearance.hero.secondaryBtnLink || '/portofolio'"
             aria-label="Lihat portofolio pernikahan Kalila"
-            class="inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-black/35 hover:bg-black/55 text-white border border-white/70 hover:border-white text-xs sm:text-[13px] font-medium tracking-wide transition-all backdrop-blur-sm shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95"
+            :class="[
+              appearance.style.buttonRadius === 'rounded' ? 'rounded-xl' : 'rounded-full',
+              'inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 bg-black/35 hover:bg-black/55 text-white border border-white/70 hover:border-white text-xs sm:text-[13px] font-medium tracking-wide transition-all backdrop-blur-sm shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95'
+            ]"
           >
-            <span>Lihat Portofolio</span>
+            <span>{{ appearance.hero.secondaryBtnText || 'Lihat Portofolio' }}</span>
             <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -73,25 +95,25 @@
       </div>
 
       <!-- Hero Bottom: 3 Features Strip (Kotak panjang hitam transparan mengikuti panjang navbar) -->
-      <div class="relative z-10 w-full mt-auto pb-6 sm:pb-8 lg:pb-10 pt-2">
+      <div v-if="appearance.style.showFeaturesStrip !== false" class="relative z-10 w-full mt-auto pb-6 sm:pb-8 lg:pb-10 pt-2">
         <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
           <div class="w-full rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 px-6 sm:px-10 lg:px-12 py-6 sm:py-7 lg:py-8 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-0">
-              <!-- Feature 1: Dekorasi Elegan -->
+              <!-- Feature 1 -->
               <div class="flex items-center gap-4 sm:gap-5 shrink-0">
                 <img
                   :src="iconDekorasi"
-                  alt="Dekorasi Elegan"
+                  :alt="appearance.features[0]?.title || 'Dekorasi Elegan'"
                   width="64"
                   height="64"
                   class="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 object-contain shrink-0 drop-shadow-[0_2px_12px_rgba(223,186,115,0.35)]"
                 />
                 <div class="leading-snug">
                   <p class="text-sm sm:text-base lg:text-[17px] font-bold text-white tracking-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                    Dekorasi Elegan
+                    {{ appearance.features[0]?.title || 'Dekorasi Elegan' }}
                   </p>
                   <p class="text-[11px] sm:text-[13px] text-gray-300 font-normal mt-0.5 sm:mt-1">
-                    Desain sesuai tema impian Anda
+                    {{ appearance.features[0]?.description || 'Desain sesuai tema impian Anda' }}
                   </p>
                 </div>
               </div>
@@ -101,21 +123,21 @@
                 <div class="w-[1px] h-12 lg:h-14 bg-white/35"></div>
               </div>
 
-              <!-- Feature 2: Tim Profesional -->
+              <!-- Feature 2 -->
               <div class="flex items-center gap-4 sm:gap-5 shrink-0">
                 <img
                   :src="iconTim"
-                  alt="Tim Profesional"
+                  :alt="appearance.features[1]?.title || 'Tim Profesional'"
                   width="64"
                   height="64"
                   class="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 object-contain shrink-0 drop-shadow-[0_2px_12px_rgba(223,186,115,0.35)]"
                 />
                 <div class="leading-snug">
                   <p class="text-sm sm:text-base lg:text-[17px] font-bold text-white tracking-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                    Tim Profesional
+                    {{ appearance.features[1]?.title || 'Tim Profesional' }}
                   </p>
                   <p class="text-[11px] sm:text-[13px] text-gray-300 font-normal mt-0.5 sm:mt-1">
-                    Berpengalaman & terpercaya
+                    {{ appearance.features[1]?.description || 'Berpengalaman & terpercaya' }}
                   </p>
                 </div>
               </div>
@@ -125,21 +147,21 @@
                 <div class="w-[1px] h-12 lg:h-14 bg-white/35"></div>
               </div>
 
-              <!-- Feature 3: Layanan Lengkap -->
+              <!-- Feature 3 -->
               <div class="flex items-center gap-4 sm:gap-5 shrink-0">
                 <img
                   :src="iconLayanan"
-                  alt="Layanan Lengkap"
+                  :alt="appearance.features[2]?.title || 'Layanan Lengkap'"
                   width="64"
                   height="64"
                   class="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 object-contain shrink-0 drop-shadow-[0_2px_12px_rgba(223,186,115,0.35)]"
                 />
                 <div class="leading-snug">
                   <p class="text-sm sm:text-base lg:text-[17px] font-bold text-white tracking-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                    Layanan Lengkap
+                    {{ appearance.features[2]?.title || 'Layanan Lengkap' }}
                   </p>
                   <p class="text-[11px] sm:text-[13px] text-gray-300 font-normal mt-0.5 sm:mt-1">
-                    Catering, dekorasi, dokumentasi, dll.
+                    {{ appearance.features[2]?.description || 'Catering, dekorasi, dokumentasi, dll.' }}
                   </p>
                 </div>
               </div>
@@ -150,7 +172,7 @@
     </section>
 
     <!-- 2. COUNTER / STATS BAR (Dark Card matching Figma with vertical dividers, no shadow) -->
-    <section ref="statsRef" class="py-8 sm:py-10 bg-[#151314]">
+    <section v-if="appearance.style.showStatsBar !== false" ref="statsRef" class="py-8 sm:py-10 bg-[#151314]">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         <div class="bg-black rounded-2xl py-8 sm:py-9 px-6 sm:px-10">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 items-center">
@@ -183,31 +205,41 @@
     </section>
 
     <!-- 3. ABOUT US SECTION ("Kalila Catering & Dekorasi") -->
-    <section class="pt-12 sm:pt-16 lg:pt-20 pb-10 sm:pb-12 lg:pb-12 bg-[#151314]">
+    <section v-if="appearance.style.showAboutSection !== false" class="pt-12 sm:pt-16 lg:pt-20 pb-10 sm:pb-12 lg:pb-12 bg-[#151314]">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
           <!-- Text Left (Sejajar dengan gambar: atas rata dengan bagian atas foto, bawah rata dengan bagian bawah foto) -->
           <div class="lg:col-span-6 flex flex-col justify-between space-y-6 lg:space-y-0 py-0.5">
             <div>
-              <h2 class="font-serif italic text-3xl sm:text-4xl lg:text-[42px] text-[#DFBA73] font-normal leading-[1.18] tracking-tight -mt-1 lg:-mt-1.5 mb-5 sm:mb-6">
-                Kalila Catering & Dekorasi
+              <h2
+                :class="[
+                  appearance.style.headlineFont === 'sans' ? 'font-sans font-bold' : 'font-serif italic font-normal',
+                  'text-3xl sm:text-4xl lg:text-[42px] leading-[1.18] tracking-tight -mt-1 lg:-mt-1.5 mb-5 sm:mb-6'
+                ]"
+                :style="{ color: appearance.style.accentColor || '#DFBA73' }"
+              >
+                {{ appearance.about.title || 'Kalila Catering & Dekorasi' }}
               </h2>
               <div class="space-y-4 text-xs sm:text-sm md:text-[15px] text-gray-300 leading-relaxed font-light">
                 <p>
-                  Kalila Catering & Dekorasi didirikan pada tahun 2005, dengan pengalaman yang hampir 17 tahun, kami berkomitmen untuk memberikan pelayanan terbaik di setiap momen spesial Anda.
+                  {{ appearance.about.paragraph1 }}
                 </p>
                 <p>
-                  kami menyediakan layanan lengkap mulai dari catering, dekorasi, dokumentasi, hingga wedding organizer dengan tim profesional yang siap membantu mewujudkan pernikahan impian Anda.
+                  {{ appearance.about.paragraph2 }}
                 </p>
               </div>
             </div>
 
             <div class="pt-4 lg:pt-0">
               <router-link
-                to="/kontak"
-                class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-full bg-[#D4AF6B] hover:bg-[#E2BE7A] text-[#111111] text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95"
+                :to="appearance.about.buttonLink || '/kontak'"
+                :class="[
+                  appearance.style.buttonRadius === 'rounded' ? 'rounded-xl' : 'rounded-full',
+                  'inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 text-[#111111] text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 hover:brightness-110'
+                ]"
+                :style="{ backgroundColor: appearance.style.accentColor || '#D4AF6B' }"
               >
-                <span>Tentang Kami</span>
+                <span>{{ appearance.about.buttonText || 'Tentang Kami' }}</span>
                 <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -219,7 +251,7 @@
           <div class="lg:col-span-6">
             <div class="w-full h-[320px] sm:h-[380px] lg:h-[390px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-white/5">
               <img
-                :src="aboutWeddingImg"
+                :src="appearance.about.imageUrl || aboutWeddingImg"
                 alt="Pengantin Tradisional Kalila Catering & Dekorasi"
                 loading="lazy"
                 decoding="async"
@@ -712,7 +744,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 import heroBg from "../assets/hero-bg.jpg";
@@ -731,10 +763,95 @@ import blog1Img from "../assets/blog-1.jpg";
 import blog2Img from "../assets/blog-2.jpg";
 import blog3Img from "../assets/blog-3.jpg";
 
-const whatsappNumber = "6281234567890";
-const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-  "Halo admin Kalila Catering & Dekorasi, saya tertarik untuk konsultasi acara pernikahan."
-)}`;
+const whatsappNumber = ref("6281234567890");
+const whatsappUrl = computed(
+  () =>
+    `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(
+      "Halo admin Kalila Catering & Dekorasi, saya tertarik untuk konsultasi acara pernikahan."
+    )}`
+);
+
+const appearance = ref({
+  hero: {
+    label: "WEDDING PLANNER & DECORATION",
+    headlineMain: "Create Your Dream",
+    headlineAccent: "Wedding",
+    description:
+      "Wujudkan pernikahan impian Anda dengan dekorasi yang elegan dan layanan profesional dari Kalila Catering & Dekorasi.",
+    primaryBtnText: "Konsultasi Sekarang",
+    primaryBtnLink: "",
+    secondaryBtnText: "Lihat Portofolio",
+    secondaryBtnLink: "/portofolio",
+    backgroundImage: "",
+  },
+  features: [
+    { title: "Dekorasi Elegan", description: "Desain sesuai tema impian Anda" },
+    { title: "Tim Profesional", description: "Berpengalaman & terpercaya" },
+    { title: "Layanan Lengkap", description: "Catering, dekorasi, dokumentasi, dll." },
+  ],
+  stats: {
+    vendor: 298,
+    pelanggan: 4080,
+    acara: 3890,
+    pengalaman: 20,
+  },
+  about: {
+    title: "Kalila Catering & Dekorasi",
+    paragraph1:
+      "Kalila Catering & Dekorasi didirikan pada tahun 2005, dengan pengalaman yang hampir 17 tahun, kami berkomitmen untuk memberikan pelayanan terbaik di setiap momen spesial Anda.",
+    paragraph2:
+      "kami menyediakan layanan lengkap mulai dari catering, dekorasi, dokumentasi, hingga wedding organizer dengan tim profesional yang siap membantu mewujudkan pernikahan impian Anda.",
+    buttonText: "Tentang Kami",
+    buttonLink: "/kontak",
+    imageUrl: "",
+  },
+  style: {
+    accentColor: "#D4AF6B",
+    heroOverlayOpacity: 45,
+    headlineFont: "serif",
+    buttonRadius: "pill",
+    showFeaturesStrip: true,
+    showStatsBar: true,
+    showAboutSection: true,
+  },
+});
+
+const primaryCtaHref = computed(() => appearance.value.hero.primaryBtnLink || whatsappUrl.value);
+const primaryCtaIsExternal = computed(() => {
+  const href = primaryCtaHref.value || "";
+  return href.startsWith("http://") || href.startsWith("https://");
+});
+
+const fetchPublicSettings = async () => {
+  try {
+    const res = await fetch("/api/settings");
+    if (!res.ok) return;
+    const json = await res.json();
+    const data = json?.data;
+    if (!data) return;
+    if (data.adminWhatsapp) {
+      whatsappNumber.value = data.adminWhatsapp;
+    }
+    const web = data.websiteAppearance;
+    if (web && web.isPublished !== false) {
+      if (web.hero) appearance.value.hero = { ...appearance.value.hero, ...web.hero };
+      if (Array.isArray(web.features) && web.features.length > 0) {
+        appearance.value.features = web.features;
+      }
+      if (web.stats) {
+        appearance.value.stats = { ...appearance.value.stats, ...web.stats };
+        targets.vendor = Number(appearance.value.stats.vendor) || 298;
+        targets.pelanggan = Number(appearance.value.stats.pelanggan) || 4080;
+        targets.acara = Number(appearance.value.stats.acara) || 3890;
+        targets.pengalaman = Number(appearance.value.stats.pengalaman) || 20;
+      }
+      if (web.about) appearance.value.about = { ...appearance.value.about, ...web.about };
+      if (web.style) appearance.value.style = { ...appearance.value.style, ...web.style };
+    }
+  } catch {
+    // Gunakan tampilan default jika server belum terjangkau
+  }
+};
 
 // Counter / Stats Count-Up Animation (from 0 to target)
 const statsRef = ref(null);
@@ -744,19 +861,19 @@ const countAcara = ref(0);
 const countPengalaman = ref(0);
 const hasAnimated = ref(false);
 
+const targets = {
+  vendor: 298,
+  pelanggan: 4080,
+  acara: 3890,
+  pengalaman: 20,
+};
+
 const startCountAnimation = () => {
   if (hasAnimated.value) return;
   hasAnimated.value = true;
 
   const duration = 2000; // 2 seconds
   const startTime = performance.now();
-
-  const targets = {
-    vendor: 298,
-    pelanggan: 4080,
-    acara: 3890,
-    pengalaman: 20,
-  };
 
   // Smooth ease-out cubic curve: fast start, soft and graceful finish
   const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -785,7 +902,8 @@ const startCountAnimation = () => {
 };
 
 let observer = null;
-onMounted(() => {
+onMounted(async () => {
+  await fetchPublicSettings();
   if (statsRef.value && typeof IntersectionObserver !== "undefined") {
     observer = new IntersectionObserver(
       (entries) => {

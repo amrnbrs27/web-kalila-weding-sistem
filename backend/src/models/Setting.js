@@ -121,6 +121,69 @@ const settingSchema = new mongoose.Schema(
         default: [],
       },
     },
+    websiteAppearance: {
+      hero: {
+        label: { type: String, default: 'WEDDING PLANNER & DECORATION', trim: true },
+        headlineMain: { type: String, default: 'Create Your Dream', trim: true },
+        headlineAccent: { type: String, default: 'Wedding', trim: true },
+        description: {
+          type: String,
+          default: 'Wujudkan pernikahan impian Anda dengan dekorasi yang elegan dan layanan profesional dari Kalila Catering & Dekorasi.',
+          trim: true,
+        },
+        primaryBtnText: { type: String, default: 'Konsultasi Sekarang', trim: true },
+        primaryBtnLink: { type: String, default: '', trim: true },
+        secondaryBtnText: { type: String, default: 'Lihat Portofolio', trim: true },
+        secondaryBtnLink: { type: String, default: '/portofolio', trim: true },
+        backgroundImage: { type: String, default: '', trim: true },
+      },
+      features: {
+        type: [
+          {
+            title: { type: String, trim: true },
+            description: { type: String, trim: true },
+          },
+        ],
+        default: [
+          { title: 'Dekorasi Elegan', description: 'Desain sesuai tema impian Anda' },
+          { title: 'Tim Profesional', description: 'Berpengalaman & terpercaya' },
+          { title: 'Layanan Lengkap', description: 'Catering, dekorasi, dokumentasi, dll.' },
+        ],
+      },
+      stats: {
+        vendor: { type: Number, default: 298 },
+        pelanggan: { type: Number, default: 4080 },
+        acara: { type: Number, default: 3890 },
+        pengalaman: { type: Number, default: 20 },
+      },
+      about: {
+        title: { type: String, default: 'Kalila Catering & Dekorasi', trim: true },
+        paragraph1: {
+          type: String,
+          default: 'Kalila Catering & Dekorasi didirikan pada tahun 2005, dengan pengalaman yang hampir 17 tahun, kami berkomitmen untuk memberikan pelayanan terbaik di setiap momen spesial Anda.',
+          trim: true,
+        },
+        paragraph2: {
+          type: String,
+          default: 'kami menyediakan layanan lengkap mulai dari catering, dekorasi, dokumentasi, hingga wedding organizer dengan tim profesional yang siap membantu mewujudkan pernikahan impian Anda.',
+          trim: true,
+        },
+        buttonText: { type: String, default: 'Tentang Kami', trim: true },
+        buttonLink: { type: String, default: '/kontak', trim: true },
+        imageUrl: { type: String, default: '', trim: true },
+      },
+      style: {
+        accentColor: { type: String, default: '#D4AF6B', trim: true },
+        heroOverlayOpacity: { type: Number, default: 45, min: 0, max: 90 },
+        headlineFont: { type: String, enum: ['serif', 'sans'], default: 'serif' },
+        buttonRadius: { type: String, enum: ['pill', 'rounded'], default: 'pill' },
+        showFeaturesStrip: { type: Boolean, default: true },
+        showStatsBar: { type: Boolean, default: true },
+        showAboutSection: { type: Boolean, default: true },
+      },
+      isPublished: { type: Boolean, default: true },
+      lastPublishedAt: { type: Date, default: null },
+    },
   },
   {
     timestamps: true,
