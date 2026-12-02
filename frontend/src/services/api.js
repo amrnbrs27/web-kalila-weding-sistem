@@ -100,11 +100,15 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const isAdminReq = isAdminRequestUrl(originalRequest?.url);
 
+    const currentAdminToken = localStorage.getItem('admin_token');
+    const shouldRefreshAdminToken =
+      status === 401 || (status === 403 && !isTokenValidAdmin(currentAdminToken));
+
     if (
       originalRequest &&
       !originalRequest._retry &&
       isAdminReq &&
-      (status === 401 || status === 403)
+      shouldRefreshAdminToken
     ) {
       localStorage.removeItem('admin_token');
 

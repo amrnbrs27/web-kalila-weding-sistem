@@ -57,8 +57,14 @@ const form = ref({
   email: '',
   whatsapp: '',
   password: '',
+  confirmPassword: '',
   isActive: true,
 });
+
+const extractErrorMessage = (err, fallback = 'Operasi gagal diproses server.') => {
+  const firstValidation = err?.response?.data?.errors?.[0]?.message;
+  return firstValidation || err?.response?.data?.message || err?.message || fallback;
+};
 
 const openCreateModal = () => {
   isEditing.value = false;
@@ -68,6 +74,7 @@ const openCreateModal = () => {
     email: '',
     whatsapp: '',
     password: '',
+    confirmPassword: '',
     isActive: true,
   };
   showUserModal.value = true;
@@ -79,8 +86,9 @@ const openEditModal = (user) => {
   form.value = {
     name: user.name,
     email: user.email,
-    whatsapp: user.whatsapp,
-    password: '', // Kosongkan saat edit kecuali ingin ganti
+    whatsapp: user.whatsapp === '-' ? '' : user.whatsapp,
+    password: '',
+    confirmPassword: '',
     isActive: user.isActive,
   };
   showUserModal.value = true;
@@ -96,9 +104,19 @@ const saveUser = async () => {
     return;
   }
 
-  if (!isEditing.value && (!form.value.password.trim() || form.value.password.length < 8)) {
-    showToast('Password awal wajib diisi minimal 8 karakter!', 'warning');
-    return;
+  if (!isEditing.value) {
+    if (!form.value.password.trim() || form.value.password.length < 8) {
+      showToast('Password awal wajib diisi minimal 8 karakter (huruf & angka)!', 'warning');
+      return;
+    }
+    if (!/[a-zA-Z]/.test(form.value.password) || !/[0-9]/.test(form.value.password)) {
+      showToast('Password awal harus mengombinasikan huruf dan angka!', 'warning');
+      return;
+    }
+    if (!form.value.confirmPassword) {
+      showToast('Password admin yang sedang login wajib diisi untuk konfirmasi!', 'warning');
+      return;
+    }
   }
 
   if (isEditing.value) {
@@ -108,62 +126,38 @@ const saveUser = async () => {
         await userService.updateAdminUser(u._id, {
           name: form.value.name.trim(),
           email: form.value.email.trim(),
-          phone: form.value.whatsapp ? form.value.whatsapp.trim() : undefined,
+          phone: form.value.whatsapp ? form.value.whatsapp.trim() : '',
         });
+        if (u.isActive !== form.value.isActive && !u.isSuperAdmin) {
+          await userService.updateStatus(u._id, form.value.isActive);
+        }
+        await fetchUsers();
       }
-    } catch (err) {
-      console.warn('[saveUser] Backend sync notice:', err?.response?.data?.message || err?.message);
-    }
-
-    const idx = users.value.findIndex((u) => u.id === currentUserId.value);
-    if (idx !== -1) {
-      users.value[idx] = {
-        ...users.value[idx],
-        name: form.value.name,
-        email: form.value.email,
-        whatsapp: form.value.whatsapp,
-        isActive: form.value.isActive,
-      };
       showToast(`Data akun ${form.value.name} berhasil diperbarui!`, 'success');
+      showUserModal.value = false;
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Gagal memperbarui data akun admin.'), 'error');
     }
   } else {
-    let createdBackend = null;
     try {
       const res = await userService.createAdminUser({
         name: form.value.name.trim(),
         email: form.value.email.trim(),
         phone: form.value.whatsapp ? form.value.whatsapp.trim() : '',
         password: form.value.password,
-        confirmPassword: form.value.password,
+        confirmPassword: form.value.confirmPassword,
       });
-      createdBackend = res?.data;
+      const createdId = res?.data?._id;
+      if (createdId && form.value.isActive === false) {
+        await userService.updateStatus(createdId, false);
+      }
+      await fetchUsers();
+      showToast(`Akun admin/staf ${form.value.name} berhasil ditambahkan ke database!`, 'success');
+      showUserModal.value = false;
     } catch (err) {
-      console.warn('[saveUser] Backend sync notice:', err?.response?.data?.message || err?.message);
+      showToast(extractErrorMessage(err, 'Gagal membuat akun admin baru.'), 'error');
     }
-
-    // Generate new Admin
-    const newId = createdBackend?._id || `ADM-0${users.value.length + 1}`;
-    const avatarColors = ['#c8a96a', '#4ade80', '#60a5fa', '#f472b6', '#a78bfa', '#fbbf24'];
-    const randomColor = avatarColors[Math.floor(Math.random() * avatarColors.length)];
-
-    const newUser = {
-      id: newId,
-      _id: createdBackend?._id,
-      name: form.value.name,
-      email: form.value.email,
-      whatsapp: form.value.whatsapp || '-',
-      role: 'Admin / Staf',
-      isActive: form.value.isActive,
-      isSuperAdmin: false,
-      lastLogin: 'Belum pernah login',
-      createdAt: new Date().toISOString().split('T')[0],
-      avatarBg: randomColor,
-    };
-    users.value.push(newUser);
-    showToast(`Akun admin/staf ${form.value.name} berhasil ditambahkan!`, 'success');
   }
-
-  showUserModal.value = false;
 };
 
 // Toggle Status Aktif / Nonaktif
@@ -172,44 +166,61 @@ const toggleUserStatus = async (user) => {
     showToast('Akun Administrator Utama tidak boleh dinonaktifkan!', 'warning');
     return;
   }
+  const nextStatus = !user.isActive;
   try {
     if (user._id) {
-      await userService.updateStatus(user._id, !user.isActive);
+      await userService.updateStatus(user._id, nextStatus);
+      await fetchUsers();
+    } else {
+      user.isActive = nextStatus;
     }
+    const statusStr = nextStatus ? 'diaktifkan kembali' : 'dinonaktifkan';
+    showToast(`Akun ${user.name} berhasil ${statusStr}.`, 'success');
   } catch (err) {
-    console.warn('[toggleUserStatus] Backend sync notice:', err?.response?.data?.message || err?.message);
+    showToast(extractErrorMessage(err, 'Gagal mengubah status akun.'), 'error');
   }
-  user.isActive = !user.isActive;
-  const statusStr = user.isActive ? 'diaktifkan kembali' : 'dinonaktifkan';
-  showToast(`Akun ${user.name} berhasil ${statusStr}.`, 'success');
 };
 
 // Modal Reset Password
 const showPasswordModal = ref(false);
 const targetUserForPassword = ref(null);
 const newPasswordInput = ref('');
+const resetConfirmPasswordInput = ref('');
 
 const openResetPasswordModal = (user) => {
   targetUserForPassword.value = user;
   newPasswordInput.value = '';
+  resetConfirmPasswordInput.value = '';
   showPasswordModal.value = true;
 };
 
 const executeResetPassword = async () => {
   if (!newPasswordInput.value.trim() || newPasswordInput.value.length < 8) {
-    showToast('Password baru minimal 8 karakter!', 'warning');
+    showToast('Password baru minimal 8 karakter (huruf & angka)!', 'warning');
+    return;
+  }
+  if (!/[a-zA-Z]/.test(newPasswordInput.value) || !/[0-9]/.test(newPasswordInput.value)) {
+    showToast('Password baru harus mengombinasikan huruf dan angka!', 'warning');
+    return;
+  }
+  if (!resetConfirmPasswordInput.value) {
+    showToast('Password admin yang sedang login wajib diisi!', 'warning');
     return;
   }
   try {
     if (targetUserForPassword.value?._id) {
-      await userService.resetOtherPassword(targetUserForPassword.value._id, newPasswordInput.value);
+      await userService.resetOtherPassword(
+        targetUserForPassword.value._id,
+        newPasswordInput.value,
+        resetConfirmPasswordInput.value
+      );
     }
+    showToast(`Password untuk ${targetUserForPassword.value.name} berhasil diperbarui.`, 'success');
+    showPasswordModal.value = false;
+    targetUserForPassword.value = null;
   } catch (err) {
-    console.warn('[executeResetPassword] Backend sync notice:', err?.response?.data?.message || err?.message);
+    showToast(extractErrorMessage(err, 'Gagal mereset password akun.'), 'error');
   }
-  showToast(`Password untuk ${targetUserForPassword.value.name} berhasil diperbarui.`, 'success');
-  showPasswordModal.value = false;
-  targetUserForPassword.value = null;
 };
 
 // Modal Konfirmasi Hapus
@@ -237,21 +248,23 @@ const executeDeleteUser = () => {
 const fetchUsers = async () => {
   try {
     const res = await userService.getAdminUsers();
-    if (res?.data?.users && res.data.users.length > 0) {
-      users.value = res.data.users.map((u) => ({
-        id: u._id,
-        _id: u._id,
-        name: u.name,
-        email: u.email,
-        whatsapp: u.phone || '-',
-        role: 'Admin / Staf',
-        isActive: u.isActive !== false,
-        isSuperAdmin: u.isSuperAdmin || false,
-        lastLogin: u.lastLoginAt ? u.lastLoginAt.split('T')[0] : 'Belum pernah login',
-        createdAt: u.createdAt ? u.createdAt.split('T')[0] : '',
-        avatarBg: '#c8a96a',
-      }));
-    }
+    const list = Array.isArray(res?.data)
+      ? res.data
+      : res?.data?.items || res?.data?.users || [];
+    const avatarColors = ['#c8a96a', '#4ade80', '#60a5fa', '#f472b6', '#a78bfa', '#fbbf24'];
+    users.value = list.map((u, idx) => ({
+      id: u._id,
+      _id: u._id,
+      name: u.name,
+      email: u.email,
+      whatsapp: u.phone || '-',
+      role: 'Admin / Staf',
+      isActive: u.isActive !== false,
+      isSuperAdmin: u.isSuperAdmin || u.email === 'admin@gmail.com',
+      lastLogin: u.lastLoginAt ? u.lastLoginAt.split('T')[0] : 'Belum pernah login',
+      createdAt: u.createdAt ? u.createdAt.split('T')[0] : '',
+      avatarBg: avatarColors[idx % avatarColors.length],
+    }));
   } catch (err) {
     console.warn('[KelolaUser] Gagal memuat dari backend:', err?.message);
   }
@@ -592,7 +605,18 @@ onMounted(() => {
               v-model="form.password"
               type="password"
               class="form-input"
-              placeholder="Minimal 6 karakter"
+              placeholder="Minimal 8 karakter (kombinasi huruf & angka)"
+              required
+            />
+          </div>
+
+          <div v-if="!isEditing" class="form-group">
+            <label class="form-label">Konfirmasi Password Admin Anda <span class="required">*</span></label>
+            <input
+              v-model="form.confirmPassword"
+              type="password"
+              class="form-input"
+              placeholder="Masukkan password akun Anda yang sedang login"
               required
             />
           </div>
@@ -645,7 +669,18 @@ onMounted(() => {
               v-model="newPasswordInput"
               type="password"
               class="form-input"
-              placeholder="Masukkan password baru..."
+              placeholder="Minimal 8 karakter (kombinasi huruf & angka)"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Konfirmasi Password Admin Anda <span class="required">*</span></label>
+            <input
+              v-model="resetConfirmPasswordInput"
+              type="password"
+              class="form-input"
+              placeholder="Masukkan password akun Anda yang sedang login"
               required
             />
           </div>
@@ -715,6 +750,12 @@ onMounted(() => {
   background: #fffbeb;
   color: #b45309;
   border: 1px solid #fde68a;
+}
+
+.toast-alert.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
 }
 
 /* HEADER */

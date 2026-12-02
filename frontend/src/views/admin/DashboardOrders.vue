@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
 import dashboardService from '../../services/dashboardService'
 import bookingService from '../../services/bookingService'
 import KelolaPaket from './KelolaPaket.vue'
@@ -10,6 +12,36 @@ import KelolaPortofolio from './KelolaPortofolio.vue'
 import KelolaBlog from './KelolaBlog.vue'
 import KelolaUser from './KelolaUser.vue'
 import Settings from './Settings.vue'
+
+const router = useRouter()
+const authStore = useAuthStore()
+
+const activeAdminUser = computed(() => {
+  try {
+    const rawAdmin = localStorage.getItem('admin_user') || localStorage.getItem('kalila_user')
+    return rawAdmin ? JSON.parse(rawAdmin) : authStore.user
+  } catch {
+    return authStore.user
+  }
+})
+
+const adminDisplayName = computed(() => activeAdminUser.value?.name || 'Admin Kalila')
+const adminRoleLabel = computed(() => {
+  const email = (activeAdminUser.value?.email || '').toLowerCase()
+  return email === 'admin@gmail.com' ? 'Super Admin' : 'Admin / Staf'
+})
+const adminInitials = computed(() => {
+  const parts = String(adminDisplayName.value || 'AD').trim().split(/\s+/)
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+  return String(adminDisplayName.value || 'AD').slice(0, 2).toUpperCase()
+})
+
+const handleLogout = () => {
+  authStore.logout()
+  localStorage.removeItem('admin_token')
+  localStorage.removeItem('admin_user')
+  router.push('/login')
+}
 
 const activeMenu = ref('Dashboard')
 const selectedPeriod = ref('7 Hari Terakhir')
@@ -590,6 +622,14 @@ const getAvatarBg = (index) => {
             <line x1="10" y1="14" x2="21" y2="3"></line>
           </svg>
         </a>
+        <button type="button" class="preview-website-link logout-sidebar-btn" @click="handleLogout">
+          <span>Keluar Akun</span>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
       </div>
     </aside>
 
@@ -635,11 +675,11 @@ const getAvatarBg = (index) => {
           <!-- Profile Badge -->
           <div class="topbar-profile">
             <div class="profile-avatar">
-              <span>AD</span>
+              <span>{{ adminInitials }}</span>
             </div>
             <div class="profile-meta">
-              <span class="profile-name">Admin Kalila</span>
-              <span class="profile-role">Super Admin</span>
+              <span class="profile-name">{{ adminDisplayName }}</span>
+              <span class="profile-role">{{ adminRoleLabel }}</span>
             </div>
           </div>
         </div>
@@ -1294,6 +1334,18 @@ button {
 .preview-website-link:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+}
+
+.logout-sidebar-btn {
+  width: 100%;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  color: #fca5a5;
+  cursor: pointer;
+}
+
+.logout-sidebar-btn:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fee2e2;
 }
 
 /* ==================== 2. MAIN BODY & TOPBAR ==================== */
