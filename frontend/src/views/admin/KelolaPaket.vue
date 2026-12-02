@@ -19,15 +19,32 @@ const notification = ref(null);
 
 // Filter & Sort
 const selectedCategory = ref('semua'); // 'semua' | 'dekor' | 'catering' | 'wedding'
+const selectedCateringType = ref('prasmanan'); // Sub-kategori khusus catering: 'prasmanan' | 'stall' | 'nasi_box'
 const statusFilter = ref('all'); // 'all' | 'true' | 'false'
 const searchQuery = ref('');
 const sortBy = ref('terbaru'); // 'terbaru' | 'harga_asc' | 'harga_desc' | 'nama_asc'
 const viewMode = ref('grid'); // 'grid' | 'table'
 
-// Daftar paket terfilter sesuai tab kategori yang dipilih
+const resolveCateringType = (pkg) => {
+  if (!pkg) return 'prasmanan';
+  if (pkg.cateringType === 'stall' || pkg.cateringType === 'nasi_box' || pkg.cateringType === 'prasmanan') {
+    return pkg.cateringType;
+  }
+  const lower = (pkg.name || '').toLowerCase();
+  if (lower.includes('stall')) return 'stall';
+  if (lower.includes('nasi box') || lower.includes('nasibox') || lower.includes('box')) return 'nasi_box';
+  return 'prasmanan';
+};
+
+// Daftar paket terfilter sesuai tab kategori (dan sub-jenis khusus catering agar tidak bercampur)
 const packages = computed(() => {
   if (selectedCategory.value === 'semua') {
     return allPackages.value;
+  }
+  if (selectedCategory.value === 'catering') {
+    return allPackages.value.filter(
+      (p) => p.category === 'catering' && resolveCateringType(p) === selectedCateringType.value
+    );
   }
   return allPackages.value.filter((p) => p.category === selectedCategory.value);
 });
@@ -56,17 +73,40 @@ const formatCateringType = (type) => {
   return 'Prasmanan';
 };
 
-// Metadata Sederhana per Kategori
+// Metadata Sederhana per Kategori (dan per sub-jenis Catering: Prasmanan, Stall, Nasi Box)
 const categoryMeta = computed(() => {
   const cat = formData.value.category;
   if (cat === 'catering') {
+    const sub = formData.value.cateringType || 'prasmanan';
+    if (sub === 'stall') {
+      return {
+        nameLabel: 'Nama Paket Stall',
+        namePlaceholder: 'Contoh: Stall Siomay Bandung / Zuppa Soup',
+        priceLabel: 'Harga Paket Stall per Porsi (Rp)',
+        pricePlaceholder: 'Contoh: 18000',
+        priceHelperSuffix: '/ porsi',
+        contentLabel: 'Deskripsi / Isi Menu Stall',
+        contentPlaceholder: `Contoh:\nSiomay Ikan Tenggiri Asli\nTahu Putih & Pare\nKentang & Telur Rebus\nBumbu Kacang Spesial + Kecap & Jeruk Limau\nLengkap dengan pramusaji stall & peralatan saji`,
+      };
+    }
+    if (sub === 'nasi_box') {
+      return {
+        nameLabel: 'Nama Paket Nasi Box',
+        namePlaceholder: 'Contoh: Nasi Box Ayam Bakar Madu',
+        priceLabel: 'Harga Paket per Box (Rp)',
+        pricePlaceholder: 'Contoh: 28000',
+        priceHelperSuffix: '/ box',
+        contentLabel: 'Deskripsi / Daftar Isi Nasi Box',
+        contentPlaceholder: `Contoh:\nNasi Putih Pandan Wangi\nAyam Bakar Madu / Empal Gentong\nSambal Goreng Kentang Ati\nTumis Buncis Wortel\nKerupuk Udang, Pisang & Air Mineral Gelas`,
+      };
+    }
     return {
-      nameLabel: 'Nama Paket',
+      nameLabel: 'Nama Paket Prasmanan',
       namePlaceholder: 'Contoh: Paket Prasmanan Gold',
-      priceLabel: 'Harga Paket per Porsi (Rp)',
+      priceLabel: 'Harga Paket Prasmanan per Porsi (Rp)',
       pricePlaceholder: 'Contoh: 35000',
       priceHelperSuffix: '/ porsi',
-      contentLabel: 'Deskripsi / Daftar Menu (Isi Paketnya)',
+      contentLabel: 'Deskripsi / Daftar Menu Prasmanan (Isi Paketnya)',
       contentPlaceholder: `Contoh:\nNasi Putih & Nasi Goreng Spesial\nRendang Daging Sapi\nAyam Bakar Madu\nSup Kimlo Segar\nCapcay Seafood\nBuah Potong, Puding & Air Mineral`,
     };
   }
@@ -179,13 +219,17 @@ const fetchPackages = async () => {
   }
 };
 
-// Hitung Statistik Paket (Selalu dari semua kategori)
+// Hitung Statistik Paket (Selalu dari semua kategori + breakdown 3 sub-jenis Catering)
 const stats = computed(() => {
   const all = allPackages.value;
+  const cateringAll = all.filter((p) => p.category === 'catering');
   return {
     total: all.length,
     dekor: all.filter((p) => p.category === 'dekor').length,
-    catering: all.filter((p) => p.category === 'catering').length,
+    catering: cateringAll.length,
+    cateringPrasmanan: cateringAll.filter((p) => resolveCateringType(p) === 'prasmanan').length,
+    cateringStall: cateringAll.filter((p) => resolveCateringType(p) === 'stall').length,
+    cateringNasiBox: cateringAll.filter((p) => resolveCateringType(p) === 'nasi_box').length,
     wedding: all.filter((p) => p.category === 'wedding').length,
     active: all.filter((p) => p.isActive).length,
   };
@@ -204,17 +248,25 @@ const formatDecorWidth = (decorWidthCm) => {
   return `${meter} Meter (${decorWidthCm} cm)`;
 };
 
-// Buka Modal Tambah Paket
-const openCreateModal = (presetCategory = null) => {
+// Buka Modal Tambah Paket (mendukung preset category & sub-jenis catering: prasmanan | stall | nasi_box)
+const openCreateModal = (presetCategory = null, presetCateringType = null) => {
   isEditing.value = false;
   editingId.value = null;
   formError.value = '';
-  const initialCategory = presetCategory || (selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor');
+  const initialCategory =
+    typeof presetCategory === 'string' && presetCategory
+      ? presetCategory
+      : (selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor');
+
+  const initialCateringType =
+    typeof presetCateringType === 'string' && presetCateringType
+      ? presetCateringType
+      : (initialCategory === 'catering' ? selectedCateringType.value : 'prasmanan');
 
   preservedOptionalFields.value = {};
   formData.value = {
     category: initialCategory,
-    cateringType: 'prasmanan',
+    cateringType: initialCateringType,
     name: '',
     price: '',
     decorWidthMeter: 6,
@@ -258,7 +310,7 @@ const openEditModal = (pkg) => {
 
   formData.value = {
     category: pkg.category,
-    cateringType: pkg.cateringType || 'prasmanan',
+    cateringType: resolveCateringType(pkg),
     name: pkg.name,
     price: pkg.price,
     decorWidthMeter: pkg.decorWidthCm ? pkg.decorWidthCm / 100 : 6,
@@ -355,6 +407,9 @@ const submitPackageForm = async () => {
     }
 
     isFormModalOpen.value = false;
+    if (payload.category === 'catering' && payload.cateringType) {
+      selectedCateringType.value = payload.cateringType;
+    }
     await fetchPackages();
   } catch (err) {
     console.error('Submit form error:', err);
@@ -499,7 +554,16 @@ onMounted(() => {
 
       <div class="header-actions">
         <button class="btn-primary" @click="openCreateModal()">
-          <span class="btn-icon">+</span> Tambah Paket Baru
+          <span class="btn-icon">+</span>
+          {{
+            selectedCategory === 'catering'
+              ? `Tambah Paket ${formatCateringType(selectedCateringType)}`
+              : selectedCategory === 'dekor'
+                ? 'Tambah Paket Dekor'
+                : selectedCategory === 'wedding'
+                  ? 'Tambah Paket Wedding'
+                  : 'Tambah Paket Baru'
+          }}
         </button>
       </div>
     </div>
@@ -622,6 +686,84 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- SUB-MENU KHUSUS CATERING (3 ANAK TERPISAH: PRASMANAN, STALL, NASI BOX) -->
+    <div v-if="selectedCategory === 'catering'" class="catering-children-panel">
+      <div class="catering-children-header">
+        <div>
+          <strong>🍽️ Kategori Anak Paket Catering</strong>
+          <small>Kelola paket Prasmanan, Stall, dan Nasi Box secara terpisah agar tidak bercampur.</small>
+        </div>
+      </div>
+
+      <div class="catering-children-tabs">
+        <div
+          class="catering-child-card"
+          :class="{ active: selectedCateringType === 'prasmanan' }"
+          @click="selectedCateringType = 'prasmanan'"
+        >
+          <div class="child-card-left">
+            <span class="child-icon">🍱</span>
+            <div>
+              <strong>Paket Prasmanan</strong>
+              <small>{{ stats.cateringPrasmanan }} Paket Tersedia</small>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-child-add"
+            title="Tambah Paket Prasmanan"
+            @click.stop="openCreateModal('catering', 'prasmanan')"
+          >
+            + Tambah
+          </button>
+        </div>
+
+        <div
+          class="catering-child-card"
+          :class="{ active: selectedCateringType === 'stall' }"
+          @click="selectedCateringType = 'stall'"
+        >
+          <div class="child-card-left">
+            <span class="child-icon">🍲</span>
+            <div>
+              <strong>Paket Stall / Pondok</strong>
+              <small>{{ stats.cateringStall }} Paket Tersedia</small>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-child-add"
+            title="Tambah Paket Stall"
+            @click.stop="openCreateModal('catering', 'stall')"
+          >
+            + Tambah
+          </button>
+        </div>
+
+        <div
+          class="catering-child-card"
+          :class="{ active: selectedCateringType === 'nasi_box' }"
+          @click="selectedCateringType = 'nasi_box'"
+        >
+          <div class="child-card-left">
+            <span class="child-icon">📦</span>
+            <div>
+              <strong>Paket Nasi Box</strong>
+              <small>{{ stats.cateringNasiBox }} Paket Tersedia</small>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-child-add"
+            title="Tambah Paket Nasi Box"
+            @click.stop="openCreateModal('catering', 'nasi_box')"
+          >
+            + Tambah
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ERROR STATE -->
     <div v-if="error" class="error-banner">
       <span>⚠</span>
@@ -638,13 +780,27 @@ onMounted(() => {
     <!-- EMPTY STATE -->
     <div v-else-if="!packages.length" class="empty-state">
       <div class="empty-icon">◇</div>
-      <h3>Tidak Ada Paket Ditemukan</h3>
+      <h3>
+        {{
+          selectedCategory === 'catering'
+            ? `Belum Ada Paket ${formatCateringType(selectedCateringType)}`
+            : 'Tidak Ada Paket Ditemukan'
+        }}
+      </h3>
       <p v-if="searchQuery || selectedCategory !== 'semua' || statusFilter !== 'all'">
-        Tidak ada paket yang sesuai dengan filter pencarian.
+        {{
+          selectedCategory === 'catering'
+            ? `Belum ada paket catering tipe ${formatCateringType(selectedCateringType)} yang sesuai filter.`
+            : 'Tidak ada paket yang sesuai dengan filter pencarian.'
+        }}
       </p>
       <p v-else>Belum ada paket yang terdaftar di sistem.</p>
       <button class="btn-primary" @click="openCreateModal()">
-        + Buat Paket Sekarang
+        + {{
+          selectedCategory === 'catering'
+            ? `Buat Paket ${formatCateringType(selectedCateringType)}`
+            : 'Buat Paket Sekarang'
+        }}
       </button>
     </div>
 
@@ -670,7 +826,13 @@ onMounted(() => {
 
           <!-- CATEGORY BADGE -->
           <span class="category-badge" :class="pkg.category">
-            {{ pkg.category === 'dekor' ? 'DEKOR' : pkg.category === 'catering' ? 'CATERING' : 'WEDDING' }}
+            {{
+              pkg.category === 'dekor'
+                ? 'DEKOR'
+                : pkg.category === 'catering'
+                  ? `CATERING • ${formatCateringType(resolveCateringType(pkg)).toUpperCase()}`
+                  : 'WEDDING'
+            }}
           </span>
 
           <!-- STATUS BADGE -->
@@ -700,11 +862,11 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-else-if="pkg.category === 'catering'" class="decor-spec-box catering">
-            <div class="spec-icon">{{ pkg.cateringType === 'stall' ? '🍲' : pkg.cateringType === 'nasi_box' ? '📦' : '🍱' }}</div>
+                <div v-else-if="pkg.category === 'catering'" class="decor-spec-box catering">
+            <div class="spec-icon">{{ resolveCateringType(pkg) === 'stall' ? '🍲' : resolveCateringType(pkg) === 'nasi_box' ? '📦' : '🍱' }}</div>
             <div class="spec-text">
-              <strong>{{ formatCateringType(pkg.cateringType) }}</strong>
-              <small>{{ formatRupiah(pkg.price) }} / porsi</small>
+              <strong>{{ formatCateringType(resolveCateringType(pkg)) }}</strong>
+              <small>{{ formatRupiah(pkg.price) }} {{ resolveCateringType(pkg) === 'nasi_box' ? '/ box' : '/ porsi' }}</small>
             </div>
           </div>
 
@@ -820,7 +982,7 @@ onMounted(() => {
                   📐 {{ formatDecorWidth(pkg.decorWidthCm) }}
                 </span>
                 <span v-else-if="pkg.category === 'catering'" class="decor-width-tag catering">
-                  {{ pkg.cateringType === 'stall' ? '🍲' : pkg.cateringType === 'nasi_box' ? '📦' : '🍱' }} {{ formatCateringType(pkg.cateringType) }}
+                  {{ resolveCateringType(pkg) === 'stall' ? '🍲' : resolveCateringType(pkg) === 'nasi_box' ? '📦' : '🍱' }} {{ formatCateringType(resolveCateringType(pkg)) }}
                 </span>
                 <span v-else-if="pkg.category === 'wedding'" class="decor-width-tag wedding">
                   🏛️ {{ pkg.servingTypeOrCapacity || 'All-in Venue' }}
@@ -2693,6 +2855,107 @@ tr:hover td {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.catering-children-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.catering-children-header {
+  margin-bottom: 12px;
+}
+
+.catering-children-header strong {
+  display: block;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.catering-children-header small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.catering-children-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.catering-child-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.catering-child-card:hover {
+  border-color: #c8a96a;
+  background: #fffdf8;
+}
+
+.catering-child-card.active {
+  border-color: #b48a3e;
+  background: #fef9ee;
+  box-shadow: 0 4px 12px rgba(180, 138, 62, 0.14);
+}
+
+.child-card-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.child-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.child-card-left strong {
+  display: block;
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.child-card-left small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.btn-child-add {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #c8a96a;
+  background: #ffffff;
+  color: #8c6a2b;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.btn-child-add:hover {
+  background: #b48a3e;
+  color: #ffffff;
+  border-color: #b48a3e;
+}
+
+@media (max-width: 820px) {
+  .catering-children-tabs {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
 

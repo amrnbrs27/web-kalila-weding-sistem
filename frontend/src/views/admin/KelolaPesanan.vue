@@ -75,12 +75,27 @@ const fetchPackages = async () => {
   }
 };
 
+const resolveCateringSubType = (p) => {
+  if (!p) return 'prasmanan';
+  if (p.cateringType === 'stall' || p.cateringType === 'nasi_box' || p.cateringType === 'prasmanan') {
+    return p.cateringType;
+  }
+  const lower = (p.name || '').toLowerCase();
+  if (lower.includes('stall')) return 'stall';
+  if (lower.includes('nasi box') || lower.includes('nasibox') || lower.includes('box')) return 'nasi_box';
+  return 'prasmanan';
+};
+
 const prasmananPackages = computed(() =>
-  availablePackages.value.filter((p) => p.category === 'catering' && p.cateringType !== 'stall')
+  availablePackages.value.filter(
+    (p) => p.category === 'catering' && resolveCateringSubType(p) !== 'stall'
+  )
 );
 
 const stallPackages = computed(() =>
-  availablePackages.value.filter((p) => p.category === 'catering' && p.cateringType === 'stall')
+  availablePackages.value.filter(
+    (p) => p.category === 'catering' && resolveCateringSubType(p) === 'stall'
+  )
 );
 
 // Computed Stats
@@ -604,6 +619,7 @@ const openManualModal = (presetCategory = 'dekor') => {
     markDpPaid: true,
     dpMethod: 'tunai',
   };
+  fetchPackages();
   isManualModalOpen.value = true;
 };
 
@@ -672,6 +688,7 @@ const openEditOrderModal = (b) => {
     markDpPaid: b.paymentStatus !== 'belum_dp',
     dpMethod: b.dpPayment?.method || 'tunai',
   };
+  fetchPackages();
   isManualModalOpen.value = true;
 };
 
@@ -2451,14 +2468,15 @@ onMounted(async () => {
                 <div class="flex-between">
                   <label class="form-label">Pilih / Tulis Paket Prasmanan</label>
                   <select
-                    v-if="prasmananPackages.length"
                     v-model="manualForm.prasmananPackageId"
                     class="select-inline-preset"
                     @change="onPrasmananPackageSelect"
                   >
-                    <option value="">-- Pilih Paket Prasmanan --</option>
+                    <option value="">
+                      {{ prasmananPackages.length ? '-- Pilih Paket Prasmanan dari Kelola Paket --' : '-- Belum ada paket Prasmanan di Kelola Paket --' }}
+                    </option>
                     <option v-for="pkg in prasmananPackages" :key="pkg.id" :value="pkg.id">
-                      {{ pkg.name }} ({{ formatRupiah(pkg.price) }}/porsi)
+                      {{ resolveCateringSubType(pkg) === 'nasi_box' ? '[Nasi Box] ' : '' }}{{ pkg.name }} ({{ formatRupiah(pkg.price) }}/porsi)
                     </option>
                   </select>
                 </div>
