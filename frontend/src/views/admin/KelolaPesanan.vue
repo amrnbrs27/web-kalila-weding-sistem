@@ -65,13 +65,23 @@ const fetchPackages = async () => {
         id: p._id,
         name: p.name,
         category: p.category,
+        cateringType: p.cateringType || '',
         price: p.price,
+        description: p.description || (Array.isArray(p.inclusions) ? p.inclusions.join('\n') : ''),
       }));
     }
   } catch (err) {
     console.warn('[KelolaPesanan] Gagal memuat daftar paket:', err?.message);
   }
 };
+
+const prasmananPackages = computed(() =>
+  availablePackages.value.filter((p) => p.category === 'catering' && p.cateringType !== 'stall')
+);
+
+const stallPackages = computed(() =>
+  availablePackages.value.filter((p) => p.category === 'catering' && p.cateringType === 'stall')
+);
 
 // Computed Stats
 const stats = computed(() => {
@@ -167,6 +177,44 @@ const completedBookings = computed(() => {
 const formatRupiah = (val) => {
   if (!val && val !== 0) return 'Rp 0';
   return 'Rp ' + Number(val).toLocaleString('id-ID');
+};
+
+const getOrderTotalPayment = (b) => {
+  if (!b) return 0;
+  const fd = b.formData || {};
+  const hasPrasmananDetail = fd.prasmananPrice !== undefined || fd.prasmananPortions !== undefined;
+  const hasStallDetail = Array.isArray(fd.stallItems) && fd.stallItems.length > 0;
+
+  if (b.totalPrice !== undefined && b.totalPrice !== null && Number(b.totalPrice) > 0) {
+    const rawTotal = Number(b.totalPrice);
+    const pkgPrice = Number(b.package?.price || 0);
+    if (
+      b.category === 'catering' &&
+      !hasPrasmananDetail &&
+      !hasStallDetail &&
+      rawTotal === pkgPrice &&
+      pkgPrice > 0 &&
+      pkgPrice < 500000 &&
+      Number(b.guestCount) > 1
+    ) {
+      return pkgPrice * Number(b.guestCount);
+    }
+    return rawTotal;
+  }
+
+  if (b.category === 'catering' && (hasPrasmananDetail || hasStallDetail)) {
+    const pSub = (Number(fd.prasmananPrice) || 0) * (Number(fd.prasmananPortions) || 0);
+    const sSub = Array.isArray(fd.stallItems)
+      ? fd.stallItems.reduce((acc, s) => acc + (Number(s.pricePerPortion) || 0) * (Number(s.portions) || 0), 0)
+      : 0;
+    if (pSub + sSub > 0) return pSub + sSub;
+  }
+
+  const unitPrice = Number(b.package?.price || 0);
+  if (b.category === 'catering' && unitPrice > 0 && unitPrice < 500000 && Number(b.guestCount) > 1) {
+    return unitPrice * Number(b.guestCount);
+  }
+  return unitPrice;
 };
 
 const formatDateIndo = (dateStr) => {
@@ -301,7 +349,9 @@ const settlementForm = ref({
 
 const openSettlementModal = (b) => {
   activeDetailBooking.value = b;
-  const remaining = Math.max(0, (b.package.price || 0) - 1000000);
+  const totalPay = getOrderTotalPayment(b);
+  const dpAmt = b.dpPayment?.amount || 1000000;
+  const remaining = Math.max(0, totalPay - dpAmt);
   settlementForm.value = {
     amount: remaining,
     method: 'Transfer Bank BCA',
@@ -458,6 +508,13 @@ const todayDateStr = computed(() => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 });
 
+const createEmptyStallRow = () => ({
+  packageId: '',
+  packageName: '',
+  pricePerPortion: '',
+  portions: null,
+});
+
 const manualForm = ref({
   category: 'dekor', // 'dekor' | 'catering' | 'wedding'
   eventDate: '',
@@ -477,11 +534,42 @@ const manualForm = ref({
   decorImageUrlInput: '',
   guestCount: null, // Khusus Catering / Wedding (PRD 4.5): jumlah tamu atau porsi
   servingTime: '', // Khusus Catering (PRD 4.5): waktu penyajian makanan (HH:mm)
+  prasmananPackageId: '', // Khusus Catering: pilihan paket prasmanan/nasi box (opsional)
+  prasmananPackageName: '',
+  prasmananPrice: '',
+  prasmananPortions: null,
+  stallItems: [createEmptyStallRow()], // Khusus Catering: pilihan paket stall (opsional, multi-baris)
   additionalNeeds: '', // Khusus Wedding (PRD 4.5)
   editReason: '', // Catatan alasan edit saat mode ubah detail pesanan
   markDpPaid: true,
   dpMethod: 'tunai',
 });
+
+const prasmananSubtotal = computed(() => {
+  const price = Number(manualForm.value.prasmananPrice) || 0;
+  const portions = Number(manualForm.value.prasmananPortions) || 0;
+  return price > 0 && portions > 0 ? price * portions : 0;
+});
+
+const stallSubtotal = computed(() =>
+  (manualForm.value.stallItems || []).reduce((sum, item) => {
+    const p = Number(item.pricePerPortion) || 0;
+    const qty = Number(item.portions) || 0;
+    return sum + (p > 0 && qty > 0 ? p * qty : 0);
+  }, 0)
+);
+
+const cateringAutoTotal = computed(() => prasmananSubtotal.value + stallSubtotal.value);
+
+const syncCateringTotalPrice = () => {
+  if (manualForm.value.category !== 'catering') return;
+  const total = cateringAutoTotal.value;
+  if (total > 0) {
+    manualForm.value.price = total;
+  } else if (!manualForm.value.prasmananPackageName && !(manualForm.value.stallItems || []).some((s) => s.packageName)) {
+    manualForm.value.price = '';
+  }
+};
 
 const openManualModal = (presetCategory = 'dekor') => {
   const cat = typeof presetCategory === 'string' ? presetCategory : 'dekor';
@@ -506,6 +594,11 @@ const openManualModal = (presetCategory = 'dekor') => {
     decorImageUrlInput: '',
     guestCount: cat === 'catering' ? 500 : null,
     servingTime: cat === 'catering' ? '11:30' : '',
+    prasmananPackageId: '',
+    prasmananPackageName: '',
+    prasmananPrice: '',
+    prasmananPortions: null,
+    stallItems: [createEmptyStallRow()],
     additionalNeeds: '',
     editReason: '',
     markDpPaid: true,
@@ -526,6 +619,30 @@ const openEditOrderModal = (b) => {
 
   const rawDecorImg = b.formData?.decorImage || '';
   const pkgId = b.package?.id && /^[0-9a-fA-F]{24}$/.test(String(b.package.id)) ? String(b.package.id) : '';
+  const fd = b.formData || {};
+
+  let prasmananName = fd.prasmananPackageName || '';
+  let prasmananPrice = fd.prasmananPrice ?? '';
+  let prasmananPortions = fd.prasmananPortions ?? null;
+  let loadedStalls = Array.isArray(fd.stallItems) && fd.stallItems.length > 0
+    ? fd.stallItems.map((s) => ({
+        packageId: s.packageId || '',
+        packageName: s.packageName || '',
+        pricePerPortion: s.pricePerPortion ?? '',
+        portions: s.portions ?? null,
+      }))
+    : [createEmptyStallRow()];
+
+  // Dukungan kompatibilitas untuk pesanan catering lama yang belum menyimpan formData prasmanan/stall terpisah
+  if (b.category === 'catering' && !prasmananName && (!fd.stallItems || fd.stallItems.length === 0)) {
+    prasmananName = b.package?.name || '';
+    const rawUnit = Number(b.package?.price || 0);
+    if (rawUnit > 0 && rawUnit < 500000) {
+      prasmananPrice = rawUnit;
+    }
+    prasmananPortions = b.guestCount ?? null;
+  }
+
   manualForm.value = {
     category: b.category || 'dekor',
     eventDate: b.eventDate ? String(b.eventDate).split('T')[0] : '',
@@ -535,17 +652,22 @@ const openEditOrderModal = (b) => {
     customerEmail: b.customer?.email && b.customer.email !== '-' ? b.customer.email : '',
     packageName: b.package?.name || '',
     packageId: pkgId,
-    price: b.package?.price ?? '',
+    price: getOrderTotalPayment(b) || b.package?.price || '',
     location: b.location || '',
     description: b.package?.description || '',
     notes: b.notes || '',
-    decorArea: b.formData?.decorArea || '',
+    decorArea: fd.decorArea || '',
     decorImage: rawDecorImg,
     decorImageMode: rawDecorImg.startsWith('http') ? 'url' : 'file',
     decorImageUrlInput: rawDecorImg.startsWith('http') ? rawDecorImg : '',
     guestCount: b.guestCount ?? (b.category === 'catering' ? 500 : null),
-    servingTime: b.formData?.servingTime || '',
-    additionalNeeds: b.formData?.additionalNeeds || '',
+    servingTime: fd.servingTime || '',
+    prasmananPackageId: pkgId,
+    prasmananPackageName: prasmananName,
+    prasmananPrice,
+    prasmananPortions,
+    stallItems: loadedStalls,
+    additionalNeeds: fd.additionalNeeds || '',
     editReason: '',
     markDpPaid: b.paymentStatus !== 'belum_dp',
     dpMethod: b.dpPayment?.method || 'tunai',
@@ -553,13 +675,58 @@ const openEditOrderModal = (b) => {
   isManualModalOpen.value = true;
 };
 
-// Handler perubahan paket dari dropdown paket tersedia
+// Handler perubahan paket dari dropdown paket tersedia (Dekor / Wedding)
 const onPackageSelect = () => {
   const selectedPkg = availablePackages.value.find((p) => p.id === manualForm.value.packageId);
   if (selectedPkg) {
     manualForm.value.packageName = selectedPkg.name;
     manualForm.value.price = selectedPkg.price;
+    if (selectedPkg.description && !manualForm.value.description) {
+      manualForm.value.description = selectedPkg.description;
+    }
   }
+};
+
+const onPrasmananPackageSelect = () => {
+  const selectedPkg = prasmananPackages.value.find((p) => p.id === manualForm.value.prasmananPackageId);
+  if (selectedPkg) {
+    manualForm.value.prasmananPackageName = selectedPkg.name;
+    manualForm.value.prasmananPrice = selectedPkg.price;
+    if (!manualForm.value.prasmananPortions) {
+      manualForm.value.prasmananPortions = 500;
+    }
+    if (selectedPkg.description && !manualForm.value.description) {
+      manualForm.value.description = selectedPkg.description;
+    }
+    syncCateringTotalPrice();
+  }
+};
+
+const onStallPackageSelect = (idx) => {
+  const row = manualForm.value.stallItems[idx];
+  if (!row) return;
+  const selectedPkg = stallPackages.value.find((p) => p.id === row.packageId);
+  if (selectedPkg) {
+    row.packageName = selectedPkg.name;
+    row.pricePerPortion = selectedPkg.price;
+    if (!row.portions) {
+      row.portions = 200;
+    }
+    syncCateringTotalPrice();
+  }
+};
+
+const addStallRow = () => {
+  manualForm.value.stallItems.push(createEmptyStallRow());
+};
+
+const removeStallRow = (idx) => {
+  if (manualForm.value.stallItems.length > 1) {
+    manualForm.value.stallItems.splice(idx, 1);
+  } else {
+    manualForm.value.stallItems[0] = createEmptyStallRow();
+  }
+  syncCateringTotalPrice();
 };
 
 // Handler Upload Gambar Dekorasi dengan Client-Side Compression
@@ -661,30 +828,67 @@ const saveManualBooking = async () => {
     }
   }
 
-  // Validasi khusus catering
+  // Persiapan & validasi khusus catering (Prasmanan dan/atau Stall)
+  let validStalls = [];
+  let hasPrasmanan = false;
+  let computedCateringPkgName = manualForm.value.packageName.trim();
+  let computedCateringGuestCount = manualForm.value.guestCount;
+
   if (manualForm.value.category === 'catering') {
-    if (!manualForm.value.guestCount || Number(manualForm.value.guestCount) < 1) {
-      alert('Jumlah tamu atau porsi untuk catering wajib diisi minimal 1.');
+    const pName = (manualForm.value.prasmananPackageName || '').trim();
+    const pPrice = Number(manualForm.value.prasmananPrice) || 0;
+    const pPortions = Number(manualForm.value.prasmananPortions) || 0;
+    hasPrasmanan = Boolean(pName || pPrice > 0 || pPortions > 0);
+
+    validStalls = (manualForm.value.stallItems || [])
+      .filter((s) => (s.packageName && s.packageName.trim()) || Number(s.portions) > 0 || Number(s.pricePerPortion) > 0)
+      .map((s) => ({
+        packageId: s.packageId || '',
+        packageName: (s.packageName || '').trim() || 'Paket Stall',
+        pricePerPortion: Number(s.pricePerPortion) || 0,
+        portions: Number(s.portions) || 0,
+      }));
+
+    if (!hasPrasmanan && validStalls.length === 0) {
+      alert('Harap isi minimal salah satu layanan catering: Paket Prasmanan atau Paket Stall.');
       return;
     }
+
     if (!isEditingOrder.value && !manualForm.value.servingTime) {
       alert('Waktu penyajian makanan wajib diisi.');
       return;
     }
+
+    const partsName = [];
+    if (hasPrasmanan) {
+      partsName.push(pName || 'Paket Prasmanan');
+    }
+    if (validStalls.length > 0) {
+      const stallNames = validStalls.map((s) => s.packageName).join(', ');
+      partsName.push(`Stall: ${stallNames}`);
+    }
+    computedCateringPkgName = partsName.join(' + ') || 'Paket Catering Khusus';
+
+    const totalStallPortions = validStalls.reduce((acc, s) => acc + (s.portions || 0), 0);
+    computedCateringGuestCount = (pPortions + totalStallPortions) || Number(manualForm.value.guestCount) || 1;
   }
 
   manualSubmitting.value = true;
   try {
-    const parsedPrice =
+    let parsedPrice =
       manualForm.value.price !== '' && manualForm.value.price !== null && !isNaN(Number(manualForm.value.price))
         ? Number(manualForm.value.price)
         : null;
+    if (manualForm.value.category === 'catering' && (parsedPrice === null || parsedPrice === 0) && cateringAutoTotal.value > 0) {
+      parsedPrice = cateringAutoTotal.value;
+    }
+
     const catLabel =
       manualForm.value.category === 'dekor'
         ? 'Dekorasi'
         : (manualForm.value.category === 'catering' ? 'Catering' : 'Wedding');
 
-    // Susun formData sesuai pertanyaan spesifik PRD 4.5
+    // Susun formData sesuai pertanyaan spesifik PRD 4.5 + rincian Prasmanan & Stall
     const formData = {};
     if (manualForm.value.category === 'dekor') {
       if (manualForm.value.decorArea?.trim()) {
@@ -697,16 +901,55 @@ const saveManualBooking = async () => {
       if (manualForm.value.servingTime?.trim()) {
         formData.servingTime = manualForm.value.servingTime.trim();
       }
+      if (hasPrasmanan) {
+        if (manualForm.value.prasmananPackageName?.trim()) {
+          formData.prasmananPackageName = manualForm.value.prasmananPackageName.trim();
+        }
+        if (manualForm.value.prasmananPrice !== '' && manualForm.value.prasmananPrice !== null && !isNaN(Number(manualForm.value.prasmananPrice))) {
+          formData.prasmananPrice = Number(manualForm.value.prasmananPrice);
+        }
+        if (manualForm.value.prasmananPortions && Number(manualForm.value.prasmananPortions) > 0) {
+          formData.prasmananPortions = Number(manualForm.value.prasmananPortions);
+        }
+      }
+      if (validStalls.length > 0) {
+        formData.stallItems = validStalls;
+      }
     } else if (manualForm.value.category === 'wedding') {
       if (manualForm.value.additionalNeeds?.trim()) {
         formData.additionalNeeds = manualForm.value.additionalNeeds.trim();
       }
     }
 
+    const finalPackageName =
+      manualForm.value.category === 'catering'
+        ? computedCateringPkgName
+        : (manualForm.value.packageName.trim() || `Paket ${catLabel} Khusus`);
+
+    let finalDescription = manualForm.value.description?.trim() || '';
+    if (manualForm.value.category === 'catering' && !finalDescription) {
+      const autoDescLines = [];
+      if (hasPrasmanan) {
+        autoDescLines.push(
+          `Prasmanan: ${manualForm.value.prasmananPackageName?.trim() || 'Paket Prasmanan'}${
+            manualForm.value.prasmananPortions ? ` (${manualForm.value.prasmananPortions} porsi)` : ''
+          }`
+        );
+      }
+      validStalls.forEach((s) => {
+        autoDescLines.push(`Stall: ${s.packageName}${s.portions ? ` (${s.portions} porsi)` : ''}`);
+      });
+      finalDescription = autoDescLines.join('\n');
+    }
+
     if (isEditingOrder.value) {
       const targetId = editingBookingId.value;
-      const validPkgId = /^[0-9a-fA-F]{24}$/.test(manualForm.value.packageId || '')
-        ? manualForm.value.packageId
+      const pkgIdCandidate =
+        manualForm.value.category === 'catering'
+          ? manualForm.value.prasmananPackageId
+          : manualForm.value.packageId;
+      const validPkgId = /^[0-9a-fA-F]{24}$/.test(pkgIdCandidate || '')
+        ? pkgIdCandidate
         : null;
 
       const editPayload = {
@@ -721,18 +964,19 @@ const saveManualBooking = async () => {
         },
         packageId: validPkgId,
         packageSnapshot: {
-          name: manualForm.value.packageName.trim() || `Paket ${catLabel} Khusus`,
+          name: finalPackageName,
           price: parsedPrice,
           category: manualForm.value.category,
-          description: manualForm.value.description?.trim() || '',
+          description: finalDescription,
         },
         totalPrice: parsedPrice,
         formData,
         guestCount:
-          (manualForm.value.category === 'catering' || manualForm.value.category === 'wedding') &&
-          manualForm.value.guestCount
-            ? Number(manualForm.value.guestCount)
-            : null,
+          manualForm.value.category === 'catering'
+            ? computedCateringGuestCount
+            : (manualForm.value.category === 'wedding' && manualForm.value.guestCount
+                ? Number(manualForm.value.guestCount)
+                : null),
         notes: manualForm.value.notes?.trim() || '',
         editReason: manualForm.value.editReason?.trim() || undefined,
       };
@@ -767,17 +1011,19 @@ const saveManualBooking = async () => {
         email: manualForm.value.customerEmail?.trim() || undefined,
       },
       packageSnapshot: {
-        name: manualForm.value.packageName.trim() || `Paket ${catLabel} Khusus`,
+        name: finalPackageName,
         price: parsedPrice,
-        description: manualForm.value.description.trim(),
+        description: finalDescription,
       },
+      totalPrice: parsedPrice,
       formData,
       guestCount:
-        (manualForm.value.category === 'catering' || manualForm.value.category === 'wedding') &&
-        manualForm.value.guestCount
-          ? Number(manualForm.value.guestCount)
-          : undefined,
-      notes: manualForm.value.notes?.trim() || manualForm.value.description.trim() || undefined,
+        manualForm.value.category === 'catering'
+          ? computedCateringGuestCount
+          : (manualForm.value.category === 'wedding' && manualForm.value.guestCount
+              ? Number(manualForm.value.guestCount)
+              : undefined),
+      notes: manualForm.value.notes?.trim() || finalDescription || undefined,
       dpPaid: manualForm.value.markDpPaid,
       dpMethod: manualForm.value.dpMethod || 'tunai',
     };
@@ -804,6 +1050,7 @@ const saveManualBooking = async () => {
           description: created.packageSnapshot?.description || payload.packageSnapshot.description || '',
         },
         category: created.category || payload.category,
+        totalPrice: created.totalPrice ?? payload.totalPrice ?? created.packageSnapshot?.price ?? payload.packageSnapshot.price ?? 0,
         eventDate: (created.eventDate || payload.eventDate).split('T')[0],
         eventName: created.eventName || payload.eventName,
         location: created.location || payload.location,
@@ -911,6 +1158,7 @@ const fetchBookings = async () => {
           description: b.packageSnapshot?.description || b.package?.description || b.notes || '',
         },
         category: b.category,
+        totalPrice: b.totalPrice ?? b.packageSnapshot?.price ?? b.package?.price ?? 0,
         eventDate: b.eventDate ? b.eventDate.split('T')[0] : '',
         eventName: b.eventName,
         location: b.location,
@@ -1171,7 +1419,7 @@ onMounted(async () => {
               <th style="width: 170px;">Nama Pemesan</th>
               <th style="width: 190px;">Nama Pengantin / Acara</th>
               <th style="width: 170px;">Venue / Lokasi</th>
-              <th style="width: 140px;">Harga Dipilih</th>
+              <th style="width: 160px;">Total Pembayaran</th>
               <th>Rincian / Isi Paket</th>
               <th style="width: 140px;">Status & Pembayaran</th>
               <th style="width: 140px; text-align: right;">Aksi</th>
@@ -1241,11 +1489,20 @@ onMounted(async () => {
                 </div>
               </td>
 
-              <!-- HARGA DIPILIH -->
+              <!-- TOTAL PEMBAYARAN -->
               <td>
                 <strong class="draft-price-text">
-                  {{ formatRupiah(b.package.price) }}
+                  {{ formatRupiah(getOrderTotalPayment(b)) }}
                 </strong>
+                <div v-if="b.category === 'catering'" class="catering-price-sub">
+                  <small v-if="b.formData?.prasmananPortions">{{ b.formData.prasmananPortions }} pax prasmanan</small>
+                  <small v-if="b.formData?.stallItems?.length">
+                    {{ b.formData?.prasmananPortions ? '+ ' : '' }}{{ b.formData.stallItems.length }} stall
+                  </small>
+                  <small v-if="!b.formData?.prasmananPortions && !b.formData?.stallItems?.length && b.guestCount">
+                    {{ b.guestCount }} porsi
+                  </small>
+                </div>
               </td>
 
               <!-- RINCIAN / ISI PAKET -->
@@ -1335,7 +1592,11 @@ onMounted(async () => {
           
           <div class="card-detail-item">
             <span>Paket:</span>
-            <strong>{{ b.package.name }} ({{ formatRupiah(b.package.price) }})</strong>
+            <strong>{{ b.package.name }}</strong>
+          </div>
+          <div class="card-detail-item">
+            <span>Total Pembayaran:</span>
+            <strong class="text-gold">{{ formatRupiah(getOrderTotalPayment(b)) }}</strong>
           </div>
 
           <div class="card-detail-item">
@@ -1491,7 +1752,7 @@ onMounted(async () => {
                 <td>
                   <div class="draft-desc-cell">
                     <strong class="pkg-name-highlight">{{ hb.package.name }}</strong>
-                    <small class="draft-price-text">{{ formatRupiah(hb.package.price) }}</small>
+                    <small class="draft-price-text">Total: {{ formatRupiah(getOrderTotalPayment(hb)) }}</small>
                   </div>
                 </td>
                 <td>
@@ -1599,6 +1860,36 @@ onMounted(async () => {
                   <span class="info-label">Waktu Penyajian:</span>
                   <span class="info-val">{{ activeDetailBooking.formData.servingTime }}</span>
                 </div>
+                <div v-if="activeDetailBooking.category === 'catering' && (activeDetailBooking.formData?.prasmananPackageName || activeDetailBooking.formData?.prasmananPortions)" class="info-row">
+                  <span class="info-label">Paket Prasmanan:</span>
+                  <span class="info-val">
+                    <strong>{{ activeDetailBooking.formData.prasmananPackageName || activeDetailBooking.package.name }}</strong>
+                    <span v-if="activeDetailBooking.formData.prasmananPortions">
+                      — {{ activeDetailBooking.formData.prasmananPortions }} porsi
+                      <template v-if="activeDetailBooking.formData.prasmananPrice">
+                        (@ {{ formatRupiah(activeDetailBooking.formData.prasmananPrice) }})
+                      </template>
+                    </span>
+                  </span>
+                </div>
+                <div v-if="activeDetailBooking.category === 'catering' && activeDetailBooking.formData?.stallItems?.length" class="info-row">
+                  <span class="info-label">Paket Stall:</span>
+                  <div class="info-val">
+                    <div
+                      v-for="(st, sIdx) in activeDetailBooking.formData.stallItems"
+                      :key="sIdx"
+                      class="detail-stall-item"
+                    >
+                      <strong>• {{ st.packageName }}</strong>
+                      <span>
+                        — {{ st.portions || 0 }} porsi
+                        <template v-if="st.pricePerPortion">
+                          × {{ formatRupiah(st.pricePerPortion) }} = {{ formatRupiah((st.pricePerPortion || 0) * (st.portions || 0)) }}
+                        </template>
+                      </span>
+                    </div>
+                  </div>
+                </div>
                 <div v-if="activeDetailBooking.package.description" class="info-row">
                   <span class="info-label">Rincian / Isi Paket:</span>
                   <span class="info-val notes-box">{{ activeDetailBooking.package.description }}</span>
@@ -1618,9 +1909,25 @@ onMounted(async () => {
                 
                 <div class="price-breakdown">
                   <div class="breakdown-row total">
-                    <span>Total Harga Paket:</span>
-                    <strong>{{ formatRupiah(activeDetailBooking.package.price) }}</strong>
+                    <span>Total Pembayaran:</span>
+                    <strong>{{ formatRupiah(getOrderTotalPayment(activeDetailBooking)) }}</strong>
                   </div>
+
+                  <template v-if="activeDetailBooking.category === 'catering'">
+                    <div
+                      v-if="activeDetailBooking.formData?.prasmananPrice && activeDetailBooking.formData?.prasmananPortions"
+                      class="sub-info-row"
+                    >
+                      <span>Prasmanan ({{ activeDetailBooking.formData.prasmananPortions }} porsi × {{ formatRupiah(activeDetailBooking.formData.prasmananPrice) }}): {{ formatRupiah(activeDetailBooking.formData.prasmananPrice * activeDetailBooking.formData.prasmananPortions) }}</span>
+                    </div>
+                    <div
+                      v-for="(st, sIdx) in (activeDetailBooking.formData?.stallItems || [])"
+                      :key="'pay-st-' + sIdx"
+                      class="sub-info-row"
+                    >
+                      <span>Stall {{ st.packageName }} ({{ st.portions || 0 }} porsi × {{ formatRupiah(st.pricePerPortion || 0) }}): {{ formatRupiah((st.pricePerPortion || 0) * (st.portions || 0)) }}</span>
+                    </div>
+                  </template>
 
                   <div class="breakdown-row">
                     <span>1. Pembayaran DP (Flat Rp 1.000.000):</span>
@@ -1635,7 +1942,7 @@ onMounted(async () => {
                   <div class="breakdown-row">
                     <span>2. Pelunasan (Diatur Admin via WhatsApp):</span>
                     <strong :class="activeDetailBooking.paymentStatus === 'lunas' ? 'text-green' : 'text-amber'">
-                      {{ activeDetailBooking.paymentStatus === 'lunas' ? `LUNAS (${formatRupiah(activeDetailBooking.settlementPayment?.amount || (activeDetailBooking.package.price - 1000000))})` : 'Belum Lunas' }}
+                      {{ activeDetailBooking.paymentStatus === 'lunas' ? `LUNAS (${formatRupiah(activeDetailBooking.settlementPayment?.amount || Math.max(0, getOrderTotalPayment(activeDetailBooking) - 1000000))})` : `Belum Lunas (Sisa ${formatRupiah(Math.max(0, getOrderTotalPayment(activeDetailBooking) - 1000000))})` }}
                     </strong>
                   </div>
                   <div v-if="activeDetailBooking.settlementPayment?.notes" class="sub-info-row">
@@ -1979,8 +2286,8 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- PILIH PAKET TERSEDIA ATAU KETIK CUSTOM -->
-          <div class="form-row-2">
+          <!-- PILIH PAKET TERSEDIA ATAU KETIK CUSTOM (DEKOR / WEDDING) -->
+          <div v-if="manualForm.category !== 'catering'" class="form-row-2">
             <div class="form-group">
               <div class="flex-between">
                 <label class="form-label">Nama Paket yang Diambil <span class="req">*</span></label>
@@ -2004,13 +2311,13 @@ onMounted(async () => {
                 v-model="manualForm.packageName"
                 type="text"
                 class="form-control"
-                :placeholder="manualForm.category === 'dekor' ? 'Contoh: Paket Dekorasi Rustic Luxury' : 'Contoh: Paket Prasmanan Selera Nusantara'"
+                :placeholder="manualForm.category === 'dekor' ? 'Contoh: Paket Dekorasi Rustic Luxury' : 'Contoh: Grand Diamond Wedding'"
                 required
               />
             </div>
 
             <div class="form-group">
-              <label class="form-label">Harga Paket (Rp)</label>
+              <label class="form-label">Total Harga Paket / Pembayaran (Rp)</label>
               <div class="price-input-wrapper">
                 <span class="input-prefix">Rp</span>
                 <input
@@ -2121,28 +2428,175 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- 2. KHUSUS CATERING: JUMLAH TAMU/PORSI & WAKTU PENYAJIAN -->
+          <!-- 2. KHUSUS CATERING: PRASMANAN (OPSIONAL), STALL (OPSIONAL & MULTI-ITEM), TOTAL PEMBAYARAN & WAKTU PENYAJIAN -->
           <div v-if="manualForm.category === 'catering'" class="category-specific-box catering-box">
             <div class="specific-box-header">
               <span class="specific-icon">🍽️</span>
               <div>
-                <strong>Pertanyaan Khusus Layanan Catering (Form Client PRD 4.5)</strong>
-                <small>Informasi kuantitas porsi makanan dan jam penyajian prasmanan/box di lokasi acara.</small>
+                <strong>Rincian Pesanan Catering (Prasmanan &amp; Paket Stall)</strong>
+                <small>Isi Paket Prasmanan, Paket Stall, atau keduanya (masing-masing bersifat opsional).</small>
               </div>
             </div>
 
+            <!-- A. PILIHAN PAKET PRASMANAN / NASI BOX (OPSIONAL) -->
+            <div class="catering-subpanel">
+              <div class="subpanel-head">
+                <strong>🍛 Paket Prasmanan / Nasi Box <span class="opt-pill">Opsional</span></strong>
+                <span v-if="prasmananSubtotal > 0" class="subtotal-pill">
+                  Subtotal: {{ formatRupiah(prasmananSubtotal) }}
+                </span>
+              </div>
+
+              <div class="form-group mt-2">
+                <div class="flex-between">
+                  <label class="form-label">Pilih / Tulis Paket Prasmanan</label>
+                  <select
+                    v-if="prasmananPackages.length"
+                    v-model="manualForm.prasmananPackageId"
+                    class="select-inline-preset"
+                    @change="onPrasmananPackageSelect"
+                  >
+                    <option value="">-- Pilih Paket Prasmanan --</option>
+                    <option v-for="pkg in prasmananPackages" :key="pkg.id" :value="pkg.id">
+                      {{ pkg.name }} ({{ formatRupiah(pkg.price) }}/porsi)
+                    </option>
+                  </select>
+                </div>
+                <input
+                  v-model="manualForm.prasmananPackageName"
+                  type="text"
+                  class="form-control"
+                  placeholder="Kosongkan jika hanya pesan Stall, atau isi e.g. Prasmanan Gold"
+                />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label">Harga per Porsi (Rp)</label>
+                  <div class="price-input-wrapper">
+                    <span class="input-prefix">Rp</span>
+                    <input
+                      v-model.number="manualForm.prasmananPrice"
+                      type="number"
+                      class="form-control price-control"
+                      placeholder="Contoh: 27000"
+                      min="0"
+                      @input="syncCateringTotalPrice"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Jumlah Porsi Prasmanan</label>
+                  <input
+                    v-model.number="manualForm.prasmananPortions"
+                    type="number"
+                    class="form-control"
+                    placeholder="Contoh: 500"
+                    min="0"
+                    @input="syncCateringTotalPrice"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- B. PILIHAN PAKET STALL (OPSIONAL - TERHUBUNG DENGAN KELOLA PAKET STALL) -->
+            <div class="catering-subpanel">
+              <div class="subpanel-head">
+                <strong>🍜 Paket Stall / Pondok <span class="opt-pill">Opsional</span></strong>
+                <button type="button" class="btn-add-stall" @click="addStallRow">
+                  + Tambah Stall
+                </button>
+              </div>
+
+              <div
+                v-for="(stall, sIdx) in manualForm.stallItems"
+                :key="'stall-row-' + sIdx"
+                class="stall-row-card"
+              >
+                <div class="stall-row-top">
+                  <select
+                    v-model="stall.packageId"
+                    class="form-control stall-select"
+                    @change="onStallPackageSelect(sIdx)"
+                  >
+                    <option value="">
+                      {{ stallPackages.length ? '-- Pilih Paket Stall dari Kelola Paket --' : '-- Belum ada paket bertipe Stall di Kelola Paket --' }}
+                    </option>
+                    <option v-for="sp in stallPackages" :key="sp.id" :value="sp.id">
+                      {{ sp.name }} ({{ formatRupiah(sp.price) }}/porsi)
+                    </option>
+                  </select>
+                  <button
+                    type="button"
+                    class="btn-remove-stall"
+                    title="Hapus / Bersihkan baris stall"
+                    @click="removeStallRow(sIdx)"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div class="stall-row-fields">
+                  <div class="form-group">
+                    <label class="form-label-xs">Nama Paket Stall</label>
+                    <input
+                      v-model="stall.packageName"
+                      type="text"
+                      class="form-control"
+                      placeholder="Contoh: Siomay Bandung / Bakso"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-xs">Harga/Porsi (Rp)</label>
+                    <input
+                      v-model.number="stall.pricePerPortion"
+                      type="number"
+                      class="form-control"
+                      placeholder="15000"
+                      min="0"
+                      @input="syncCateringTotalPrice"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-xs">Jumlah Porsi</label>
+                    <input
+                      v-model.number="stall.portions"
+                      type="number"
+                      class="form-control"
+                      placeholder="200"
+                      min="0"
+                      @input="syncCateringTotalPrice"
+                    />
+                  </div>
+                </div>
+                <div v-if="(Number(stall.pricePerPortion) || 0) * (Number(stall.portions) || 0) > 0" class="stall-row-subtotal">
+                  Subtotal Stall #{{ sIdx + 1 }}:
+                  <strong>{{ formatRupiah((Number(stall.pricePerPortion) || 0) * (Number(stall.portions) || 0)) }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- C. TOTAL PEMBAYARAN & WAKTU PENYAJIAN -->
             <div class="form-row-2 mt-3">
               <div class="form-group">
-                <label class="form-label">Jumlah Tamu atau Porsi (Pax) <span class="req">*</span></label>
-                <input
-                  v-model.number="manualForm.guestCount"
-                  type="number"
-                  class="form-control"
-                  placeholder="Contoh: 500"
-                  min="1"
-                  required
-                />
-                <small class="field-hint">Estimasi total porsi/tamu undangan yang dilayani.</small>
+                <label class="form-label">Total Pembayaran Catering (Rp)</label>
+                <div class="price-input-wrapper">
+                  <span class="input-prefix">Rp</span>
+                  <input
+                    v-model.number="manualForm.price"
+                    type="number"
+                    class="form-control price-control"
+                    placeholder="Otomatis dari Prasmanan + Stall"
+                    min="0"
+                  />
+                </div>
+                <small class="field-hint-price">
+                  {{ formatRupiah(manualForm.price || cateringAutoTotal) }}
+                  <span v-if="cateringAutoTotal > 0" style="color: #64748b; font-weight: 500;">
+                    (Hitung otomatis: {{ formatRupiah(cateringAutoTotal) }})
+                  </span>
+                </small>
               </div>
 
               <div class="form-group">
@@ -2194,15 +2648,18 @@ onMounted(async () => {
 
           <!-- DESKRIPSI ISI PAKET (MANUAL) -->
           <div class="form-group">
-            <label class="form-label">Deskripsi Isi Paket (Tulis Manual) <span v-if="!isEditingOrder" class="req">*</span></label>
+            <label class="form-label">
+              Deskripsi Isi Paket / Menu (Opsional untuk Catering)
+              <span v-if="!isEditingOrder && manualForm.category !== 'catering'" class="req">*</span>
+            </label>
             <textarea
               v-model="manualForm.description"
               rows="3"
               class="form-control"
               :placeholder="manualForm.category === 'dekor'
                 ? 'Tuliskan rincian item dekorasi secara manual. Contoh:\n- Pelaminan 8 meter tema Rustic Minimalis\n- Tenda VIP 2 plong + lighting spotlight warm\n- Mini gallery photo booth 3 frame + janur kuning 2 pasang\n- Standing flower jalan 6 buah'
-                : 'Tuliskan rincian menu/layanan paket secara manual.'"
-              :required="!isEditingOrder"
+                : 'Tuliskan rincian menu/layanan paket secara manual (bila dikosongkan pada catering, ringkasan prasmanan & stall diisi otomatis).'"
+              :required="!isEditingOrder && manualForm.category !== 'catering'"
             ></textarea>
           </div>
 
@@ -2555,7 +3012,7 @@ onMounted(async () => {
                   </td>
                   <td style="text-align: center; vertical-align: top;">1 Paket</td>
                   <td style="text-align: right; vertical-align: top; font-weight: 700;">
-                    {{ formatRupiah(activeInvoiceBooking.package.price) }}
+                    {{ formatRupiah(getOrderTotalPayment(activeInvoiceBooking)) }}
                   </td>
                 </tr>
               </tbody>
@@ -2591,8 +3048,8 @@ onMounted(async () => {
               <table class="totals-table">
                 <tbody>
                   <tr>
-                    <td class="tot-label">Total Harga Paket</td>
-                    <td class="tot-val"><strong>{{ formatRupiah(activeInvoiceBooking.package.price) }}</strong></td>
+                    <td class="tot-label">Total Pembayaran</td>
+                    <td class="tot-val"><strong>{{ formatRupiah(getOrderTotalPayment(activeInvoiceBooking)) }}</strong></td>
                   </tr>
 
                   <!-- JIKA SUDAH LUNAS -->
@@ -2603,7 +3060,7 @@ onMounted(async () => {
                     </tr>
                     <tr>
                       <td class="tot-label">2. Pembayaran Pelunasan ({{ invoiceForm.paymentMethod }})</td>
-                      <td class="tot-val text-green">- {{ formatRupiah(activeInvoiceBooking.settlementPayment?.amount || Math.max(0, (activeInvoiceBooking.package.price || 0) - 1000000)) }}</td>
+                      <td class="tot-val text-green">- {{ formatRupiah(activeInvoiceBooking.settlementPayment?.amount || Math.max(0, getOrderTotalPayment(activeInvoiceBooking) - 1000000)) }}</td>
                     </tr>
                     <tr class="balance-due-row">
                       <td class="tot-label">SISA TAGIHAN (BALANCE DUE)</td>
@@ -2622,12 +3079,12 @@ onMounted(async () => {
                     </tr>
                     <tr>
                       <td class="tot-label">2. Sisa Pelunasan (Jatuh Tempo H-7 Acara)</td>
-                      <td class="tot-val text-amber">{{ formatRupiah(Math.max(0, (activeInvoiceBooking.package.price || 0) - 1000000)) }}</td>
+                      <td class="tot-val text-amber">{{ formatRupiah(Math.max(0, getOrderTotalPayment(activeInvoiceBooking) - 1000000)) }}</td>
                     </tr>
                     <tr class="balance-due-row balance-pending">
                       <td class="tot-label">SISA PELUNASAN H-7 ACARA</td>
                       <td class="tot-val balance-remain">
-                        <span>{{ formatRupiah(Math.max(0, (activeInvoiceBooking.package.price || 0) - 1000000)) }}</span>
+                        <span>{{ formatRupiah(Math.max(0, getOrderTotalPayment(activeInvoiceBooking) - 1000000)) }}</span>
                         <small class="pill-dp-mini">★ DP TERVERIFIKASI</small>
                       </td>
                     </tr>
@@ -2641,7 +3098,7 @@ onMounted(async () => {
                     </tr>
                     <tr>
                       <td class="tot-label">2. Estimasi Pelunasan H-7</td>
-                      <td class="tot-val text-muted">{{ formatRupiah(Math.max(0, (activeInvoiceBooking.package.price || 0) - 1000000)) }}</td>
+                      <td class="tot-val text-muted">{{ formatRupiah(Math.max(0, getOrderTotalPayment(activeInvoiceBooking) - 1000000)) }}</td>
                     </tr>
                     <tr class="balance-due-row balance-unpaid">
                       <td class="tot-label">TOTAL TAGIHAN DP SEKARANG</td>
@@ -5691,6 +6148,145 @@ tr:hover td {
 
 .history-row {
   background: #fcfdfd;
+}
+
+.catering-price-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.detail-stall-item {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.catering-subpanel {
+  margin-top: 14px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.subpanel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.subpanel-head strong {
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.opt-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.subtotal-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.btn-add-stall {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-add-stall:hover {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.stall-row-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 8px;
+}
+
+.stall-row-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.stall-select {
+  flex: 1;
+}
+
+.btn-remove-stall {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-remove-stall:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.stall-row-fields {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.8fr;
+  gap: 8px;
+}
+
+.form-label-xs {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.stall-row-subtotal {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #047857;
+  text-align: right;
+}
+
+.text-gold {
+  color: #9c7936;
+}
+
+@media (max-width: 640px) {
+  .stall-row-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 </style>

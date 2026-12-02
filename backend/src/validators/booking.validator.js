@@ -7,10 +7,19 @@ const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
 /**
  * Whitelist kunci formData:
  * dekor: decorArea, decorImage
- * catering: servingTime
+ * catering: servingTime, prasmananPackageName, prasmananPrice, prasmananPortions, stallItems
  * wedding: additionalNeeds
  */
-const allowedFormDataKeys = ['decorArea', 'decorImage', 'servingTime', 'additionalNeeds'];
+const allowedFormDataKeys = [
+  'decorArea',
+  'decorImage',
+  'servingTime',
+  'additionalNeeds',
+  'prasmananPackageName',
+  'prasmananPrice',
+  'prasmananPortions',
+  'stallItems',
+];
 
 const formDataSchema = z
   .record(z.any())

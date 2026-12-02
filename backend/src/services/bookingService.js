@@ -22,11 +22,19 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
       }
     }
   } else if (category === 'catering') {
-    if (!guestCount || guestCount < 1) {
+    const hasStallItems = Array.isArray(formData?.stallItems) && formData.stallItems.length > 0;
+    if ((!guestCount || guestCount < 1) && !hasStallItems) {
       throw new AppError('Jumlah tamu (guestCount) wajib diisi untuk kategori catering', 400);
     }
+    const allowedCateringKeys = [
+      'servingTime',
+      'prasmananPackageName',
+      'prasmananPrice',
+      'prasmananPortions',
+      'stallItems',
+    ];
     for (const key of Object.keys(formData)) {
-      if (key !== 'servingTime') {
+      if (!allowedCateringKeys.includes(key)) {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori catering`, 400);
       }
     }
@@ -865,6 +873,25 @@ async function updateBookingDetails(id, data, adminId) {
       nextFormData = {};
       if (incoming.servingTime !== undefined && String(incoming.servingTime).trim() !== '') {
         nextFormData.servingTime = String(incoming.servingTime).trim();
+      }
+      if (incoming.prasmananPackageName !== undefined && String(incoming.prasmananPackageName).trim() !== '') {
+        nextFormData.prasmananPackageName = String(incoming.prasmananPackageName).trim();
+      }
+      if (incoming.prasmananPrice !== undefined && incoming.prasmananPrice !== null && !isNaN(Number(incoming.prasmananPrice))) {
+        nextFormData.prasmananPrice = Number(incoming.prasmananPrice);
+      }
+      if (incoming.prasmananPortions !== undefined && incoming.prasmananPortions !== null && !isNaN(Number(incoming.prasmananPortions))) {
+        nextFormData.prasmananPortions = Number(incoming.prasmananPortions);
+      }
+      if (Array.isArray(incoming.stallItems) && incoming.stallItems.length > 0) {
+        nextFormData.stallItems = incoming.stallItems
+          .filter((item) => item && (item.packageName || item.pricePerPortion || item.portions))
+          .map((item) => ({
+            packageId: item.packageId || '',
+            packageName: String(item.packageName || '').trim(),
+            pricePerPortion: Number(item.pricePerPortion) || 0,
+            portions: Number(item.portions) || 0,
+          }));
       }
     } else if (nextCategory === 'wedding') {
       nextFormData = {};
