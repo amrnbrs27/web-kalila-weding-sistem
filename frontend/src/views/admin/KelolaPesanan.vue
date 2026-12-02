@@ -337,6 +337,90 @@ const printInvoice = () => {
   }, 120);
 };
 
+// Susun baris item invoice terpisah (memisahkan Prasmanan, masing-masing Paket Stall, maupun Dekor/Wedding)
+const invoiceLineItems = computed(() => {
+  const b = activeInvoiceBooking.value;
+  if (!b) return [];
+
+  if (b.category === 'catering') {
+    const fd = b.formData || {};
+    const stallList = Array.isArray(fd.stallItems) ? fd.stallItems : [];
+    const hasStalls = stallList.length > 0;
+    const hasPrasmanan = Boolean(
+      fd.prasmananPackageName ||
+      fd.prasmananPortions ||
+      fd.prasmananPrice !== undefined ||
+      !hasStalls
+    );
+
+    const items = [];
+    if (hasPrasmanan) {
+      const pName = fd.prasmananPackageName || b.package?.name || 'Paket Prasmanan';
+      const portions = Number(fd.prasmananPortions) || (!hasStalls ? Number(b.guestCount) || 0 : 0);
+      const rawUnitPrice =
+        fd.prasmananPrice !== undefined && fd.prasmananPrice !== null && fd.prasmananPrice !== ''
+          ? Number(fd.prasmananPrice)
+          : (Number(b.package?.price) > 0 && Number(b.package?.price) < 500000
+              ? Number(b.package?.price)
+              : 0);
+
+      const lineTotal =
+        rawUnitPrice > 0 && portions > 0
+          ? rawUnitPrice * portions
+          : (!hasStalls ? getOrderTotalPayment(b) : rawUnitPrice);
+
+      const isNasiBox = pName.toLowerCase().includes('nasi box') || pName.toLowerCase().includes('nasibox');
+      const cleanedDesc = (b.package?.description || '')
+        .split('\n')
+        .filter((line) => !hasStalls || !line.trim().toLowerCase().startsWith('stall:'))
+        .filter((line) => !hasStalls || !line.trim().toLowerCase().startsWith('prasmanan:'))
+        .join('\n')
+        .trim();
+
+      items.push({
+        title: pName,
+        categoryLabel: isNasiBox ? 'NASI BOX' : 'PRASMANAN',
+        categoryClass: 'catering',
+        qtyText: portions > 0 ? `${portions} pax` : '1 Paket',
+        unitPriceText: rawUnitPrice > 0 ? formatRupiah(rawUnitPrice) : '-',
+        total: lineTotal,
+        descriptionLines: cleanedDesc ? cleanedDesc.split('\n') : [],
+      });
+    }
+
+    stallList.forEach((st) => {
+      const portions = Number(st.portions) || 0;
+      const unitPrice = Number(st.pricePerPortion) || 0;
+      const lineTotal = unitPrice * portions;
+      items.push({
+        title: st.packageName || 'Paket Stall',
+        categoryLabel: 'STALL',
+        categoryClass: 'catering',
+        qtyText: portions > 0 ? `${portions} pax` : '1 Paket',
+        unitPriceText: unitPrice > 0 ? formatRupiah(unitPrice) : '-',
+        total: lineTotal,
+        descriptionLines: [],
+      });
+    });
+
+    if (items.length > 0) return items;
+  }
+
+  // Default untuk Dekorasi, Wedding, atau catering tunggal
+  const totalPay = getOrderTotalPayment(b);
+  return [
+    {
+      title: b.package?.name || 'Paket Layanan',
+      categoryLabel: (b.category || 'layanan').toUpperCase(),
+      categoryClass: b.category || 'dekor',
+      qtyText: b.guestCount ? `${b.guestCount} pax` : '1 Paket',
+      unitPriceText: formatRupiah(totalPay),
+      total: totalPay,
+      descriptionLines: b.package?.description ? b.package.description.split('\n') : [],
+    },
+  ];
+});
+
 const isDetailModalOpen = ref(false);
 const activeDetailBooking = ref(null);
 
@@ -2978,7 +3062,7 @@ onMounted(async () => {
                 <div class="row-data">
                   <span class="lbl">Kategori Layanan</span>
                   <span class="val">
-                    <strong>{{ activeInvoiceBooking.category === 'dekor' ? '🌸 Dekorasi Pernikahan' : activeInvoiceBooking.category === 'catering' ? '🍽️ Catering Prasmanan' : '💍 Paket Wedding All-in' }}</strong>
+                    <strong>{{ activeInvoiceBooking.category === 'dekor' ? '🌸 Dekorasi Pernikahan' : activeInvoiceBooking.category === 'catering' ? '🍽️ Layanan Catering' : '💍 Paket Wedding All-in' }}</strong>
                   </span>
                 </div>
                 <div v-if="activeInvoiceBooking.guestCount" class="row-data">
@@ -2997,44 +3081,46 @@ onMounted(async () => {
             </div>
           </section>
 
-          <!-- 3. TABEL RINCIAN ITEM LAYANAN & BIAYA -->
+          <!-- 3. TABEL RINCIAN ITEM LAYANAN & BIAYA (TERPISAH PER ITEM: PRASMANAN, STALL, DLL.) -->
           <section class="invoice-table-section">
             <table class="invoice-items-table">
               <thead>
                 <tr>
                   <th style="width: 45px; text-align: center;">No.</th>
                   <th>Deskripsi Layanan & Rincian Paket</th>
-                  <th style="width: 140px; text-align: center;">Kategori</th>
-                  <th style="width: 80px; text-align: center;">Qty</th>
-                  <th style="width: 170px; text-align: right;">Total Harga (Rp)</th>
+                  <th style="width: 120px; text-align: center;">Kategori</th>
+                  <th style="width: 95px; text-align: center;">Qty</th>
+                  <th style="width: 125px; text-align: right;">Harga Satuan</th>
+                  <th style="width: 155px; text-align: right;">Total Harga (Rp)</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td style="text-align: center; vertical-align: top; font-weight: 700;">1</td>
+                <tr v-for="(item, idx) in invoiceLineItems" :key="'inv-item-' + idx">
+                  <td style="text-align: center; vertical-align: top; font-weight: 700;">{{ idx + 1 }}</td>
                   <td>
-                    <strong class="item-title">{{ activeInvoiceBooking.package.name }}</strong>
-                    <div v-if="activeInvoiceBooking.package.description" class="item-desc-multiline">
-                      <p v-for="(line, lIdx) in activeInvoiceBooking.package.description.split('\n')" :key="lIdx" class="item-line">
+                    <strong class="item-title">{{ item.title }}</strong>
+                    <div v-if="item.descriptionLines && item.descriptionLines.length" class="item-desc-multiline">
+                      <p v-for="(line, lIdx) in item.descriptionLines" :key="lIdx" class="item-line">
                         {{ line }}
                       </p>
                     </div>
-                    <div v-if="activeInvoiceBooking.notes && activeInvoiceBooking.notes !== activeInvoiceBooking.package.description" class="item-notes">
-                      <em>Catatan: {{ activeInvoiceBooking.notes }}</em>
-                    </div>
                   </td>
                   <td style="text-align: center; vertical-align: top;">
-                    <span class="cat-tag-print" :class="activeInvoiceBooking.category">
-                      {{ activeInvoiceBooking.category.toUpperCase() }}
+                    <span class="cat-tag-print" :class="item.categoryClass">
+                      {{ item.categoryLabel }}
                     </span>
                   </td>
-                  <td style="text-align: center; vertical-align: top;">1 Paket</td>
+                  <td style="text-align: center; vertical-align: top; font-weight: 600;">{{ item.qtyText }}</td>
+                  <td style="text-align: right; vertical-align: top;">{{ item.unitPriceText }}</td>
                   <td style="text-align: right; vertical-align: top; font-weight: 700;">
-                    {{ formatRupiah(getOrderTotalPayment(activeInvoiceBooking)) }}
+                    {{ formatRupiah(item.total) }}
                   </td>
                 </tr>
               </tbody>
             </table>
+            <div v-if="activeInvoiceBooking.notes && activeInvoiceBooking.notes !== activeInvoiceBooking.package.description" class="item-notes" style="margin-top: 8px; padding: 6px 10px; background: #f8fafc; border-radius: 6px;">
+              <em>Catatan Pesanan: {{ activeInvoiceBooking.notes }}</em>
+            </div>
           </section>
 
           <!-- 4. RINGKASAN PEMBAYARAN SESUAI STATUS (LUNAS, DP, ATAU BELUM DP) -->
