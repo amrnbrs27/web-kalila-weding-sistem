@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import dashboardService from '../../services/dashboardService'
@@ -251,6 +251,7 @@ const fetchDashboardData = async () => {
       bookingList = r?.data?.items || r?.data?.bookings || r?.items || r?.bookings || (Array.isArray(r?.data) ? r.data : [])
       if (Array.isArray(bookingList)) {
         allBookings.value = bookingList
+        syncBookingsForNotifications(bookingList)
       }
     }
 
@@ -359,8 +360,161 @@ const fetchDashboardData = async () => {
   }
 }
 
+const showNotifDropdown = ref(false)
+const notifContainerRef = ref(null)
+const liveOrderAlert = ref(null)
+let notifPollTimer = null
+let hasInitializedKnownIds = false
+const knownBookingIds = new Set()
+
+const loadSeenIds = () => {
+  try {
+    const raw = localStorage.getItem('kalila_seen_order_ids')
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+const seenOrderIds = ref(loadSeenIds())
+
+const saveSeenIds = (ids) => {
+  seenOrderIds.value = ids.slice(-200)
+  localStorage.setItem('kalila_seen_order_ids', JSON.stringify(seenOrderIds.value))
+}
+
+const formatNotifStatus = (status) => {
+  const map = {
+    menunggu_dp: 'Pesanan Baru (Menunggu DP)',
+    menunggu_verifikasi: 'Menunggu Verifikasi DP',
+    terkonfirmasi: 'Terkonfirmasi',
+    berlangsung: 'Berlangsung',
+    selesai: 'Selesai',
+    dibatalkan: 'Dibatalkan',
+  }
+  return map[status] || status || 'Pesanan Baru'
+}
+
+const formatNotifTime = (iso) => {
+  if (!iso) return 'Baru saja'
+  const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  if (diffMin < 1) return 'Baru saja'
+  if (diffMin < 60) return `${diffMin} mnt lalu`
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return `${diffHr} jam lalu`
+  return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+}
+
+const incomingNotifications = computed(() => {
+  const list = [...(allBookings.value || [])]
+  list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  return list.slice(0, 12).map((b) => {
+    const id = b._id || b.id || b.bookingNumber
+    const isSeen = seenOrderIds.value.includes(id)
+    return {
+      id,
+      bookingNumber: b.bookingNumber || id,
+      customerName: b.customerName || b.clientName || b.user?.name || 'Klien Website',
+      packageName: b.packageSnapshot?.name || b.packageName || b.category || 'Paket Kalila',
+      totalPrice: Number(b.totalPrice || b.packageSnapshot?.price || 0),
+      status: b.status || 'menunggu_dp',
+      statusLabel: formatNotifStatus(b.status),
+      timeLabel: formatNotifTime(b.createdAt),
+      isUnread: !isSeen,
+    }
+  })
+})
+
+const unreadNotifCount = computed(() => incomingNotifications.value.filter((n) => n.isUnread).length)
+
+const toggleNotifDropdown = () => {
+  showNotifDropdown.value = !showNotifDropdown.value
+}
+
+const markNotifRead = (id) => {
+  if (!id || seenOrderIds.value.includes(id)) return
+  saveSeenIds([...seenOrderIds.value, id])
+}
+
+const markAllNotifsRead = () => {
+  const allIds = incomingNotifications.value.map((n) => n.id).filter(Boolean)
+  const merged = Array.from(new Set([...seenOrderIds.value, ...allIds]))
+  saveSeenIds(merged)
+}
+
+const openNotificationOrder = (notif) => {
+  markNotifRead(notif.id)
+  showNotifDropdown.value = false
+  targetFilterStatus.value = 'all'
+  targetSearchQuery.value = ''
+  targetBookingId.value = notif.id
+  autoOpenManualBooking.value = false
+  activeMenu.value = 'Kelola Pesanan'
+}
+
+const openAllNotificationsPage = () => {
+  showNotifDropdown.value = false
+  targetFilterStatus.value = 'menunggu_dp'
+  targetBookingId.value = ''
+  targetSearchQuery.value = ''
+  activeMenu.value = 'Kelola Pesanan'
+}
+
+const syncBookingsForNotifications = (bookingList) => {
+  if (!Array.isArray(bookingList)) return
+  if (!hasInitializedKnownIds) {
+    bookingList.forEach((b) => {
+      const id = b._id || b.id || b.bookingNumber
+      if (id) knownBookingIds.add(id)
+    })
+    hasInitializedKnownIds = true
+    return
+  }
+
+  for (const b of bookingList) {
+    const id = b._id || b.id || b.bookingNumber
+    if (id && !knownBookingIds.has(id)) {
+      knownBookingIds.add(id)
+      const name = b.customerName || b.clientName || 'Klien Website'
+      const pkg = b.packageSnapshot?.name || b.packageName || 'Paket Kalila'
+      liveOrderAlert.value = { id, name, pkg }
+      setTimeout(() => {
+        if (liveOrderAlert.value?.id === id) liveOrderAlert.value = null
+      }, 7000)
+      break
+    }
+  }
+}
+
+const pollIncomingOrders = async () => {
+  try {
+    const res = await bookingService.getBookings({ limit: 50 })
+    const list = res?.data?.items || res?.data?.bookings || res?.items || res?.bookings || (Array.isArray(res?.data) ? res.data : [])
+    if (Array.isArray(list)) {
+      allBookings.value = list
+      syncBookingsForNotifications(list)
+      const pendingCount = list.filter((b) => b.status === 'menunggu_dp' || b.status === 'menunggu_verifikasi').length
+      newOrdersCount.value = pendingCount
+    }
+  } catch {
+    // Abaikan error polling latar belakang
+  }
+}
+
+const handleDocumentClick = (e) => {
+  if (showNotifDropdown.value && notifContainerRef.value && !notifContainerRef.value.contains(e.target)) {
+    showNotifDropdown.value = false
+  }
+}
+
 onMounted(() => {
   fetchDashboardData()
+  document.addEventListener('click', handleDocumentClick)
+  notifPollTimer = setInterval(pollIncomingOrders, 20000)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick)
+  if (notifPollTimer) clearInterval(notifPollTimer)
 })
 
 // Spline Curved Wave Chart Points & Smooth Path Generator
@@ -663,14 +817,69 @@ const getAvatarBg = (index) => {
             </svg>
           </button>
 
-          <!-- Notification Bell -->
-          <button class="topbar-icon-btn" title="Notifikasi Baru">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <span class="bell-badge-dot"></span>
-          </button>
+          <!-- Notification Bell (Pesanan Masuk Website) -->
+          <div ref="notifContainerRef" class="notif-wrapper">
+            <button
+              type="button"
+              class="topbar-icon-btn"
+              title="Notifikasi Pesanan Masuk"
+              @click.stop="toggleNotifDropdown"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span v-if="unreadNotifCount > 0" class="bell-count-badge">
+                {{ unreadNotifCount > 9 ? '9+' : unreadNotifCount }}
+              </span>
+            </button>
+
+            <!-- Dropdown Notifikasi -->
+            <div v-if="showNotifDropdown" class="notif-dropdown" @click.stop>
+              <div class="notif-dd-header">
+                <div>
+                  <span class="notif-dd-title">Pesanan Masuk Website</span>
+                  <span class="notif-dd-sub">{{ unreadNotifCount }} belum dibaca</span>
+                </div>
+                <button
+                  v-if="unreadNotifCount > 0"
+                  type="button"
+                  class="notif-mark-all-btn"
+                  @click="markAllNotifsRead"
+                >
+                  Tandai Dibaca
+                </button>
+              </div>
+
+              <div v-if="incomingNotifications.length === 0" class="notif-empty">
+                Belum ada pesanan masuk dari website.
+              </div>
+
+              <div v-else class="notif-dd-list">
+                <button
+                  v-for="notif in incomingNotifications"
+                  :key="notif.id"
+                  type="button"
+                  :class="['notif-item', { unread: notif.isUnread }]"
+                  @click="openNotificationOrder(notif)"
+                >
+                  <div class="notif-item-top">
+                    <span class="notif-customer">{{ notif.customerName }}</span>
+                    <span class="notif-time">{{ notif.timeLabel }}</span>
+                  </div>
+                  <div class="notif-pkg">{{ notif.packageName }}</div>
+                  <div class="notif-item-bottom">
+                    <span :class="['notif-status-pill', notif.status]">{{ notif.statusLabel }}</span>
+                    <span class="notif-price">Rp {{ notif.totalPrice.toLocaleString('id-ID') }}</span>
+                  </div>
+                </button>
+              </div>
+
+              <button type="button" class="notif-dd-footer" @click="openAllNotificationsPage">
+                Lihat Semua di Kelola Pesanan →
+              </button>
+            </div>
+          </div>
 
           <!-- Profile Badge -->
           <div class="topbar-profile">
@@ -686,6 +895,20 @@ const getAvatarBg = (index) => {
       </header>
 
       <!-- ==================== SUB-VIEWS ROUTING ==================== -->
+      <!-- Live Incoming Order Toast -->
+      <div
+        v-if="liveOrderAlert"
+        class="live-order-toast"
+        @click="openNotificationOrder({ id: liveOrderAlert.id })"
+      >
+        <div class="live-toast-icon">🔔</div>
+        <div class="live-toast-text">
+          <strong>Pesanan Baru Masuk!</strong>
+          <span>{{ liveOrderAlert.name }} memesan {{ liveOrderAlert.pkg }}</span>
+        </div>
+        <button type="button" class="live-toast-close" @click.stop="liveOrderAlert = null">✕</button>
+      </div>
+
       <section class="content-canvas">
         <!-- SETTINGS -->
         <template v-if="activeMenu === 'Settings' || activeMenu === 'Menu'">
@@ -1447,6 +1670,140 @@ button {
   background: #ff4757;
   border: 1.5px solid #ffffff;
 }
+
+.notif-wrapper {
+  position: relative;
+}
+
+.bell-count-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #ffffff;
+}
+
+.notif-dropdown {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 340px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.notif-dd-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notif-dd-title { display: block; font-size: 13px; font-weight: 700; color: #0f172a; }
+.notif-dd-sub { font-size: 11px; color: #64748b; }
+.notif-mark-all-btn {
+  border: none;
+  background: #eef2ff;
+  color: #4f46e5;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notif-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.notif-dd-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.notif-item {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: background 0.15s;
+}
+.notif-item:hover { background: #f8fafc; }
+.notif-item.unread { background: #fffbeb; }
+.notif-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.notif-customer { font-size: 12px; font-weight: 700; color: #0f172a; }
+.notif-time { font-size: 10px; color: #64748b; }
+.notif-pkg { font-size: 11px; color: #475569; }
+.notif-item-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+.notif-status-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.notif-status-pill.menunggu_dp,
+.notif-status-pill.menunggu_verifikasi { background: #fef3c7; color: #b45309; }
+.notif-status-pill.terkonfirmasi { background: #dcfce7; color: #166534; }
+.notif-price { font-size: 11px; font-weight: 700; color: #0f172a; }
+
+.notif-dd-footer {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.notif-dd-footer:hover { background: #eef2ff; }
+
+.live-order-toast {
+  position: fixed;
+  top: 78px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+.live-toast-icon { font-size: 18px; }
+.live-toast-text { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.live-toast-text span { color: #cbd5e1; font-size: 11px; }
+.live-toast-close { border: none; background: transparent; color: #94a3b8; cursor: pointer; font-size: 13px; }
 
 .topbar-profile {
   display: flex;
