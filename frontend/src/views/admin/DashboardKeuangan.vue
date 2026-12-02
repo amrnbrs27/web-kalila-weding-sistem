@@ -481,7 +481,7 @@ onMounted(() => {
             class="btn-close-book"
             @click="openCloseBookModal"
           >
-            🔒 Tutup Buku Bulan Ini
+            🔒 Tutup Buku
           </button>
           <button
             v-else
@@ -490,7 +490,7 @@ onMounted(() => {
             title="Buku bulan ini sudah ditutup. Klik jika perlu membuka kembali untuk revisi."
             @click="handleReopenBook"
           >
-            🔓 Buku Ditutup (Buka Ulang)
+            🔓 Buka Buku
           </button>
         </template>
 
