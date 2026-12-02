@@ -1,5 +1,6 @@
 const Booking = require('../models/Booking');
 const Payment = require('../models/Payment');
+const { getEffectiveBookingTotal, MONTH_NAMES_ID } = require('./financeService');
 const {
   getTodayWIB,
   getDayRangeWIB,
@@ -218,11 +219,27 @@ async function getOrdersOverview(query = {}) {
     attempt: p.attempt,
   }));
 
+  // Hitung total uang kotor bulan ini jika semua dilunasi (berdasarkan eventDate di bulan berjalan, status !== dibatalkan)
+  const currentMonthPrefix = todayStr.slice(0, 7);
+  const currentMonthBookings = await Booking.find({
+    eventDate: { $regex: new RegExp(`^${currentMonthPrefix}-`) },
+    status: { $ne: 'dibatalkan' },
+  })
+    .select('category totalPrice packageSnapshot guestCount formData')
+    .lean();
+
+  let monthlyGrossTotal = 0;
+  for (const mb of currentMonthBookings) {
+    monthlyGrossTotal += Math.round(getEffectiveBookingTotal(mb));
+  }
+
   return {
     totalOrders,
     newOrders,
     confirmedOrders,
     totalRevenue,
+    monthlyGrossTotal,
+    monthlyGrossLabel: `${MONTH_NAMES_ID[Number(currentMonthPrefix.slice(5, 7)) - 1] || currentMonthPrefix} ${currentMonthPrefix.slice(0, 4)}`,
     summary: {
       newToday: newTodayCount,
       new7Days: new7DaysCount,
@@ -369,6 +386,35 @@ async function getOrdersChart(query = {}) {
     });
   }
 
+  // Grafik Uang Kotor Bulan Ini (jika semua dilunasi) per minggu dalam bulan berjalan
+  const currentMonthPrefix = todayStr.slice(0, 7);
+  const monthBookings = await Booking.find({
+    eventDate: { $regex: new RegExp(`^${currentMonthPrefix}-`) },
+    status: { $ne: 'dibatalkan' },
+  })
+    .select('eventDate category totalPrice packageSnapshot guestCount formData')
+    .lean();
+
+  const grossBuckets = [
+    { day: 'Tgl 1-7', orders: 0, revenue: 0 },
+    { day: 'Tgl 8-14', orders: 0, revenue: 0 },
+    { day: 'Tgl 15-21', orders: 0, revenue: 0 },
+    { day: 'Tgl 22-Akhir', orders: 0, revenue: 0 },
+  ];
+
+  let monthlyGrossTotal = 0;
+  for (const mb of monthBookings) {
+    const gross = Math.round(getEffectiveBookingTotal(mb));
+    monthlyGrossTotal += gross;
+    const dNum = parseInt((mb.eventDate || '0000-00-01').slice(8, 10), 10) || 1;
+    const bIdx = dNum <= 7 ? 0 : dNum <= 14 ? 1 : dNum <= 21 ? 2 : 3;
+    grossBuckets[bIdx].orders += 1;
+    grossBuckets[bIdx].revenue += gross;
+  }
+
+  const mIdx = Number(currentMonthPrefix.slice(5, 7)) - 1;
+  const monthlyGrossLabel = `${MONTH_NAMES_ID[mIdx] || currentMonthPrefix} ${currentMonthPrefix.slice(0, 4)}`;
+
   return {
     from,
     to,
@@ -377,6 +423,9 @@ async function getOrdersChart(query = {}) {
     series,
     totals,
     chart: chart7Days,
+    monthlyGrossTotal,
+    monthlyGrossLabel,
+    monthlyGrossChart: grossBuckets,
   };
 }
 

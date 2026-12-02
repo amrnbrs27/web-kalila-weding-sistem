@@ -170,6 +170,25 @@ const bookingSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    eventExpense: {
+      type: Number,
+      min: [0, 'Pengeluaran event tidak boleh negatif'],
+      default: null,
+    },
+    expenseNote: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    expenseRecordedAt: {
+      type: Date,
+      default: null,
+    },
+    expenseRecordedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     timestamps: true,

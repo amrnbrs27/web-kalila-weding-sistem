@@ -304,6 +304,37 @@ const financeExportQuerySchema = z
     }
   });
 
+const financeLedgerQuerySchema = z.object({
+  mode: z.enum(['month', 'year']).optional().default('month'),
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Format month harus YYYY-MM')
+    .optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+});
+
+const recordEventExpenseSchema = z.object({
+  eventExpense: z
+    .number({ invalid_type_error: 'Jumlah pengeluaran event harus berupa angka' })
+    .int('Jumlah pengeluaran event harus bilangan bulat')
+    .min(0, 'Jumlah pengeluaran event tidak boleh negatif'),
+  expenseNote: z.string().trim().max(500, 'Catatan pengeluaran maksimal 500 karakter').optional().default(''),
+});
+
+const closeMonthlyBookSchema = z.object({
+  month: z
+    .string({ required_error: 'Bulan wajib diisi (YYYY-MM)' })
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Format bulan harus YYYY-MM'),
+  notes: z.string().trim().max(500).optional().default(''),
+  force: z.boolean().optional().default(false),
+});
+
+const reopenMonthlyBookSchema = z.object({
+  month: z
+    .string({ required_error: 'Bulan wajib diisi (YYYY-MM)' })
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Format bulan harus YYYY-MM'),
+});
+
 module.exports = {
   resolveFinanceDateRange,
   financeSummaryQuerySchema,
@@ -312,5 +343,9 @@ module.exports = {
   financeRecapQuerySchema,
   financeOutstandingQuerySchema,
   financeExportQuerySchema,
+  financeLedgerQuerySchema,
+  recordEventExpenseSchema,
+  closeMonthlyBookSchema,
+  reopenMonthlyBookSchema,
 };
 

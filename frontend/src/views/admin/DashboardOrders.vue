@@ -178,8 +178,8 @@ const statistics = ref([
   },
   {
     id: 'revenue',
-    title: 'Total Pendapatan',
-    subtitle: 'Omzet Diterima',
+    title: 'Uang Kotor Bulan Ini',
+    subtitle: 'Jika Semua Dilunasi',
     value: 'Rp 0',
     icon: 'currency',
     gradient: 'green'
@@ -188,15 +188,14 @@ const statistics = ref([
 
 const orders = ref([])
 const newOrdersCount = ref(0)
+const monthlyGrossTotal = ref(0)
+const monthlyGrossLabel = ref('Bulan Ini')
 
 const chartData = ref([
-  { day: 'Sen', orders: 0, revenue: 0 },
-  { day: 'Sel', orders: 0, revenue: 0 },
-  { day: 'Rab', orders: 0, revenue: 0 },
-  { day: 'Kam', orders: 0, revenue: 0 },
-  { day: 'Jum', orders: 0, revenue: 0 },
-  { day: 'Sab', orders: 0, revenue: 0 },
-  { day: 'Min', orders: 0, revenue: 0 }
+  { day: 'Tgl 1-7', orders: 0, revenue: 0 },
+  { day: 'Tgl 8-14', orders: 0, revenue: 0 },
+  { day: 'Tgl 15-21', orders: 0, revenue: 0 },
+  { day: 'Tgl 22-Akhir', orders: 0, revenue: 0 }
 ])
 
 // Cuaca & Tanggal Hari Ini (Kalila Live Widget)
@@ -240,17 +239,16 @@ const fetchDashboardData = async () => {
       )
       statistics.value[2].value = String(confirmedCount)
 
-      let rev = d.totalRevenue || 0
+      let rev = d.monthlyGrossTotal ?? d.totalRevenue ?? 0
       if (!rev && bookingList.length > 0) {
-        rev = bookingList.reduce((acc, b) => {
-          if (b.paymentStatus === 'lunas') {
-            return acc + (b.totalPrice || b.packageSnapshot?.price || 1000000)
-          } else if (b.paymentStatus === 'dp_dibayar') {
-            return acc + (b.dpAmount || 1000000)
-          }
-          return acc
-        }, 0)
+        const now = new Date()
+        const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+        rev = bookingList
+          .filter((b) => b.status !== 'dibatalkan' && (b.eventDate || '').startsWith(curPrefix))
+          .reduce((acc, b) => acc + (b.totalPrice || b.packageSnapshot?.price || 0), 0)
       }
+      monthlyGrossTotal.value = rev
+      if (d.monthlyGrossLabel) monthlyGrossLabel.value = d.monthlyGrossLabel
       statistics.value[3].value = formatRupiahShort(rev)
 
       // Format recent orders
@@ -309,8 +307,20 @@ const fetchDashboardData = async () => {
       }))
     }
 
-    if (chartRes.status === 'fulfilled' && chartRes.value?.data?.chart && chartRes.value.data.chart.length > 0) {
-      chartData.value = chartRes.value.data.chart
+    if (chartRes.status === 'fulfilled' && chartRes.value?.data) {
+      const cd = chartRes.value.data
+      if (Array.isArray(cd.monthlyGrossChart) && cd.monthlyGrossChart.length > 0) {
+        chartData.value = cd.monthlyGrossChart
+      } else if (Array.isArray(cd.chart) && cd.chart.length > 0) {
+        chartData.value = cd.chart
+      }
+      if (cd.monthlyGrossTotal !== undefined) {
+        monthlyGrossTotal.value = cd.monthlyGrossTotal
+        statistics.value[3].value = formatRupiahShort(cd.monthlyGrossTotal)
+      }
+      if (cd.monthlyGrossLabel) {
+        monthlyGrossLabel.value = cd.monthlyGrossLabel
+      }
     }
   } catch (err) {
     console.warn('[DashboardOrders] Gagal memuat ringkasan dari database:', err?.message)
@@ -328,11 +338,11 @@ const chartHeight = 180
 const chartPoints = computed(() => {
   const list = chartData.value || []
   if (list.length === 0) return []
-  const maxVal = Math.max(...list.map((i) => i.revenue || i.orders), 10)
+  const maxVal = Math.max(...list.map((i) => i.revenue || 0), 1000000)
   const stepX = (chartWidth - 50) / (list.length > 1 ? list.length - 1 : 1)
 
   return list.map((item, index) => {
-    const val = item.revenue > 0 ? item.revenue : (item.orders * 1000000)
+    const val = item.revenue || 0
     const norm = Math.min(val / maxVal, 1)
     const x = 25 + index * stepX
     const y = chartHeight - 25 - norm * (chartHeight - 65)
@@ -758,11 +768,13 @@ const getAvatarBg = (index) => {
             <div class="white-surface-card revenue-chart-card">
               <div class="card-header-clean">
                 <div>
-                  <h3 class="card-heading-title">Revenue & Aktivitas</h3>
-                  <p class="card-sub-muted">Grafik tren transaksi operasional layanan</p>
+                  <h3 class="card-heading-title">Pemasukan Uang Kotor Bulan Ini</h3>
+                  <p class="card-sub-muted">
+                    Jika semua dilunasi: <strong style="color: #059669;">Rp {{ Number(monthlyGrossTotal || 0).toLocaleString('id-ID') }}</strong>
+                  </p>
                 </div>
                 <div class="period-pill-toggle">
-                  <span class="pill-active">7 Hari Terakhir</span>
+                  <span class="pill-active">{{ monthlyGrossLabel }}</span>
                 </div>
               </div>
 

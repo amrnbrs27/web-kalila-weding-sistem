@@ -54,6 +54,38 @@ export const financeService = {
     });
     return res.data;
   },
+
+  /**
+   * Buku besar bulanan & tahunan: uang kotor, uang masuk, akan masuk, pengeluaran event, dan tutup buku
+   */
+  async getLedger(params = {}) {
+    const res = await api.get('/admin/finance/ledger', { params });
+    return res.data;
+  },
+
+  /**
+   * Mencatat / memperbarui jumlah uang keluar hari-H per event
+   */
+  async recordEventExpense(bookingId, payload) {
+    const res = await api.patch(`/admin/finance/events/${bookingId}/expense`, payload);
+    return res.data;
+  },
+
+  /**
+   * Menutup buku akhir bulan untuk mengunci laporan uang bersih / profit bersih
+   */
+  async closeMonthlyBook(payload) {
+    const res = await api.post('/admin/finance/closing', payload);
+    return res.data;
+  },
+
+  /**
+   * Membuka kembali buku bulan yang sudah ditutup jika perlu revisi pengeluaran
+   */
+  async reopenMonthlyBook(payload) {
+    const res = await api.post('/admin/finance/reopen', payload);
+    return res.data;
+  },
 };
 
 export default financeService;
