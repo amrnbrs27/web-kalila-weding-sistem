@@ -411,9 +411,51 @@ const calendarStats = computed(() => {
     totalEvents: thisMonthEvents.length,
     dekorEvents: thisMonthEvents.filter((e) => e.category === 'dekor').length,
     cateringEvents: thisMonthEvents.filter((e) => e.category === 'catering').length,
-    totalBlocks: thisMonthBlocks.length,
+    totalBlocks: new Set(thisMonthBlocks.map((b) => b.date)).size,
   };
 });
+
+// Kelompokkan blokir kalender per tanggal agar 1 tanggal tidak tampil berulang 3 baris
+const groupedCalendarBlocks = computed(() => {
+  const byDate = new Map();
+  for (const blk of calendarBlocks.value) {
+    if (!blk.date) continue;
+    if (!byDate.has(blk.date)) {
+      byDate.set(blk.date, {
+        date: blk.date,
+        ids: [],
+        categories: [],
+        reason: blk.reason || 'Diblokir admin',
+        createdAt: blk.createdAt || '',
+      });
+    }
+    const group = byDate.get(blk.date);
+    group.ids.push(blk.id || blk._id);
+    if (blk.category && !group.categories.includes(blk.category)) {
+      group.categories.push(blk.category);
+    }
+    if (!group.reason && blk.reason) group.reason = blk.reason;
+  }
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+});
+
+const unblockDateGroup = async (group) => {
+  if (!group || !group.ids?.length) return;
+  try {
+    await Promise.all(group.ids.map((id) => calendarService.deleteBlock(id)));
+    calendarBlocks.value = calendarBlocks.value.filter((b) => b.date !== group.date);
+    showToast(`Blokir tanggal ${formatDateIndo(group.date)} berhasil dibuka. Pelanggan dapat memesan kembali.`);
+    if (selectedDateObj.value && selectedDateObj.value.dateStr === group.date) {
+      selectedDateObj.value.blocks = [];
+      selectedDateObj.value.isBlocked = false;
+      selectedDateObj.value.status = selectedDateObj.value.eventCount > 0 ? 'terisi' : 'tersedia';
+    }
+    await fetchCalendarData();
+  } catch (err) {
+    console.error('[unblockDateGroup] Gagal membuka blokir:', err);
+    showToast(err?.response?.data?.message || 'Gagal membuka blokir tanggal di database.', 'error');
+  }
+};
 
 // ==================== LIST PESANAN TERSINKRONISASI DENGAN KELOLA PESANAN ====================
 const draftCategory = ref('semua'); // 'semua' | 'dekor' | 'catering' | 'wedding'
@@ -1242,7 +1284,9 @@ const executePrintSchedule = () => {
             <div v-if="!dayItem.muted" class="cell-events-list">
               <!-- BLOCKED BADGE -->
               <div v-if="dayItem.isBlocked" class="blocked-alert-pill" :title="dayItem.blocks[0]?.reason">
-                <span>⛔ {{ dayItem.blocks[0]?.category.toUpperCase() }} DITUTUP</span>
+                <span>
+                  ⛔ {{ dayItem.blocks.length >= 3 ? 'SEMUA' : dayItem.blocks.map((b) => b.category.toUpperCase()).join(' & ') }} DITUTUP
+                </span>
               </div>
 
               <!-- EVENTS PILLS -->
@@ -1283,7 +1327,7 @@ const executePrintSchedule = () => {
         </button>
       </div>
 
-      <div v-if="calendarBlocks.length" class="table-wrapper">
+      <div v-if="groupedCalendarBlocks.length" class="table-wrapper">
         <table>
           <thead>
             <tr>
@@ -1295,12 +1339,19 @@ const executePrintSchedule = () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="blk in calendarBlocks" :key="blk.id">
+            <tr v-for="blk in groupedCalendarBlocks" :key="blk.date">
               <td>
                 <strong class="text-gold">📅 {{ formatDateIndo(blk.date) }}</strong>
               </td>
               <td>
-                <span class="cat-pill" :class="blk.category">{{ blk.category.toUpperCase() }}</span>
+                <span v-if="blk.categories.length >= 3 || blk.categories.includes('semua')" class="cat-pill semua">
+                  SEMUA KATEGORI
+                </span>
+                <div v-else style="display: flex; gap: 4px; flex-wrap: wrap;">
+                  <span v-for="cat in blk.categories" :key="cat" class="cat-pill" :class="cat">
+                    {{ cat.toUpperCase() }}
+                  </span>
+                </div>
               </td>
               <td>
                 <span class="block-reason">{{ blk.reason }}</span>
@@ -1309,7 +1360,7 @@ const executePrintSchedule = () => {
                 <small class="text-muted">{{ formatDateIndo(blk.createdAt) }}</small>
               </td>
               <td class="text-right">
-                <button class="btn-unblock" title="Buka kembali tanggal agar bisa dipesan" @click="unblockDate(blk.id)">
+                <button class="btn-unblock" title="Buka kembali tanggal agar bisa dipesan" @click="unblockDateGroup(blk)">
                   🔓 Buka Blokir
                 </button>
               </td>
