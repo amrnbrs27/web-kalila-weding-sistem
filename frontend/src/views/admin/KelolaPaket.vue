@@ -688,13 +688,6 @@ onMounted(() => {
 
     <!-- SUB-MENU KHUSUS CATERING (3 ANAK TERPISAH: PRASMANAN, STALL, NASI BOX) -->
     <div v-if="selectedCategory === 'catering'" class="catering-children-panel">
-      <div class="catering-children-header">
-        <div>
-          <strong>🍽️ Kategori Anak Paket Catering</strong>
-          <small>Kelola paket Prasmanan, Stall, dan Nasi Box secara terpisah agar tidak bercampur.</small>
-        </div>
-      </div>
-
       <div class="catering-children-tabs">
         <div
           class="catering-child-card"
@@ -2861,24 +2854,9 @@ tr:hover td {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   margin-bottom: 18px;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-
-.catering-children-header {
-  margin-bottom: 12px;
-}
-
-.catering-children-header strong {
-  display: block;
-  font-size: 14px;
-  color: #0f172a;
-}
-
-.catering-children-header small {
-  font-size: 12px;
-  color: #64748b;
 }
 
 .catering-children-tabs {
