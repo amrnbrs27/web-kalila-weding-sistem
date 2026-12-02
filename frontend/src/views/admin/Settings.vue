@@ -655,13 +655,15 @@
                   <div class="img-picker-box">
                     <img :src="appearance.hero.backgroundImage || defaultHeroBg" alt="Hero" class="img-thumb" />
                     <div class="img-picker-fields">
-                      <input v-model="appearance.hero.backgroundImage" type="text" class="insp-input-sm" placeholder="URL gambar..." />
+                      <span class="img-status-text">
+                        {{ appearance.hero.backgroundImage ? 'Gambar kustom terpasang' : 'Menggunakan gambar bawaan' }}
+                      </span>
                       <div class="img-action-row">
-                        <label class="btn-link-xs cursor-pointer">
-                          Pilih File
+                        <label class="btn-upload-img">
+                          Upload Gambar
                           <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (appearance.hero.backgroundImage = val))" />
                         </label>
-                        <button v-if="appearance.hero.backgroundImage" type="button" class="btn-link-xs" @click="appearance.hero.backgroundImage = ''">Reset</button>
+                        <button v-if="appearance.hero.backgroundImage" type="button" class="btn-link-xs text-red-link" @click="appearance.hero.backgroundImage = ''">Reset</button>
                       </div>
                     </div>
                   </div>
@@ -715,13 +717,15 @@
                   <div class="img-picker-box">
                     <img :src="appearance.about.imageUrl || defaultAboutImg" alt="About" class="img-thumb" />
                     <div class="img-picker-fields">
-                      <input v-model="appearance.about.imageUrl" type="text" class="insp-input-sm" placeholder="URL gambar..." />
+                      <span class="img-status-text">
+                        {{ appearance.about.imageUrl ? 'Gambar kustom terpasang' : 'Menggunakan gambar bawaan' }}
+                      </span>
                       <div class="img-action-row">
-                        <label class="btn-link-xs cursor-pointer">
-                          Pilih File
+                        <label class="btn-upload-img">
+                          Upload Gambar
                           <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (appearance.about.imageUrl = val))" />
                         </label>
-                        <button v-if="appearance.about.imageUrl" type="button" class="btn-link-xs" @click="appearance.about.imageUrl = ''">Reset</button>
+                        <button v-if="appearance.about.imageUrl" type="button" class="btn-link-xs text-red-link" @click="appearance.about.imageUrl = ''">Reset</button>
                       </div>
                     </div>
                   </div>
@@ -759,13 +763,15 @@
                   <div class="img-picker-box">
                     <img :src="appearance.weddingPackage.backgroundImage || defaultPackageBg" alt="Pkg" class="img-thumb" />
                     <div class="img-picker-fields">
-                      <input v-model="appearance.weddingPackage.backgroundImage" type="text" class="insp-input-sm" placeholder="URL gambar..." />
+                      <span class="img-status-text">
+                        {{ appearance.weddingPackage.backgroundImage ? 'Gambar kustom terpasang' : 'Menggunakan gambar bawaan' }}
+                      </span>
                       <div class="img-action-row">
-                        <label class="btn-link-xs cursor-pointer">
-                          Pilih File
+                        <label class="btn-upload-img">
+                          Upload Gambar
                           <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (appearance.weddingPackage.backgroundImage = val))" />
                         </label>
-                        <button v-if="appearance.weddingPackage.backgroundImage" type="button" class="btn-link-xs" @click="appearance.weddingPackage.backgroundImage = ''">Reset</button>
+                        <button v-if="appearance.weddingPackage.backgroundImage" type="button" class="btn-link-xs text-red-link" @click="appearance.weddingPackage.backgroundImage = ''">Reset</button>
                       </div>
                     </div>
                   </div>
@@ -785,13 +791,18 @@
                       <span class="sub-tag mt-2">Deskripsi</span>
                       <textarea v-model="card.description" rows="2" class="insp-input-sm"></textarea>
                       <span class="sub-tag mt-2">Foto Kartu</span>
-                      <input v-model="card.imageUrl" type="text" class="insp-input-sm" placeholder="URL gambar (kosong = bawaan)" />
-                      <div class="img-action-row mt-1">
-                        <label class="btn-link-xs cursor-pointer">
-                          Pilih File
-                          <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (card.imageUrl = val))" />
-                        </label>
-                        <button v-if="card.imageUrl" type="button" class="btn-link-xs" @click="card.imageUrl = ''">Reset</button>
+                      <div class="img-picker-box mt-1">
+                        <img :src="card.imageUrl || defaultReasonImgs[cIdx % defaultReasonImgs.length]" alt="Card" class="img-thumb" />
+                        <div class="img-picker-fields">
+                          <span class="img-status-text">{{ card.imageUrl ? 'Foto kustom' : 'Foto bawaan' }}</span>
+                          <div class="img-action-row">
+                            <label class="btn-upload-img">
+                              Upload Gambar
+                              <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (card.imageUrl = val))" />
+                            </label>
+                            <button v-if="card.imageUrl" type="button" class="btn-link-xs text-red-link" @click="card.imageUrl = ''">Reset</button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -833,13 +844,18 @@
                       <span class="sub-tag mt-2">Ringkasan</span>
                       <textarea v-model="bCard.excerpt" rows="2" class="insp-input-sm"></textarea>
                       <span class="sub-tag mt-2">Gambar Cover</span>
-                      <input v-model="bCard.imageUrl" type="text" class="insp-input-sm" placeholder="URL gambar (kosong = bawaan)" />
-                      <div class="img-action-row mt-1">
-                        <label class="btn-link-xs cursor-pointer">
-                          Pilih File
-                          <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (bCard.imageUrl = val))" />
-                        </label>
-                        <button v-if="bCard.imageUrl" type="button" class="btn-link-xs" @click="bCard.imageUrl = ''">Reset</button>
+                      <div class="img-picker-box mt-1">
+                        <img :src="bCard.imageUrl || defaultBlogImgs[bIdx % defaultBlogImgs.length]" alt="Blog" class="img-thumb" />
+                        <div class="img-picker-fields">
+                          <span class="img-status-text">{{ bCard.imageUrl ? 'Gambar kustom' : 'Gambar bawaan' }}</span>
+                          <div class="img-action-row">
+                            <label class="btn-upload-img">
+                              Upload Gambar
+                              <input type="file" accept="image/*" class="hidden-file" @change="(e) => handleImageFile(e, (val) => (bCard.imageUrl = val))" />
+                            </label>
+                            <button v-if="bCard.imageUrl" type="button" class="btn-link-xs text-red-link" @click="bCard.imageUrl = ''">Reset</button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1575,11 +1591,18 @@ footer:hover > .section-tag { opacity: 1; }
 .rich-textarea { width: 100%; padding: 10px; border: none; font-size: 12px; font-family: inherit; resize: vertical; }
 .rich-textarea:focus { outline: none; }
 
-.img-picker-box { display: flex; align-items: center; gap: 10px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
-.img-thumb { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
-.img-picker-fields { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.img-picker-box { display: flex; align-items: center; gap: 10px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #fff; }
+.img-thumb { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0; }
+.img-picker-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.img-status-text { font-size: 11px; color: #64748b; font-weight: 500; }
 .img-action-row { display: flex; gap: 10px; align-items: center; }
+.btn-upload-img {
+  display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 6px;
+  background: #0f172a; color: #ffffff; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.btn-upload-img:hover { background: #1e293b; }
 .btn-link-xs { border: none; background: transparent; color: #4f46e5; font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; }
+.text-red-link { color: #dc2626; }
 .cursor-pointer { cursor: pointer; }
 .hidden-file { display: none; }
 
