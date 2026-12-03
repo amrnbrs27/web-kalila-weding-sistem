@@ -82,6 +82,11 @@ const routes = [
     component: () => import("../views/ProgressView.vue"),
   },
   {
+    path: "/self-design",
+    name: "self-design",
+    component: () => import("../views/selfdesign/canvas.vue"),
+  },
+  {
     path: "/login",
     name: "login",
     component: () => import("../views/LoginView.vue"),

@@ -232,7 +232,7 @@ import weddingStagePhoto from "../../assets/self-design-stage.jpg";
 defineProps({
   targetRoute: {
     type: String,
-    default: "/progress",
+    default: "/self-design",
   },
 });
 </script>
