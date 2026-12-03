@@ -14,11 +14,11 @@
           <img :src="logoImg" alt="Kalila" class="sd-logo-img" />
         </router-link>
 
-        <router-link to="/" class="sd-back-link">
+        <router-link :to="isAdminMode ? '/admin' : '/'" class="sd-back-link">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7" />
           </svg>
-          <span>Kembali ke Beranda</span>
+          <span>{{ isAdminMode ? 'Kembali ke Dashboard' : 'Kembali ke Beranda' }}</span>
         </router-link>
       </div>
 
@@ -203,8 +203,9 @@
               }"
               @mousedown.stop="startDrag($event, el)"
             >
-              <!-- Inline SVG Visual Component -->
-              <div class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
+              <!-- Inline SVG Visual or Custom Image -->
+              <img v-if="el.customImage" :src="el.customImage" :alt="el.name" class="el-svg-wrap object-contain" />
+              <div v-else class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
 
               <!-- Selection Handles -->
               <template v-if="selectedId === el.uid">
@@ -275,7 +276,8 @@
               @dragstart="handleDragStart($event, comp)"
               @click="addComponentToCanvas(comp)"
             >
-              <div class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
+              <img v-if="comp.customImage" :src="comp.customImage" :alt="comp.name" class="comp-thumb object-contain" />
+              <div v-else class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
               <div class="comp-meta">
                 <span class="comp-name">{{ comp.name }}</span>
                 <span class="comp-price">Rp {{ comp.price.toLocaleString('id-ID') }}</span>
@@ -406,12 +408,17 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import logoImg from '../../assets/logo.png';
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+
+const isAdminMode = computed(() => route.query.mode === 'admin');
+const editingDesignId = ref(route.query.designId || null);
+const currentDesignTitle = ref('');
 
 const userName = computed(() => authStore.userName || 'Klien Kalila');
 const userInitials = computed(() => authStore.userInitials || 'KL');
@@ -433,7 +440,7 @@ const showPreviewModal = ref(false);
 const showAccessGateModal = ref(false);
 const canvasBoardRef = ref(null);
 
-const canUseSelfDesign = computed(() => authStore.isAuthenticated);
+const canUseSelfDesign = computed(() => isAdminMode.value || authStore.isAuthenticated);
 
 const ensureDesignAccess = () => {
   if (canUseSelfDesign.value) return true;
@@ -441,7 +448,7 @@ const ensureDesignAccess = () => {
   return false;
 };
 
-const catalogComponents = [
+const defaultCatalogComponents = [
   { type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 2500000, defaultColor: '#D4AF6B' },
   { type: 'backdrop_panel', name: 'Panel Backdrop Klasik', category: 'Backdrop', width: 240, height: 140, price: 1500000, defaultColor: '#EAE4D7' },
   { type: 'tirai_emerald', name: 'Tirai Drapery Emerald', category: 'Backdrop', width: 150, height: 130, price: 850000, defaultColor: '#166534' },
@@ -451,10 +458,12 @@ const catalogComponents = [
   { type: 'kursi_vip', name: 'Kursi Orang Tua VIP', category: 'Properti', width: 70, height: 70, price: 250000, defaultColor: '#F8FAFC' },
   { type: 'lighting_spot', name: 'Lampu Sorot Warm', category: 'Properti', width: 75, height: 75, price: 350000, defaultColor: '#FDE68A' },
 ];
+const catalogComponents = ref(defaultCatalogComponents);
 
 const filteredComponents = computed(() => {
-  if (activeCategory.value === 'Semua') return catalogComponents;
-  return catalogComponents.filter((c) => c.category === activeCategory.value);
+  const activeOnly = catalogComponents.value.filter((c) => c.isActive !== false);
+  if (activeCategory.value === 'Semua') return activeOnly;
+  return activeOnly.filter((c) => c.category === activeCategory.value);
 });
 
 const elements = ref([]);
@@ -507,6 +516,7 @@ const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
     y: yPos !== null ? Math.max(0, Math.round(yPos - comp.height / 2)) : 140 + offset,
     rotation: 0,
     color: comp.defaultColor,
+    customImage: comp.customImage || '',
     zIndex: elements.value.length + 1,
   };
   elements.value.push(newEl);
@@ -628,14 +638,52 @@ const resetCanvas = () => {
 };
 
 const saveDesign = () => {
+  const nowIso = new Date().toISOString();
   localStorage.setItem(
     'kalila_self_design_draft',
     JSON.stringify({
       elements: elements.value,
       estimatedTotal: estimatedTotal.value,
-      savedAt: new Date().toISOString(),
+      savedAt: nowIso,
     })
   );
+
+  // Sinkronkan juga ke daftar desain tersimpan (kalila_saved_designs) untuk Kelola Self Design Admin
+  try {
+    const rawList = localStorage.getItem('kalila_saved_designs');
+    const list = rawList ? JSON.parse(rawList) : [];
+    const safeList = Array.isArray(list) ? list : [];
+
+    if (editingDesignId.value) {
+      const idx = safeList.findIndex((d) => d.id === editingDesignId.value);
+      if (idx !== -1) {
+        safeList[idx] = {
+          ...safeList[idx],
+          elements: JSON.parse(JSON.stringify(elements.value)),
+          estimatedTotal: estimatedTotal.value,
+          updatedAt: nowIso,
+        };
+      }
+    } else {
+      const newId = `dsn-${Date.now()}`;
+      editingDesignId.value = newId;
+      safeList.unshift({
+        id: newId,
+        title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
+        ownerType: isAdminMode.value ? 'admin' : 'client',
+        ownerName: isAdminMode.value ? 'Admin Kalila' : userName.value,
+        bookingCode: '',
+        elements: JSON.parse(JSON.stringify(elements.value)),
+        estimatedTotal: estimatedTotal.value,
+        savedAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+    localStorage.setItem('kalila_saved_designs', JSON.stringify(safeList));
+  } catch {
+    // Abaikan error storage
+  }
+
   showToast('Desain Self Design berhasil disimpan!', 'success');
 };
 
@@ -730,6 +778,37 @@ onMounted(() => {
   if (!canUseSelfDesign.value) {
     showAccessGateModal.value = true;
   }
+
+  // Muat daftar komponen dari KelolaSelfdesign Admin jika ada
+  try {
+    const rawComp = localStorage.getItem('kalila_selfdesign_components');
+    if (rawComp) {
+      const parsedComp = JSON.parse(rawComp);
+      if (Array.isArray(parsedComp) && parsedComp.length > 0) {
+        catalogComponents.value = parsedComp;
+      }
+    }
+  } catch {
+    // Pakai default
+  }
+
+  // Jika sedang mengedit desain spesifik dari KelolaSelfdesign Admin
+  if (editingDesignId.value) {
+    try {
+      const rawDesigns = localStorage.getItem('kalila_saved_designs');
+      const list = rawDesigns ? JSON.parse(rawDesigns) : [];
+      const found = Array.isArray(list) ? list.find((d) => d.id === editingDesignId.value) : null;
+      if (found) {
+        currentDesignTitle.value = found.title || '';
+        elements.value = JSON.parse(JSON.stringify(found.elements || []));
+        commitHistory();
+        return;
+      }
+    } catch {
+      // Lanjut fallback draft
+    }
+  }
+
   try {
     const raw = localStorage.getItem('kalila_self_design_draft');
     if (raw) {

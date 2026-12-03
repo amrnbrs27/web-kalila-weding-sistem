@@ -10,6 +10,7 @@ import DashboardKeuangan from './DashboardKeuangan.vue'
 import KelolaKalender from './KelolaKalender.vue'
 import KelolaPortofolio from './KelolaPortofolio.vue'
 import KelolaBlog from './KelolaBlog.vue'
+import KelolaSelfdesign from './KelolaSelfdesign.vue'
 import KelolaUser from './KelolaUser.vue'
 import Settings from './Settings.vue'
 
@@ -168,7 +169,8 @@ const menuGroups = [
     items: [
       { id: 'Kelola Paket', label: 'Kelola Paket', icon: 'package' },
       { id: 'Kelola Portofolio', label: 'Kelola Portofolio', icon: 'portfolio' },
-      { id: 'Kelola Blog', label: 'Kelola Blog', icon: 'blog' }
+      { id: 'Kelola Blog', label: 'Kelola Blog', icon: 'blog' },
+      { id: 'Kelola Selfdesign', label: 'Self Design', icon: 'palette' }
     ]
   },
   {
@@ -922,6 +924,11 @@ const getAvatarBg = (index) => {
         <!-- KELOLA BLOG -->
         <template v-else-if="activeMenu === 'Kelola Blog'">
           <KelolaBlog />
+        </template>
+
+        <!-- KELOLA SELF DESIGN -->
+        <template v-else-if="activeMenu === 'Kelola Selfdesign'">
+          <KelolaSelfdesign />
         </template>
 
         <!-- KELOLA PORTOFOLIO -->
