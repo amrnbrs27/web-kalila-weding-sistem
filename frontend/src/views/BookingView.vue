@@ -1404,7 +1404,7 @@ const extractPackageList = (res) =>
 
 const loadDbPackages = async () => {
   try {
-    const res = await packageApi.getPackages({ limit: 100 });
+    const res = await packageApi.getPackages({ limit: 50 });
     const items = extractPackageList(res);
     if (Array.isArray(items) && items.length > 0) {
       dbPackages.value = items;
