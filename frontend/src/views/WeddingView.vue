@@ -291,8 +291,9 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 import { useToastStore } from "../stores/toast.js";
@@ -311,8 +312,8 @@ const router = useRouter();
 const toast = useToastStore();
 const selectedPackage = ref(null);
 
-const whatsappNumber = "6281234567890";
-const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+const whatsappNumber = ref("6281234567890");
+const whatsappUrl = `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket wedding lengkap."
 )}`;
 
@@ -458,8 +459,49 @@ const openDetail = (pkg) => {
 const getConsultUrl = (pkg) => {
   const priceStr = pkg.price > 0 ? ` (${formatPrice(pkg.price)})` : "";
   const msg = `Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai ${pkg.name}${priceStr}.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
+
+const fetchWeddingPackages = async () => {
+  try {
+    const res = await api.get("/packages?category=wedding&limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [imgEconomy, imgPremium, imgLuxury, imgCustom];
+      packages.value = items.map((p, idx) => ({
+        id: p._id || idx + 1,
+        _id: p._id,
+        tagline: (p.tagline || "WEDDING PACKAGE").toUpperCase(),
+        name: p.name,
+        slug: p.slug,
+        price: Number(p.price) || 0,
+        badge: p.badge || (p.isFeatured ? "Unggulan" : "Paket Wedding"),
+        description: p.description || "Paket pernikahan lengkap dari Kalila Catering & Dekorasi.",
+        image: p.images?.[0]?.url || fallbacks[idx % fallbacks.length],
+        highlights: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions.slice(0, 5) : ["Dekorasi Pelaminan Eksklusif", "Catering Prasmanan Pilihan", "Tim WO Profesional"],
+        inclusions: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions : [p.description || "Layanan Wedding Lengkap"],
+      }));
+    }
+  } catch (err) {
+    console.warn("Gagal memuat paket wedding dari server:", err.message);
+  }
+};
+
+onMounted(async () => {
+  fetchWeddingPackages();
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) whatsappNumber.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default
+  }
+});
 
 const handleOrder = (pkg) => {
   toast.showSuccess(

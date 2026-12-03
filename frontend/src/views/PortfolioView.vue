@@ -283,6 +283,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -312,8 +313,8 @@ const activeFilterTab = ref("semua");
 const selectedItem = ref(null);
 const whatsappNumber = "6281234567890";
 
-// Dekorasi Portfolio Items (5 items exact matching Figma layout)
-const dekorItems = [
+// Dekorasi Portfolio Items
+const dekorItems = ref([
   {
     id: 1,
     title: "Dekorasi Modern",
@@ -359,16 +360,16 @@ const dekorItems = [
     description: "Struktur paviliun kaca modern berselimut rangkaian bunga warna-warni ceria dengan latar pemandangan alam terbuka yang spektakuler dan eksotis.",
     tags: ["Outdoor", "Glasshouse", "Full Colors"]
   }
-];
+]);
 
 // Row 1 (3 items) & Row 2 (2 items) for the Figma 3+2 layout on "Semua"
-const row1Items = computed(() => dekorItems.slice(0, 3));
-const row2Items = computed(() => dekorItems.slice(3, 5));
+const row1Items = computed(() => dekorItems.value.slice(0, 3));
+const row2Items = computed(() => dekorItems.value.slice(3));
 
 // Filtered items when a specific style tab is active
 const filteredItems = computed(() => {
-  if (activeFilterTab.value === "semua") return dekorItems;
-  return dekorItems.filter(item => item.category === activeFilterTab.value);
+  if (activeFilterTab.value === "semua") return dekorItems.value;
+  return dekorItems.value.filter(item => item.category === activeFilterTab.value);
 });
 
 const openLightbox = (item) => {
@@ -398,8 +399,33 @@ const handleQueryParams = () => {
   }
 };
 
+const fetchPortfolios = async () => {
+  try {
+    const res = await api.get("/portfolios?category=dekor&limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [imgModern, imgElegan, imgTradisional, imgMinimalis, imgOutdoor];
+      dekorItems.value = items.map((p, idx) => ({
+        id: p._id || idx + 1,
+        title: p.title,
+        category: (p.subCategory || p.style || "modern").toLowerCase(),
+        image: p.images?.[0]?.url || p.coverImage?.url || fallbacks[idx % fallbacks.length],
+        venue: p.venue || p.location || "Ballroom & Gedung Pernikahan",
+        description: p.description || "",
+        tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Dekorasi", "Kalila"],
+      }));
+    }
+  } catch (err) {
+    console.warn("Gagal memuat portofolio dekorasi:", err.message);
+  }
+};
+
 onMounted(() => {
   handleQueryParams();
+  fetchPortfolios();
 });
 
 watch(

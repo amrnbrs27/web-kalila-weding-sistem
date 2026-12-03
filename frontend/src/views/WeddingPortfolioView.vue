@@ -273,7 +273,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -300,7 +301,7 @@ const selectedItem = ref(null);
 const whatsappNumber = "6281234567890";
 
 // Wedding Portfolio Items
-const weddingItems = [
+const weddingItems = ref([
   {
     id: 1,
     title: "Pernikahan Hangat & Praktis",
@@ -341,16 +342,16 @@ const weddingItems = [
     description: "Pernikahan unik disesuaikan secara khusus dengan visi pengantin — dari konsep outdoor garden party, menu fusion internasional, hingga tata cahaya tematik yang memukau.",
     tags: ["Custom", "Outdoor", "Tematik"]
   }
-];
+]);
 
 // Row 1 (3 items) & Row 2 (1 item)
-const row1Items = computed(() => weddingItems.slice(0, 3));
-const row2Item = computed(() => weddingItems[3] ?? null);
+const row1Items = computed(() => weddingItems.value.slice(0, 3));
+const row2Item = computed(() => weddingItems.value[3] ?? null);
 
 // Filtered items when a specific tab is active
 const filteredItems = computed(() => {
-  if (activeFilterTab.value === "semua") return weddingItems;
-  return weddingItems.filter(item => item.category === activeFilterTab.value);
+  if (activeFilterTab.value === "semua") return weddingItems.value;
+  return weddingItems.value.filter(item => item.category === activeFilterTab.value);
 });
 
 const openLightbox = (item) => {
@@ -361,6 +362,31 @@ const getConsultUrl = (item) => {
   const msg = `Halo admin Kalila Catering & Dekorasi, saya tertarik berkonsultasi mengenai ${item.title} (${item.package}) untuk acara pernikahan kami.`;
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
 };
+
+onMounted(async () => {
+  try {
+    const res = await api.get("/portfolios?category=wedding&limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [imgEconomy, imgPremium, imgLuxury, imgCustom];
+      weddingItems.value = items.map((p, idx) => ({
+        id: p._id || idx + 1,
+        title: p.title,
+        package: p.packageName || "Wedding Package",
+        category: (p.subCategory || "premium").toLowerCase(),
+        image: p.images?.[0]?.url || p.coverImage?.url || fallbacks[idx % fallbacks.length],
+        venue: p.venue || p.location || "Ballroom & Hotel",
+        description: p.description || "",
+        tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Wedding", "Kalila"],
+      }));
+    }
+  } catch (err) {
+    console.warn("Gagal memuat portofolio wedding:", err.message);
+  }
+});
 </script>
 
 <style scoped>

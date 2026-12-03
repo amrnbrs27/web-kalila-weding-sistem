@@ -259,6 +259,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -289,7 +290,7 @@ const tabs = [
 ];
 
 // Portfolio items
-const portfolioItems = [
+const portfolioItems = ref([
   {
     id: 1,
     title: "Catering Wedding Modern",
@@ -353,16 +354,16 @@ const portfolioItems = [
     description: "Paket gala dinner korporat kelas atas dengan menu western & fusion, dekorasi meja elegan, dan pelayanan butler yang memastikan setiap tamu mendapatkan pengalaman terbaik.",
     tags: ["Corporate", "Gala Dinner", "Premium"]
   },
-];
+]);
 
-// Row 1: 3 cards, Row 2: 1 full-width card (item ke-4)
-const row1Items = computed(() => portfolioItems.slice(0, 3));
-const row2Item  = computed(() => portfolioItems[3] ?? null);
+// Row 1: 3 cards, Row 2: items ke-4+
+const row1Items = computed(() => portfolioItems.value.slice(0, 3));
+const row2Item  = computed(() => portfolioItems.value[3] ?? null);
 
 // Filtered items
 const filteredItems = computed(() => {
-  if (activeCategory.value === "semua") return portfolioItems;
-  return portfolioItems.filter((item) => item.category === activeCategory.value);
+  if (activeCategory.value === "semua") return portfolioItems.value;
+  return portfolioItems.value.filter((item) => item.category === activeCategory.value);
 });
 
 const openLightbox = (item) => {
@@ -385,7 +386,34 @@ const syncFromQuery = () => {
   }
 };
 
-onMounted(() => { syncFromQuery(); });
+const fetchCateringPortfolios = async () => {
+  try {
+    const res = await api.get("/portfolios?category=catering&limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [imgWedding1, imgWedding2, imgWedding3, imgOutdoor, imgEvent1, imgEvent2, imgCorporate];
+      portfolioItems.value = items.map((p, idx) => ({
+        id: p._id || idx + 1,
+        title: p.title,
+        category: (p.subCategory || "wedding").toLowerCase(),
+        image: p.images?.[0]?.url || p.coverImage?.url || fallbacks[idx % fallbacks.length],
+        venue: p.venue || p.location || "Venue & Ballroom",
+        description: p.description || "",
+        tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Catering", "Kalila"],
+      }));
+    }
+  } catch (err) {
+    console.warn("Gagal memuat portofolio catering:", err.message);
+  }
+};
+
+onMounted(() => {
+  syncFromQuery();
+  fetchCateringPortfolios();
+});
 watch(() => route.query.kategori, () => { syncFromQuery(); });
 </script>
 

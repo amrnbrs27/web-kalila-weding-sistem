@@ -1395,7 +1395,24 @@ const currentStep = ref(1);
 // Active category: 'dekor' | 'catering' | 'wedding'
 const activeCategory = ref("dekor");
 
-// DB Packages & Current Active Booking ID
+const extractPackageList = (res) =>
+  res?.data?.items ||
+  res?.data?.packages ||
+  res?.items ||
+  res?.packages ||
+  (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+
+const loadDbPackages = async () => {
+  try {
+    const res = await packageApi.getPackages({ limit: 100 });
+    const items = extractPackageList(res);
+    if (Array.isArray(items) && items.length > 0) {
+      dbPackages.value = items;
+    }
+  } catch (err) {
+    console.warn("Could not fetch packages from API:", err.message);
+  }
+};
 const dbPackages = ref([]);
 const currentBookingId = ref("");
 
@@ -1677,17 +1694,31 @@ const goToPaymentStep = async () => {
   isSubmitting.value = true;
 
   try {
+    if (dbPackages.value.length === 0) {
+      await loadDbPackages();
+    }
+
     // Ambil paket yang sesuai dari DB
     let targetPkg = null;
     if (dbPackages.value.length > 0) {
-      const catPkgs = dbPackages.value.filter(p => p.category === activeCategory.value);
-      if (activeCategory.value === "catering") {
-        targetPkg = catPkgs.find(p => p.slug === formCatering.prasmananSlug) || catPkgs[0];
-      } else if (activeCategory.value === "wedding") {
-        targetPkg = catPkgs.find(p => p.slug === formWedding.packageSlug) || catPkgs[0];
-      } else {
-        targetPkg = catPkgs.find(p => p.slug === formDecor.packageSlug) || catPkgs[0];
-      }
+      const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
+      const wantedSlug =
+        activeCategory.value === "catering"
+          ? formCatering.prasmananSlug
+          : activeCategory.value === "wedding"
+          ? formWedding.packageSlug
+          : formDecor.packageSlug;
+      const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
+
+      targetPkg =
+        catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
+        catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
+        catPkgs[0] ||
+        dbPackages.value[0];
+    }
+
+    if (!targetPkg || !targetPkg._id) {
+      throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
     }
 
     if (targetPkg && targetPkg._id) {
@@ -1881,14 +1912,7 @@ onMounted(async () => {
   }
 
   // Ambil paket real dari backend database
-  try {
-    const res = await packageApi.getPackages({ limit: 50 });
-    if (res?.data?.packages) {
-      dbPackages.value = res.data.packages;
-    }
-  } catch (err) {
-    console.warn("Could not fetch packages from API:", err.message);
-  }
+  await loadDbPackages();
 
   // Pre-fill from route parameters or queries
   const pkgParam = route.params.packageId || route.query.paket || route.query.package;

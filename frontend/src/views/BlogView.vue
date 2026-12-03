@@ -232,7 +232,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -247,7 +248,7 @@ import blog4Img from "../assets/dekor/amaryllis-wedding.png";
 import blog5Img from "../assets/dekor/rose-wedding.png";
 import blog6Img from "../assets/dekor/sunflower-wedding.png";
 
-const whatsappNumber = "6281234567890";
+const whatsappNumber = ref("6281234567890");
 const activeCategory = ref("semua");
 const selectedArticle = ref(null);
 
@@ -261,8 +262,8 @@ const categories = [
   { value: "catering",    label: "Catering" },
 ];
 
-// Articles List (6 Articles matching the 3x2 grid layout of the Figma mockup)
-const articles = [
+// Articles List
+const articles = ref([
   {
     id: 1,
     title: "20 Tahun Kalila Catering & Dekorasi: Perjalanan Menghadirkan Momen Spesial",
@@ -353,12 +354,12 @@ const articles = [
       "Kalila memiliki tim logistik berpengalaman yang siap merancang rencana mitigasi cuaca (Plan B tent / glass enclosure) sehingga acara outdoor Anda tetap berlangsung lancar dan berkesan."
     ]
   }
-];
+]);
 
 // Filter articles by category
 const filteredArticles = computed(() => {
-  if (activeCategory.value === "semua") return articles;
-  return articles.filter(a => a.category === activeCategory.value);
+  if (activeCategory.value === "semua") return articles.value;
+  return articles.value.filter(a => a.category === activeCategory.value);
 });
 
 const openArticle = (article) => {
@@ -367,8 +368,41 @@ const openArticle = (article) => {
 
 const getConsultUrl = (article) => {
   const msg = `Halo admin Kalila Catering & Dekorasi, saya membaca artikel "${article.title}" dan tertarik berkonsultasi mengenai konsep pernikahan kami.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
+
+onMounted(async () => {
+  try {
+    const res = await api.get("/posts?limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [blog1Img, blog2Img, blog3Img, blog4Img, blog5Img, blog6Img];
+      articles.value = items.map((p, idx) => {
+        const dt = p.publishedAt || p.createdAt;
+        const dateStr = dt ? new Date(dt).toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+        const rawContent = Array.isArray(p.content)
+          ? p.content
+          : String(p.content || p.excerpt || "").split(/\n\n+/).filter(Boolean);
+        return {
+          id: p._id || idx + 1,
+          title: p.title,
+          date: dateStr,
+          category: (p.category || "tips").toLowerCase(),
+          categoryLabel: p.categoryLabel || p.category || "Artikel Kalila",
+          image: p.coverImage?.url || p.image || fallbacks[idx % fallbacks.length],
+          readTime: p.readTime || "4 menit baca",
+          highlight: p.excerpt || rawContent[0] || "",
+          content: rawContent.length > 0 ? rawContent : [p.excerpt || ""],
+        };
+      });
+    }
+  } catch (err) {
+    console.warn("Gagal memuat artikel blog dari server:", err.message);
+  }
+});
 </script>
 
 <style scoped>
