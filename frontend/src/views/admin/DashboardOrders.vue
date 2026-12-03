@@ -168,8 +168,7 @@ const menuGroups = [
     items: [
       { id: 'Kelola Paket', label: 'Kelola Paket', icon: 'package' },
       { id: 'Kelola Portofolio', label: 'Kelola Portofolio', icon: 'portfolio' },
-      { id: 'Kelola Blog', label: 'Kelola Blog', icon: 'blog' },
-      { id: 'Kelola Komponen Self Design', label: 'Self Design', icon: 'palette' }
+      { id: 'Kelola Blog', label: 'Kelola Blog', icon: 'blog' }
     ]
   },
   {
