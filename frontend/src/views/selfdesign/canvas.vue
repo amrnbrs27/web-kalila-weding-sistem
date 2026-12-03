@@ -2,63 +2,69 @@
   <div class="sd-shell">
     <!-- Toast Notification -->
     <Transition name="fade">
-      <div v-if="toastMsg" :class="['sd-toast', toastType]">
-        <span>{{ toastMsg }}</span>
+      <div v-if="toastMsg" :class="['sd-toast', toastMsg.type]">
+        <span>{{ toastMsg.text }}</span>
       </div>
     </Transition>
 
-    <!-- ==================== TOP BAR ==================== -->
+    <!-- ==================== TOP HEADER BAR ==================== -->
     <header class="sd-topbar">
       <div class="sd-topbar-left">
-        <router-link to="/" class="sd-brand-link">
+        <router-link to="/" class="sd-brand">
           <img :src="logoImg" alt="Kalila" class="sd-logo-img" />
+          <div class="sd-brand-text">
+            <span class="brand-name">KALILA</span>
+            <span class="brand-sub">CATERING &amp; DEKORASI</span>
+          </div>
         </router-link>
-        <div class="sd-divider-v"></div>
-        <button type="button" class="sd-back-btn" @click="goBack">
-          <span>←</span>
+
+        <router-link to="/" class="sd-back-link">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7" />
+          </svg>
           <span>Kembali ke Beranda</span>
-        </button>
+        </router-link>
       </div>
 
       <div class="sd-topbar-right">
         <div class="sd-user-pill">
-          <span class="sd-user-avatar">{{ userInitials }}</span>
-          <span class="sd-user-name">{{ userName }}</span>
+          <span class="user-avatar-dot">{{ userInitials }}</span>
+          <span>{{ userName }}</span>
         </div>
       </div>
     </header>
 
-    <!-- ==================== MAIN 3-COLUMN STUDIO ==================== -->
+    <!-- ==================== MAIN 3-PANE WORKSPACE ==================== -->
     <div class="sd-workspace">
       <!-- 1. LEFT SIDEBAR -->
-      <aside class="sd-left-rail">
-        <div class="sd-rail-head">
-          <div class="sd-rail-title">
-            <span class="sd-spark">✦</span>
-            <span>Self Design</span>
+      <aside class="sd-left-sidebar">
+        <div class="sd-sidebar-intro">
+          <div class="intro-title-row">
+            <span class="spark-icon">✦</span>
+            <h1>Self Design</h1>
           </div>
-          <p class="sd-rail-sub">Atur dekorasi sesuai imajinasi Anda</p>
+          <p>Atur dekorasi sesuai imajinasi Anda</p>
         </div>
 
-        <div class="sd-rail-menu">
+        <nav class="sd-sidebar-nav">
           <button
             type="button"
-            :class="['sd-rail-btn', { active: rightMode === 'components' }]"
-            @click="rightMode = 'components'"
+            :class="['sd-nav-btn', { active: activeLeftTool === 'elements' }]"
+            @click="activeLeftTool = 'elements'"
           >
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              <rect x="3" y="3" width="7" height="7" rx="1.2" />
+              <rect x="14" y="3" width="7" height="7" rx="1.2" />
+              <rect x="3" y="14" width="7" height="7" rx="1.2" />
+              <rect x="14" y="14" width="7" height="7" rx="1.2" />
             </svg>
             <span>Tambah Elemen</span>
           </button>
 
           <button
             type="button"
-            :class="['sd-rail-btn', { active: rightMode === 'properties' }]"
-            @click="rightMode = 'properties'"
+            :class="['sd-nav-btn', { active: activeLeftTool === 'properties' }]"
+            @click="activeLeftTool = 'properties'"
           >
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="4" y1="21" x2="4" y2="14" />
@@ -74,72 +80,75 @@
             <span>Atur Properti</span>
           </button>
 
-          <div class="sd-undo-redo-row">
+          <div class="undo-redo-row">
             <button
               type="button"
-              class="sd-rail-btn compact"
+              class="sd-nav-btn half"
               :disabled="historyIndex <= 0"
               title="Undo (Ctrl+Z)"
               @click="undo"
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 7v6h6" />
-                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                <path d="M9 14L4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
               </svg>
               <span>Undo</span>
             </button>
             <button
               type="button"
-              class="sd-rail-btn compact"
-              :disabled="historyIndex >= history.length - 1"
+              class="sd-nav-btn half"
+              :disabled="historyIndex >= historyStack.length - 1"
               title="Redo (Ctrl+Y)"
               @click="redo"
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 7v6h-6" />
-                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+                <path d="M15 14l5-5-5-5" />
+                <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
               </svg>
               <span>Redo</span>
             </button>
           </div>
 
-          <button type="button" class="sd-rail-btn danger-hover" @click="resetCanvas">
+          <button type="button" class="sd-nav-btn danger-hover" @click="resetCanvas">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
               <path d="M3 3v5h5" />
             </svg>
             <span>Reset Canvas</span>
           </button>
-        </div>
+        </nav>
 
-        <!-- Subtle Floral Watermark -->
-        <div class="sd-rail-watermark" aria-hidden="true">
-          <svg viewBox="0 0 160 160" class="w-36 h-36 opacity-10 text-[#DFBA73]" fill="none" stroke="currentColor" stroke-width="1">
-            <path d="M20 140 C40 100, 60 80, 100 60 M60 140 C70 110, 95 95, 130 85 M40 110 C25 90, 35 65, 55 55 C65 75, 55 100, 40 110 Z M80 80 C70 55, 90 35, 115 35 C115 60, 95 75, 80 80 Z" />
+        <!-- Decorative Bottom Gold Ornament -->
+        <div class="sd-sidebar-ornament" aria-hidden="true">
+          <svg viewBox="0 0 180 120" fill="none" class="w-full opacity-20">
+            <path d="M10 115C30 75 65 55 110 55M25 115C45 88 70 78 98 82M15 95C18 65 40 35 78 20" stroke="#DFBA73" stroke-width="1.2" />
+            <circle cx="110" cy="55" r="3" fill="#DFBA73" />
+            <circle cx="78" cy="20" r="2.5" fill="#DFBA73" />
           </svg>
         </div>
       </aside>
 
       <!-- 2. CENTER NIGHT-MODE CANVAS AREA -->
-      <main class="sd-center-area">
-        <!-- Canvas Toolbar -->
+      <main class="sd-center-stage">
+        <!-- Canvas Top Toolbar -->
         <div class="sd-canvas-toolbar">
-          <div class="sd-toolbar-left">
-            <select v-model.number="zoomPercent" class="sd-zoom-select">
+          <div class="toolbar-left-controls">
+            <select v-model.number="zoomLevel" class="zoom-select">
+              <option :value="50">50%</option>
               <option :value="75">75%</option>
               <option :value="100">100%</option>
               <option :value="125">125%</option>
               <option :value="150">150%</option>
             </select>
 
-            <div class="sd-zoom-btns">
-              <button type="button" class="sd-tool-icon-btn" title="Zoom In" @click="adjustZoom(10)">+</button>
-              <button type="button" class="sd-tool-icon-btn" title="Zoom Out" @click="adjustZoom(-10)">−</button>
+            <div class="zoom-btn-group">
+              <button type="button" class="icon-ctrl-btn" title="Perbesar" @click="adjustZoom(25)">+</button>
+              <button type="button" class="icon-ctrl-btn" title="Perkecil" @click="adjustZoom(-25)">−</button>
             </div>
 
-            <div class="sd-tool-sep"></div>
+            <div class="toolbar-divider"></div>
 
-            <label class="sd-grid-toggle">
+            <label class="grid-toggle-pill">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <line x1="3" y1="9" x2="21" y2="9" />
@@ -149,14 +158,14 @@
               </svg>
               <span>Tampilkan Grid</span>
               <input v-model="showGrid" type="checkbox" class="sr-only" />
-              <span :class="['sd-switch', { on: showGrid }]">
-                <span class="sd-switch-knob"></span>
+              <span :class="['switch-track', { on: showGrid }]">
+                <span class="switch-thumb"></span>
               </span>
             </label>
           </div>
 
-          <button type="button" class="sd-save-btn" @click="saveDesign(true)">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <button type="button" class="btn-save-design" @click="saveDesign">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
               <polyline points="17 21 17 13 7 13 7 21" />
               <polyline points="7 3 7 8 15 8" />
@@ -165,82 +174,101 @@
           </button>
         </div>
 
-        <!-- Night Canvas Stage Viewport -->
-        <div class="sd-stage-viewport" @click="selectedId = null">
+        <!-- Night-Mode Interactive Canvas Viewport -->
+        <div class="sd-canvas-viewport" @mousedown.self="selectedId = null">
           <div
             ref="canvasBoardRef"
-            class="sd-canvas-board"
-            :class="{ 'with-grid': showGrid }"
+            :class="['sd-canvas-board', { 'with-grid': showGrid }]"
             :style="{
-              transform: `scale(${zoomPercent / 100})`,
+              transform: `scale(${zoomLevel / 100})`,
+              transformOrigin: 'center center'
             }"
             @dragover.prevent
-            @drop="handleCanvasDrop"
+            @drop="handleDropOnCanvas"
+            @mousedown.self="selectedId = null"
           >
-            <!-- Empty Guide Overlay -->
-            <div v-if="elements.length === 0" class="sd-empty-hint">
-              <div class="sd-empty-icon">✦</div>
-              <p>Klik atau seret komponen dekorasi dari panel kanan ke kanvas malam ini</p>
-              <button type="button" class="sd-preset-btn" @click.stop="loadStarterTemplate">
-                Muat Contoh Pelaminan
-              </button>
+            <!-- Subtle Stage Floor Guide -->
+            <div class="stage-floor-line" @mousedown.self="selectedId = null">
+              <span>AREA PANGGUNG PELAMINAN (12m × 4m)</span>
+            </div>
+
+            <!-- Empty State Hint -->
+            <div v-if="elements.length === 0" class="canvas-empty-hint" @mousedown.self="selectedId = null">
+              <div class="empty-badge">✦ Kanvas Mode Malam</div>
+              <p>Klik atau seret komponen dekorasi dari panel kanan ke area kanvas ini.</p>
             </div>
 
             <!-- Placed Elements -->
             <div
               v-for="el in elements"
               :key="el.uid"
-              :class="['sd-canvas-item', { selected: selectedId === el.uid }]"
+              :class="['canvas-el', { selected: selectedId === el.uid }]"
               :style="{
-                left: el.x + 'px',
-                top: el.y + 'px',
-                width: el.width + 'px',
-                height: el.height + 'px',
+                left: `${el.x}px`,
+                top: `${el.y}px`,
+                width: `${el.width}px`,
+                height: `${el.height}px`,
                 zIndex: el.zIndex,
-                transform: `rotate(${el.rotation || 0}deg)`,
+                transform: `rotate(${el.rotation || 0}deg)`
               }"
-              @mousedown.stop="startDrag(el, $event)"
-              @click.stop="selectElement(el.uid)"
+              @mousedown.stop="startDrag($event, el)"
             >
-              <!-- Inline SVG Artwork Renderer -->
-              <div class="sd-item-visual" v-html="getComponentSvg(el.type, el.tint)"></div>
+              <!-- Inline SVG Visual Component -->
+              <div class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
 
-              <!-- Selection Bounding Box & Resize Handle -->
+              <!-- Selection Handles -->
               <template v-if="selectedId === el.uid">
-                <span class="sd-handle tl"></span>
-                <span class="sd-handle tr"></span>
-                <span class="sd-handle bl"></span>
-                <span
-                  class="sd-handle br resize-cursor"
-                  title="Geser untuk ubah ukuran"
-                  @mousedown.stop="startResize(el, $event)"
-                ></span>
-                <button
-                  type="button"
-                  class="sd-item-del"
-                  title="Hapus elemen"
-                  @click.stop="deleteElement(el.uid)"
-                >
-                  ✕
-                </button>
+                <span class="el-label-tag">{{ el.name }}</span>
+                <span class="handle tl" @mousedown.stop="startResize($event, el, 'tl')"></span>
+                <span class="handle tr" @mousedown.stop="startResize($event, el, 'tr')"></span>
+                <span class="handle bl" @mousedown.stop="startResize($event, el, 'bl')"></span>
+                <span class="handle br" @mousedown.stop="startResize($event, el, 'br')"></span>
               </template>
             </div>
           </div>
         </div>
+
+        <!-- Bottom Footer Bar -->
+        <footer class="sd-bottom-bar">
+          <div class="bottom-info-group">
+            <span class="info-title">Detail Desain</span>
+            <span class="info-sep">|</span>
+            <span class="info-meta">Jumlah Elemen : <strong>{{ elements.length }}</strong></span>
+            <span class="info-sep">|</span>
+            <span class="info-meta">Estimasi Harga : <strong class="price-gold">Rp {{ estimatedTotal.toLocaleString('id-ID') }}</strong></span>
+          </div>
+
+          <div class="bottom-cta-group">
+            <button type="button" class="btn-preview-outline" @click="openPreviewModal">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>Preview Desain</span>
+            </button>
+
+            <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">
+              <span>Lanjut ke Konfirmasi</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </footer>
       </main>
 
-      <!-- 3. RIGHT SIDEBAR (KOMPONEN DEKORASI / PROPERTI) -->
+      <!-- 3. RIGHT PANEL (KOMPONEN DEKORASI / PROPERTI ELEMEN) -->
       <aside class="sd-right-panel">
-        <!-- Components Panel -->
-        <template v-if="rightMode === 'components'">
-          <div class="sd-right-header">
-            <h3>Komponen Dekorasi</h3>
-            <div class="sd-cat-tabs">
+        <!-- MODE A: KOMPONEN DEKORASI -->
+        <template v-if="activeLeftTool === 'elements'">
+          <div class="right-panel-header">
+            <h2>Komponen Dekorasi</h2>
+            <div class="cat-tabs">
               <button
                 v-for="cat in categories"
                 :key="cat"
                 type="button"
-                :class="['sd-cat-tab', { active: activeCategory === cat }]"
+                :class="['cat-tab-btn', { active: activeCategory === cat }]"
                 @click="activeCategory = cat"
               >
                 {{ cat }}
@@ -248,141 +276,121 @@
             </div>
           </div>
 
-          <div class="sd-comp-grid">
-            <button
+          <div class="components-grid">
+            <div
               v-for="comp in filteredComponents"
               :key="comp.type"
-              type="button"
-              class="sd-comp-card"
+              class="comp-card"
               draggable="true"
-              @dragstart="handlePaletteDragStart(comp, $event)"
-              @click="addElementToCanvas(comp)"
+              @dragstart="handleDragStart($event, comp)"
+              @click="addComponentToCanvas(comp)"
             >
-              <div class="sd-comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultTint)"></div>
-              <span class="sd-comp-name">{{ comp.name }}</span>
-              <span class="sd-comp-price">Rp {{ comp.price.toLocaleString('id-ID') }}</span>
-            </button>
+              <div class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
+              <div class="comp-meta">
+                <span class="comp-name">{{ comp.name }}</span>
+                <span class="comp-price">Rp {{ comp.price.toLocaleString('id-ID') }}</span>
+              </div>
+            </div>
           </div>
         </template>
 
-        <!-- Properties Panel -->
+        <!-- MODE B: ATUR PROPERTI ELEMEN TERPILIH -->
         <template v-else>
-          <div class="sd-right-header">
-            <h3>Atur Properti</h3>
+          <div class="right-panel-header">
+            <h2>Atur Properti</h2>
+            <p class="prop-sub">
+              {{ selectedElement ? selectedElement.name : 'Pilih elemen di kanvas untuk mengatur properti' }}
+            </p>
           </div>
 
-          <div v-if="!selectedElement" class="sd-prop-empty">
-            <p>Pilih salah satu elemen di kanvas untuk mengatur ukuran, posisi, rotasi, dan layer.</p>
-            <button type="button" class="sd-preset-btn" @click="rightMode = 'components'">
-              Pilih Komponen
-            </button>
-          </div>
-
-          <div v-else class="sd-prop-body">
-            <div class="sd-prop-badge">{{ selectedElement.name }}</div>
-
-            <div class="sd-prop-grid">
-              <div class="sd-prop-field">
+          <div v-if="selectedElement" class="prop-body">
+            <div class="prop-row-2">
+              <div class="prop-field">
                 <label>Posisi X</label>
-                <input v-model.number="selectedElement.x" type="number" class="sd-prop-input" @change="commitHistory" />
+                <input v-model.number="selectedElement.x" type="number" class="prop-input" @change="commitHistory" />
               </div>
-              <div class="sd-prop-field">
+              <div class="prop-field">
                 <label>Posisi Y</label>
-                <input v-model.number="selectedElement.y" type="number" class="sd-prop-input" @change="commitHistory" />
+                <input v-model.number="selectedElement.y" type="number" class="prop-input" @change="commitHistory" />
               </div>
-              <div class="sd-prop-field">
+            </div>
+
+            <div class="prop-row-2">
+              <div class="prop-field">
                 <label>Lebar (px)</label>
-                <input v-model.number="selectedElement.width" type="number" min="40" class="sd-prop-input" @change="commitHistory" />
+                <input v-model.number="selectedElement.width" type="number" min="40" class="prop-input" @change="commitHistory" />
               </div>
-              <div class="sd-prop-field">
+              <div class="prop-field">
                 <label>Tinggi (px)</label>
-                <input v-model.number="selectedElement.height" type="number" min="40" class="sd-prop-input" @change="commitHistory" />
+                <input v-model.number="selectedElement.height" type="number" min="40" class="prop-input" @change="commitHistory" />
               </div>
             </div>
 
-            <div class="sd-prop-field">
+            <div class="prop-field">
               <label>Rotasi ({{ selectedElement.rotation || 0 }}°)</label>
-              <input v-model.number="selectedElement.rotation" type="range" min="-180" max="180" class="sd-range" @change="commitHistory" />
+              <input v-model.number="selectedElement.rotation" type="range" min="-180" max="180" class="prop-range" @change="commitHistory" />
             </div>
 
-            <div class="sd-prop-field">
-              <label>Warna Aksen Elemen</label>
-              <div class="sd-tint-row">
-                <button
-                  v-for="t in ['#D4AF6B', '#166534', '#8B1E2F', '#F8FAFC', '#FBCFE8']"
-                  :key="t"
-                  type="button"
-                  :class="['sd-tint-dot', { active: selectedElement.tint === t }]"
-                  :style="{ backgroundColor: t }"
-                  @click="selectedElement.tint = t; commitHistory()"
-                ></button>
+            <div class="prop-field">
+              <label>Warna Aksen</label>
+              <div class="prop-color-row">
+                <input v-model="selectedElement.color" type="color" class="prop-color-input" @change="commitHistory" />
+                <span class="color-hex">{{ selectedElement.color }}</span>
               </div>
             </div>
 
-            <div class="sd-prop-actions">
-              <button type="button" class="sd-prop-btn" @click="bringToFront(selectedElement)">Ke Depan</button>
-              <button type="button" class="sd-prop-btn" @click="sendToBack(selectedElement)">Ke Belakang</button>
-              <button type="button" class="sd-prop-btn" @click="duplicateElement(selectedElement)">Duplikat</button>
-              <button type="button" class="sd-prop-btn danger" @click="deleteElement(selectedElement.uid)">Hapus</button>
+            <div class="prop-actions-grid">
+              <button type="button" class="prop-act-btn" @click="changeLayer(1)">↑ Majukan</button>
+              <button type="button" class="prop-act-btn" @click="changeLayer(-1)">↓ Mundurkan</button>
+              <button type="button" class="prop-act-btn" @click="duplicateSelected">⧉ Duplikat</button>
+              <button type="button" class="prop-act-btn del" @click="deleteSelected">✕ Hapus</button>
             </div>
+          </div>
+
+          <div v-else class="prop-empty">
+            <span>Belum ada elemen dipilih.</span>
+            <button type="button" class="btn-back-to-comp" @click="activeLeftTool = 'elements'">
+              + Tambah Elemen
+            </button>
           </div>
         </template>
       </aside>
     </div>
 
-    <!-- ==================== BOTTOM STATUS BAR ==================== -->
-    <footer class="sd-bottom-bar">
-      <div class="sd-bottom-info">
-        <span class="sd-detail-label">
-          <strong>Detail Desain</strong>
-          <span class="sd-info-icon">i</span>
-        </span>
-        <span class="sd-meta-sep">|</span>
-        <span class="sd-meta-item">Jenis Paket : <strong>{{ packageCategory }}</strong></span>
-        <span class="sd-meta-sep">|</span>
-        <span class="sd-meta-item">Estimasi Harga : <strong class="text-gold">Rp {{ totalEstimatedPrice.toLocaleString('id-ID') }}</strong></span>
-        <span class="sd-meta-sep">|</span>
-        <span class="sd-meta-item">Elemen : <strong>{{ elements.length }}</strong></span>
-      </div>
-
-      <div class="sd-bottom-actions">
-        <button type="button" class="sd-btn-outline" @click="showPreviewModal = true">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <span>Preview Desain</span>
-        </button>
-        <button type="button" class="sd-btn-primary" @click="proceedToConfirmation">
-          <span>Lanjut ke Konfirmasi</span>
-          <span>→</span>
-        </button>
-      </div>
-    </footer>
-
-    <!-- PREVIEW MODAL -->
+    <!-- ==================== MODAL PREVIEW DESAIN ==================== -->
     <div v-if="showPreviewModal" class="sd-modal-backdrop" @click.self="showPreviewModal = false">
-      <div class="sd-preview-modal">
-        <div class="sd-modal-head">
-          <h3>Preview Desain Pelaminan 2D</h3>
-          <button type="button" class="sd-modal-close" @click="showPreviewModal = false">✕</button>
-        </div>
-        <div class="sd-preview-stage">
-          <div
-            v-for="el in elements"
-            :key="el.uid"
-            class="sd-canvas-item static"
-            :style="{
-              left: el.x + 'px',
-              top: el.y + 'px',
-              width: el.width + 'px',
-              height: el.height + 'px',
-              zIndex: el.zIndex,
-              transform: `rotate(${el.rotation || 0}deg)`,
-            }"
-          >
-            <div class="sd-item-visual" v-html="getComponentSvg(el.type, el.tint)"></div>
+      <div class="sd-modal-card">
+        <div class="sd-modal-header">
+          <div>
+            <h3>Preview Desain Pelaminan 2D</h3>
+            <p>{{ elements.length }} elemen · Estimasi Rp {{ estimatedTotal.toLocaleString('id-ID') }}</p>
           </div>
+          <button type="button" class="modal-close-btn" @click="showPreviewModal = false">✕</button>
+        </div>
+
+        <div class="sd-preview-stage">
+          <div class="sd-preview-board">
+            <div
+              v-for="el in elements"
+              :key="'pv-' + el.uid"
+              class="canvas-el"
+              :style="{
+                left: `${el.x}px`,
+                top: `${el.y}px`,
+                width: `${el.width}px`,
+                height: `${el.height}px`,
+                zIndex: el.zIndex,
+                transform: `rotate(${el.rotation || 0}deg)`
+              }"
+            >
+              <div class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sd-modal-footer">
+          <button type="button" class="btn-preview-outline" @click="showPreviewModal = false">Tutup</button>
+          <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">Lanjut ke Booking →</button>
         </div>
       </div>
     </div>
@@ -398,262 +406,225 @@ import logoImg from '../../assets/logo.png';
 const router = useRouter();
 const authStore = useAuthStore();
 
-const userName = computed(() => authStore.user?.name || 'Klien Kalila');
+const userName = computed(() => authStore.userName || 'Klien Kalila');
 const userInitials = computed(() => authStore.userInitials || 'KL');
 
-const toastMsg = ref('');
-const toastType = ref('success');
-const showToast = (msg, type = 'success') => {
-  toastMsg.value = msg;
-  toastType.value = type;
+const toastMsg = ref(null);
+const showToast = (text, type = 'success') => {
+  toastMsg.value = { text, type };
   setTimeout(() => {
-    toastMsg.value = '';
+    toastMsg.value = null;
   }, 3200);
 };
 
-const rightMode = ref('components'); // 'components' | 'properties'
+const activeLeftTool = ref('elements'); // 'elements' | 'properties'
 const activeCategory = ref('Semua');
 const categories = ['Semua', 'Bunga', 'Backdrop', 'Properti'];
-const zoomPercent = ref(100);
+const zoomLevel = ref(100);
 const showGrid = ref(true);
 const showPreviewModal = ref(false);
 const canvasBoardRef = ref(null);
-const selectedId = ref(null);
 
-const decorationComponents = [
-  { type: 'gebyok', name: 'Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 3500000, defaultTint: '#D4AF6B' },
-  { type: 'panel', name: 'Panel Backdrop Putih', category: 'Backdrop', width: 280, height: 140, price: 2000000, defaultTint: '#F8FAFC' },
-  { type: 'curtain', name: 'Tirai Dekorasi', category: 'Backdrop', width: 150, height: 130, price: 1200000, defaultTint: '#166534' },
-  { type: 'floral-center', name: 'Rangkaian Bunga Utama', category: 'Bunga', width: 210, height: 90, price: 2500000, defaultTint: '#FBCFE8' },
-  { type: 'standing-flower', name: 'Standing Flower', category: 'Bunga', width: 85, height: 140, price: 650000, defaultTint: '#FBCFE8' },
-  { type: 'bridal-sofa', name: 'Sofa Pengantin', category: 'Properti', width: 145, height: 80, price: 1000000, defaultTint: '#F8FAFC' },
-  { type: 'parent-chair', name: 'Kursi Orang Tua', category: 'Properti', width: 75, height: 75, price: 350000, defaultTint: '#F8FAFC' },
-  { type: 'spotlight', name: 'Lampu Sorot Panggung', category: 'Properti', width: 70, height: 70, price: 450000, defaultTint: '#D4AF6B' },
+const catalogComponents = [
+  { type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 2500000, defaultColor: '#D4AF6B' },
+  { type: 'backdrop_panel', name: 'Panel Backdrop Klasik', category: 'Backdrop', width: 240, height: 140, price: 1500000, defaultColor: '#EAE4D7' },
+  { type: 'tirai_emerald', name: 'Tirai Drapery Emerald', category: 'Backdrop', width: 150, height: 130, price: 850000, defaultColor: '#166534' },
+  { type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', category: 'Bunga', width: 200, height: 95, price: 1200000, defaultColor: '#FBCFE8' },
+  { type: 'standing_flower', name: 'Standing Flower Pilar', category: 'Bunga', width: 85, height: 135, price: 450000, defaultColor: '#F9A8D4' },
+  { type: 'sofa_pengantin', name: 'Sofa Pengantin Royal', category: 'Properti', width: 145, height: 75, price: 750000, defaultColor: '#FFFFFF' },
+  { type: 'kursi_vip', name: 'Kursi Orang Tua VIP', category: 'Properti', width: 70, height: 70, price: 250000, defaultColor: '#F8FAFC' },
+  { type: 'lighting_spot', name: 'Lampu Sorot Warm', category: 'Properti', width: 75, height: 75, price: 350000, defaultColor: '#FDE68A' },
 ];
 
 const filteredComponents = computed(() => {
-  if (activeCategory.value === 'Semua') return decorationComponents;
-  return decorationComponents.filter((c) => c.category === activeCategory.value);
+  if (activeCategory.value === 'Semua') return catalogComponents;
+  return catalogComponents.filter((c) => c.category === activeCategory.value);
 });
 
 const elements = ref([]);
-const history = ref([[]]);
+const selectedId = ref(null);
+const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
+const estimatedTotal = computed(() => elements.value.reduce((sum, el) => sum + (Number(el.price) || 0), 0));
+
+// Undo / Redo History
+const historyStack = ref([JSON.stringify([])]);
 const historyIndex = ref(0);
 
-const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
-
-const packageCategory = computed(() => {
-  if (elements.value.length === 0) return '-';
-  const hasBackdrop = elements.value.some((e) => e.category === 'Backdrop');
-  return hasBackdrop ? 'Dekorasi Pelaminan Custom' : 'Dekorasi Tambahan';
-});
-
-const totalEstimatedPrice = computed(() =>
-  elements.value.reduce((sum, item) => sum + (Number(item.price) || 0), 0)
-);
-
 const commitHistory = () => {
-  const snapshot = JSON.parse(JSON.stringify(elements.value));
-  history.value = history.value.slice(0, historyIndex.value + 1);
-  history.value.push(snapshot);
-  historyIndex.value = history.value.length - 1;
+  const snapshot = JSON.stringify(elements.value);
+  if (historyStack.value[historyIndex.value] === snapshot) return;
+  historyStack.value = historyStack.value.slice(0, historyIndex.value + 1);
+  historyStack.value.push(snapshot);
+  historyIndex.value = historyStack.value.length - 1;
 };
 
 const undo = () => {
   if (historyIndex.value <= 0) return;
-  historyIndex.value -= 1;
-  elements.value = JSON.parse(JSON.stringify(history.value[historyIndex.value]));
+  historyIndex.value--;
+  elements.value = JSON.parse(historyStack.value[historyIndex.value]);
   selectedId.value = null;
 };
 
 const redo = () => {
-  if (historyIndex.value >= history.value.length - 1) return;
-  historyIndex.value += 1;
-  elements.value = JSON.parse(JSON.stringify(history.value[historyIndex.value]));
+  if (historyIndex.value >= historyStack.value.length - 1) return;
+  historyIndex.value++;
+  elements.value = JSON.parse(historyStack.value[historyIndex.value]);
   selectedId.value = null;
 };
 
-const addElementToCanvas = (comp, x = null, y = null) => {
-  const uid = 'el-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-  const posX = x !== null ? Math.max(0, Math.round(x - comp.width / 2)) : 260 + ((elements.value.length * 24) % 140);
-  const posY = y !== null ? Math.max(0, Math.round(y - comp.height / 2)) : 120 + ((elements.value.length * 18) % 100);
-  elements.value.push({
+const adjustZoom = (delta) => {
+  zoomLevel.value = Math.min(150, Math.max(50, zoomLevel.value + delta));
+};
+
+const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
+  const uid = `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const offset = (elements.value.length % 5) * 18;
+  const newEl = {
     uid,
     type: comp.type,
     name: comp.name,
-    category: comp.category,
     price: comp.price,
-    x: posX,
-    y: posY,
     width: comp.width,
     height: comp.height,
+    x: xPos !== null ? Math.max(0, Math.round(xPos - comp.width / 2)) : 260 + offset,
+    y: yPos !== null ? Math.max(0, Math.round(yPos - comp.height / 2)) : 140 + offset,
     rotation: 0,
-    tint: comp.defaultTint,
+    color: comp.defaultColor,
     zIndex: elements.value.length + 1,
-  });
+  };
+  elements.value.push(newEl);
   selectedId.value = uid;
   commitHistory();
 };
 
-const loadStarterTemplate = () => {
-  const starter = [
-    { type: 'panel', x: 245, y: 110, width: 310, height: 150, zIndex: 1 },
-    { type: 'gebyok', x: 290, y: 75, width: 220, height: 155, zIndex: 2 },
-    { type: 'curtain', x: 165, y: 120, width: 130, height: 130, zIndex: 3 },
-    { type: 'curtain', x: 505, y: 120, width: 130, height: 130, zIndex: 3 },
-    { type: 'floral-center', x: 295, y: 175, width: 210, height: 85, zIndex: 4 },
-    { type: 'bridal-sofa', x: 328, y: 235, width: 145, height: 75, zIndex: 5 },
-    { type: 'parent-chair', x: 245, y: 240, width: 70, height: 70, zIndex: 5 },
-    { type: 'parent-chair', x: 485, y: 240, width: 70, height: 70, zIndex: 5 },
-    { type: 'standing-flower', x: 135, y: 190, width: 75, height: 125, zIndex: 6 },
-    { type: 'standing-flower', x: 590, y: 190, width: 75, height: 125, zIndex: 6 },
-  ];
-  elements.value = starter.map((s, idx) => {
-    const base = decorationComponents.find((c) => c.type === s.type);
-    return {
-      uid: 'starter-' + idx + '-' + Date.now(),
-      type: s.type,
-      name: base.name,
-      category: base.category,
-      price: base.price,
-      x: s.x,
-      y: s.y,
-      width: s.width,
-      height: s.height,
-      rotation: 0,
-      tint: base.defaultTint,
-      zIndex: s.zIndex,
-    };
-  });
-  selectedId.value = null;
-  commitHistory();
-  showToast('Template pelaminan contoh berhasil dimuat!');
-};
-
-let draggedPaletteComp = null;
-const handlePaletteDragStart = (comp, e) => {
-  draggedPaletteComp = comp;
-  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
-};
-
-const handleCanvasDrop = (e) => {
-  if (!draggedPaletteComp || !canvasBoardRef.value) return;
-  const rect = canvasBoardRef.value.getBoundingClientRect();
-  const scale = zoomPercent.value / 100;
-  const x = (e.clientX - rect.left) / scale;
-  const y = (e.clientY - rect.top) / scale;
-  addElementToCanvas(draggedPaletteComp, x, y);
-  draggedPaletteComp = null;
-};
-
-const selectElement = (uid) => {
-  selectedId.value = uid;
-};
-
-let dragState = null;
-const startDrag = (el, e) => {
-  selectedId.value = el.uid;
-  const scale = zoomPercent.value / 100;
-  dragState = {
-    mode: 'move',
-    el,
-    startX: e.clientX,
-    startY: e.clientY,
-    origX: el.x,
-    origY: el.y,
-    scale,
-    moved: false,
-  };
-};
-
-const startResize = (el, e) => {
-  const scale = zoomPercent.value / 100;
-  dragState = {
-    mode: 'resize',
-    el,
-    startX: e.clientX,
-    startY: e.clientY,
-    origW: el.width,
-    origH: el.height,
-    scale,
-    moved: false,
-  };
-};
-
-const handleWindowMouseMove = (e) => {
-  if (!dragState) return;
-  const dx = (e.clientX - dragState.startX) / dragState.scale;
-  const dy = (e.clientY - dragState.startY) / dragState.scale;
-  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) dragState.moved = true;
-
-  if (dragState.mode === 'move') {
-    dragState.el.x = Math.round(dragState.origX + dx);
-    dragState.el.y = Math.round(dragState.origY + dy);
-  } else if (dragState.mode === 'resize') {
-    dragState.el.width = Math.max(40, Math.round(dragState.origW + dx));
-    dragState.el.height = Math.max(40, Math.round(dragState.origH + dy));
+let draggedCatalogItem = null;
+const handleDragStart = (event, comp) => {
+  draggedCatalogItem = comp;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'copy';
   }
 };
 
-const handleWindowMouseUp = () => {
-  if (dragState?.moved) commitHistory();
-  dragState = null;
+const handleDropOnCanvas = (event) => {
+  if (!draggedCatalogItem || !canvasBoardRef.value) return;
+  const rect = canvasBoardRef.value.getBoundingClientRect();
+  const scale = zoomLevel.value / 100;
+  const x = (event.clientX - rect.left) / scale;
+  const y = (event.clientY - rect.top) / scale;
+  addComponentToCanvas(draggedCatalogItem, x, y);
+  draggedCatalogItem = null;
 };
 
-const bringToFront = (el) => {
-  const maxZ = Math.max(...elements.value.map((i) => i.zIndex || 1), 1);
-  el.zIndex = maxZ + 1;
+// Drag & Resize Elements inside Canvas
+const startDrag = (event, el) => {
+  selectedId.value = el.uid;
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const origX = el.x;
+  const origY = el.y;
+  const scale = zoomLevel.value / 100;
+
+  const onMove = (moveEvent) => {
+    el.x = Math.round(origX + (moveEvent.clientX - startX) / scale);
+    el.y = Math.round(origY + (moveEvent.clientY - startY) / scale);
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    commitHistory();
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+};
+
+const startResize = (event, el, corner) => {
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const origW = el.width;
+  const origH = el.height;
+  const origX = el.x;
+  const origY = el.y;
+  const scale = zoomLevel.value / 100;
+
+  const onMove = (moveEvent) => {
+    const dx = (moveEvent.clientX - startX) / scale;
+    const dy = (moveEvent.clientY - startY) / scale;
+    if (corner.includes('r')) el.width = Math.max(40, Math.round(origW + dx));
+    if (corner.includes('b')) el.height = Math.max(40, Math.round(origH + dy));
+    if (corner.includes('l')) {
+      const nextW = Math.max(40, Math.round(origW - dx));
+      el.x = Math.round(origX + (origW - nextW));
+      el.width = nextW;
+    }
+    if (corner.includes('t')) {
+      const nextH = Math.max(40, Math.round(origH - dy));
+      el.y = Math.round(origY + (origH - nextH));
+      el.height = nextH;
+    }
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    commitHistory();
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+};
+
+const changeLayer = (delta) => {
+  if (!selectedElement.value) return;
+  selectedElement.value.zIndex = Math.max(1, (selectedElement.value.zIndex || 1) + delta);
   commitHistory();
 };
 
-const sendToBack = (el) => {
-  el.zIndex = 1;
-  commitHistory();
-};
-
-const duplicateElement = (el) => {
-  const copy = { ...el, uid: 'el-' + Date.now(), x: el.x + 20, y: el.y + 20, zIndex: elements.value.length + 1 };
+const duplicateSelected = () => {
+  if (!selectedElement.value) return;
+  const copy = {
+    ...selectedElement.value,
+    uid: `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    x: selectedElement.value.x + 24,
+    y: selectedElement.value.y + 24,
+    zIndex: elements.value.length + 1,
+  };
   elements.value.push(copy);
   selectedId.value = copy.uid;
   commitHistory();
 };
 
-const deleteElement = (uid) => {
-  elements.value = elements.value.filter((e) => e.uid !== uid);
-  if (selectedId.value === uid) selectedId.value = null;
+const deleteSelected = () => {
+  if (!selectedId.value) return;
+  elements.value = elements.value.filter((e) => e.uid !== selectedId.value);
+  selectedId.value = null;
   commitHistory();
 };
 
 const resetCanvas = () => {
+  if (elements.value.length === 0) return;
   elements.value = [];
   selectedId.value = null;
   commitHistory();
-  showToast('Canvas berhasil dikosongkan.', 'warning');
+  showToast('Kanvas berhasil direset.', 'warning');
 };
 
-const adjustZoom = (delta) => {
-  zoomPercent.value = Math.min(150, Math.max(60, zoomPercent.value + delta));
-};
-
-const saveDesign = (notify = true) => {
+const saveDesign = () => {
   localStorage.setItem(
     'kalila_self_design_draft',
     JSON.stringify({
       elements: elements.value,
-      estimatedPrice: totalEstimatedPrice.value,
+      estimatedTotal: estimatedTotal.value,
       savedAt: new Date().toISOString(),
     })
   );
-  if (notify) showToast('Desain pelaminan Anda berhasil disimpan!');
+  showToast('Desain Self Design berhasil disimpan!', 'success');
 };
 
-const proceedToConfirmation = () => {
-  saveDesign(false);
+const openPreviewModal = () => {
+  showPreviewModal.value = true;
+};
+
+const proceedToConfirm = () => {
+  saveDesign();
   router.push('/booking');
-};
-
-const goBack = () => {
-  router.push('/');
 };
 
 const handleKeyDown = (e) => {
@@ -663,57 +634,93 @@ const handleKeyDown = (e) => {
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
     e.preventDefault();
     redo();
-  } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId.value && document.activeElement.tagName !== 'INPUT') {
-    deleteElement(selectedId.value);
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId.value) {
+    const tag = document.activeElement?.tagName?.toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') {
+      deleteSelected();
+    }
   }
 };
 
-const getComponentSvg = (type, tint = '#D4AF6B') => {
-  if (type === 'gebyok') {
-    return `<svg viewBox="0 0 220 150" class="w-full h-full"><polygon points="110,8 65,128 155,128" fill="${tint}" stroke="#FDE68A" stroke-width="2"/><polygon points="70,38 35,135 95,135" fill="${tint}" opacity="0.85"/><polygon points="150,38 125,135 185,135" fill="${tint}" opacity="0.85"/></svg>`;
+const getComponentSvg = (type, color = '#D4AF6B') => {
+  switch (type) {
+    case 'gunungan':
+      return `<svg viewBox="0 0 200 130" width="100%" height="100%" preserveAspectRatio="none">
+        <polygon points="100,6 56,120 144,120" fill="${color}" stroke="#FCE7A2" stroke-width="2"/>
+        <polygon points="62,32 32,120 92,120" fill="${color}" opacity="0.88" stroke="#FCE7A2" stroke-width="1.5"/>
+        <polygon points="138,32 108,120 168,120" fill="${color}" opacity="0.88" stroke="#FCE7A2" stroke-width="1.5"/>
+        <path d="M100,28 C88,52 88,82 100,108 C112,82 112,52 100,28 Z" fill="#181412" opacity="0.25"/>
+      </svg>`;
+    case 'backdrop_panel':
+      return `<svg viewBox="0 0 220 130" width="100%" height="100%" preserveAspectRatio="none">
+        <rect x="6" y="16" width="60" height="108" rx="4" fill="${color}" opacity="0.9" stroke="#D4AF6B" stroke-width="1.5"/>
+        <rect x="74" y="6" width="72" height="118" rx="4" fill="${color}" stroke="#D4AF6B" stroke-width="2"/>
+        <rect x="154" y="16" width="60" height="108" rx="4" fill="${color}" opacity="0.9" stroke="#D4AF6B" stroke-width="1.5"/>
+      </svg>`;
+    case 'tirai_emerald':
+      return `<svg viewBox="0 0 140 120" width="100%" height="100%" preserveAspectRatio="none">
+        <path d="M8,10 Q48,65 132,16 L132,110 L8,110 Z" fill="${color}" stroke="#4ADE80" stroke-opacity="0.35" stroke-width="1.5"/>
+        <path d="M8,24 Q54,78 132,32" fill="none" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2"/>
+      </svg>`;
+    case 'bunga_tengah':
+      return `<svg viewBox="0 0 180 80" width="100%" height="100%">
+        <circle cx="40" cy="46" r="18" fill="${color}"/>
+        <circle cx="68" cy="36" r="22" fill="#FFF1F2"/>
+        <circle cx="95" cy="32" r="24" fill="#FDE68A"/>
+        <circle cx="122" cy="38" r="21" fill="#FFF1F2"/>
+        <circle cx="146" cy="48" r="17" fill="${color}"/>
+        <circle cx="56" cy="54" r="12" fill="#86EFAC"/>
+        <circle cx="132" cy="54" r="12" fill="#86EFAC"/>
+      </svg>`;
+    case 'standing_flower':
+      return `<svg viewBox="0 0 80 130" width="100%" height="100%">
+        <rect x="34" y="54" width="12" height="68" rx="3" fill="#D4AF6B"/>
+        <rect x="22" y="116" width="36" height="8" rx="3" fill="#B99149"/>
+        <circle cx="40" cy="34" r="22" fill="${color}"/>
+        <circle cx="30" cy="44" r="14" fill="#FFF1F2"/>
+        <circle cx="50" cy="44" r="14" fill="#FDE68A"/>
+      </svg>`;
+    case 'sofa_pengantin':
+      return `<svg viewBox="0 0 140 70" width="100%" height="100%">
+        <rect x="14" y="14" width="112" height="36" rx="14" fill="${color}" stroke="#D4AF6B" stroke-width="2"/>
+        <rect x="8" y="34" width="124" height="22" rx="8" fill="${color}" stroke="#D4AF6B" stroke-width="2"/>
+        <line x1="22" y1="56" x2="22" y2="66" stroke="#D4AF6B" stroke-width="3"/>
+        <line x1="118" y1="56" x2="118" y2="66" stroke="#D4AF6B" stroke-width="3"/>
+      </svg>`;
+    case 'kursi_vip':
+      return `<svg viewBox="0 0 70 70" width="100%" height="100%">
+        <rect x="14" y="12" width="42" height="28" rx="10" fill="${color}" stroke="#D4AF6B" stroke-width="2"/>
+        <rect x="10" y="34" width="50" height="18" rx="6" fill="${color}" stroke="#D4AF6B" stroke-width="2"/>
+        <line x1="18" y1="52" x2="18" y2="62" stroke="#D4AF6B" stroke-width="2.5"/>
+        <line x1="52" y1="52" x2="52" y2="62" stroke="#D4AF6B" stroke-width="2.5"/>
+      </svg>`;
+    case 'lighting_spot':
+      return `<svg viewBox="0 0 70 70" width="100%" height="100%">
+        <polygon points="35,14 10,64 60,64" fill="${color}" opacity="0.28"/>
+        <circle cx="35" cy="14" r="9" fill="${color}" stroke="#FFFFFF" stroke-width="1.5"/>
+      </svg>`;
+    default:
+      return '';
   }
-  if (type === 'panel') {
-    return `<svg viewBox="0 0 280 140" class="w-full h-full"><rect x="10" y="14" width="260" height="116" rx="6" fill="${tint}" stroke="#D4AF6B" stroke-width="2"/><rect x="26" y="28" width="54" height="88" rx="3" fill="rgba(0,0,0,0.08)"/><rect x="200" y="28" width="54" height="88" rx="3" fill="rgba(0,0,0,0.08)"/></svg>`;
-  }
-  if (type === 'curtain') {
-    return `<svg viewBox="0 0 150 130" class="w-full h-full"><path d="M12,15 Q75,78 138,24 L138,118 L12,118 Z" fill="${tint}" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/></svg>`;
-  }
-  if (type === 'floral-center') {
-    return `<svg viewBox="0 0 210 90" class="w-full h-full"><circle cx="45" cy="52" r="20" fill="${tint}"/><circle cx="78" cy="40" r="24" fill="#FFF1F2"/><circle cx="105" cy="36" r="26" fill="#FDE68A"/><circle cx="135" cy="40" r="24" fill="#FFF1F2"/><circle cx="165" cy="52" r="20" fill="${tint}"/><ellipse cx="105" cy="64" rx="82" ry="14" fill="#166534" opacity="0.7"/></svg>`;
-  }
-  if (type === 'standing-flower') {
-    return `<svg viewBox="0 0 85 140" class="w-full h-full"><rect x="38" y="45" width="9" height="85" rx="3" fill="#D4AF6B"/><circle cx="42" cy="34" r="22" fill="${tint}"/><circle cx="32" cy="42" r="14" fill="#FFF1F2"/><circle cx="52" cy="42" r="14" fill="#DCFCE7"/></svg>`;
-  }
-  if (type === 'bridal-sofa') {
-    return `<svg viewBox="0 0 145 80" class="w-full h-full"><rect x="12" y="20" width="121" height="44" rx="14" fill="${tint}" stroke="#D4AF6B" stroke-width="2"/><rect x="22" y="44" width="101" height="16" rx="4" fill="rgba(0,0,0,0.06)"/><line x1="26" y1="64" x2="26" y2="74" stroke="#D4AF6B" stroke-width="3"/><line x1="119" y1="64" x2="119" y2="74" stroke="#D4AF6B" stroke-width="3"/></svg>`;
-  }
-  if (type === 'parent-chair') {
-    return `<svg viewBox="0 0 75 75" class="w-full h-full"><rect x="14" y="14" width="47" height="42" rx="12" fill="${tint}" stroke="#D4AF6B" stroke-width="2"/><line x1="22" y1="56" x2="22" y2="66" stroke="#D4AF6B" stroke-width="2.5"/><line x1="53" y1="56" x2="53" y2="66" stroke="#D4AF6B" stroke-width="2.5"/></svg>`;
-  }
-  return `<svg viewBox="0 0 70 70" class="w-full h-full"><polygon points="35,10 12,58 58,58" fill="${tint}" opacity="0.35"/><circle cx="35" cy="14" r="9" fill="${tint}" stroke="#FFF" stroke-width="1.5"/></svg>`;
 };
 
 onMounted(() => {
-  window.addEventListener('mousemove', handleWindowMouseMove);
-  window.addEventListener('mouseup', handleWindowMouseUp);
   window.addEventListener('keydown', handleKeyDown);
   try {
-    const saved = localStorage.getItem('kalila_self_design_draft');
-    if (saved) {
-      const parsed = JSON.parse(saved);
+    const raw = localStorage.getItem('kalila_self_design_draft');
+    if (raw) {
+      const parsed = JSON.parse(raw);
       if (Array.isArray(parsed.elements) && parsed.elements.length > 0) {
         elements.value = parsed.elements;
         commitHistory();
       }
     }
   } catch {
-    // Abaikan draft rusak
+    // Abaikan draft korup
   }
 });
 
 onUnmounted(() => {
-  window.removeEventListener('mousemove', handleWindowMouseMove);
-  window.removeEventListener('mouseup', handleWindowMouseUp);
   window.removeEventListener('keydown', handleKeyDown);
 });
 </script>
@@ -723,30 +730,117 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #0f0e0f;
-  color: #f8fafc;
-  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  background: #12100f;
+  color: #f5f5f4;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   overflow: hidden;
 }
 
 .sd-toast {
   position: fixed;
-  top: 70px;
+  top: 72px;
   right: 24px;
   z-index: 9999;
   padding: 10px 16px;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid rgba(223, 186, 115, 0.4);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
-.sd-toast.success { background: #14532d; color: #dcfce7; border: 1px solid #22c55e; }
-.sd-toast.warning { background: #78350f; color: #fef3c7; border: 1px solid #f59e0b; }
+.sd-toast.success { border-color: #10b981; background: #064e3b; }
+.sd-toast.warning { border-color: #f59e0b; background: #78350f; }
 
-/* TOPBAR */
+/* TOP BAR */
 .sd-topbar {
-  height: 58px;
-  background: #171311;
+  height: 62px;
+  background: linear-gradient(90deg, #1b1512 0%, #241c17 50%, #171311 100%);
+  border-bottom: 1px solid rgba(223, 186, 115, 0.22);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.sd-topbar-left { display: flex; align-items: center; gap: 28px; }
+.sd-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.sd-logo-img { height: 32px; width: auto; object-fit: contain; }
+.sd-brand-text { display: flex; flex-direction: column; }
+.brand-name { font-family: Georgia, serif; font-size: 15px; letter-spacing: 2px; color: #dfba73; font-weight: 600; }
+.brand-sub { font-size: 9px; letter-spacing: 1.5px; color: #a8a29e; }
+
+.sd-back-link {
+  display: inline-flex; align-items: center; gap: 7px;
+  color: #e7e5e4; text-decoration: none; font-size: 13px; font-weight: 500;
+  padding: 6px 12px; border-radius: 8px; transition: background 0.2s;
+}
+.sd-back-link:hover { background: rgba(255, 255, 255, 0.08); color: #dfba73; }
+
+.sd-user-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(223, 186, 115, 0.3);
+  font-size: 12px; font-weight: 600; color: #f5f5f4;
+}
+.user-avatar-dot {
+  width: 22px; height: 22px; border-radius: 50%; background: #a67c46; color: #111;
+  display: grid; place-items: center; font-size: 10px; font-weight: 800;
+}
+
+/* WORKSPACE */
+.sd-workspace { display: flex; flex: 1; min-height: 0; }
+
+/* LEFT SIDEBAR */
+.sd-left-sidebar {
+  width: 220px;
+  background: linear-gradient(180deg, #1d1714 0%, #141110 100%);
+  border-right: 1px solid rgba(223, 186, 115, 0.16);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.sd-sidebar-intro { padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 16px; }
+.intro-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.spark-icon { color: #dfba73; font-size: 14px; }
+.sd-sidebar-intro h1 { font-size: 16px; font-weight: 700; margin: 0; color: #ffffff; }
+.sd-sidebar-intro p { font-size: 11px; color: #a8a29e; margin: 0; line-height: 1.45; }
+
+.sd-sidebar-nav { display: flex; flex-direction: column; gap: 8px; }
+.sd-nav-btn {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
+  background: transparent; color: #d6d3d1; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.18s;
+}
+.sd-nav-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+.sd-nav-btn.active {
+  background: linear-gradient(135deg, rgba(166, 124, 70, 0.35), rgba(212, 175, 107, 0.18));
+  border-color: rgba(223, 186, 115, 0.55);
+  color: #fde68a;
+}
+.sd-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.sd-nav-btn.danger-hover:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+
+.undo-redo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sd-nav-btn.half { padding: 9px 8px; justify-content: center; font-size: 11px; background: rgba(255, 255, 255, 0.03); }
+.sd-sidebar-ornament { margin-top: auto; padding-top: 16px; }
+
+/* CENTER STAGE (NIGHT MODE) */
+.sd-center-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #141316;
+}
+
+.sd-canvas-toolbar {
+  height: 54px;
+  background: #1a181c;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding: 0 20px;
   display: flex;
@@ -754,195 +848,179 @@ onUnmounted(() => {
   justify-content: space-between;
   flex-shrink: 0;
 }
-.sd-topbar-left { display: flex; align-items: center; gap: 14px; }
-.sd-logo-img { height: 32px; width: auto; object-fit: contain; }
-.sd-divider-v { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); }
-.sd-back-btn {
+.toolbar-left-controls { display: flex; align-items: center; gap: 10px; }
+.zoom-select {
+  height: 32px; padding: 0 10px; border-radius: 8px;
+  background: #242128; border: 1px solid rgba(255, 255, 255, 0.12); color: #f5f5f4; font-size: 12px; font-weight: 600;
+}
+.zoom-btn-group { display: flex; gap: 4px; }
+.icon-ctrl-btn {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: #242128; border: 1px solid rgba(255, 255, 255, 0.12); color: #e7e5e4; font-size: 15px; cursor: pointer;
+}
+.icon-ctrl-btn:hover { border-color: #dfba73; color: #dfba73; }
+.toolbar-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; }
+
+.grid-toggle-pill {
   display: inline-flex; align-items: center; gap: 8px;
-  background: transparent; border: none; color: #cbd5e1; font-size: 13px; font-weight: 500; cursor: pointer;
+  padding: 5px 12px; border-radius: 8px;
+  background: #242128; border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px; font-weight: 600; color: #e7e5e4; cursor: pointer;
 }
-.sd-back-btn:hover { color: #dfba73; }
-.sd-user-pill {
-  display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px;
-  border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+.sr-only { display: none; }
+.switch-track {
+  width: 32px; height: 18px; border-radius: 999px; background: #3f3f46; padding: 2px; transition: background 0.2s; display: flex; align-items: center;
 }
-.sd-user-avatar {
-  width: 26px; height: 26px; border-radius: 50%; background: #d4af6b; color: #111;
-  display: grid; place-items: center; font-size: 11px; font-weight: 800;
-}
-.sd-user-name { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+.switch-track.on { background: #b48a52; }
+.switch-thumb { width: 14px; height: 14px; border-radius: 50%; background: #ffffff; transition: transform 0.2s; }
+.switch-track.on .switch-thumb { transform: translateX(14px); }
 
-/* WORKSPACE */
-.sd-workspace { display: flex; flex: 1; min-height: 0; }
+.btn-save-design {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 9px; border: none;
+  background: linear-gradient(135deg, #c59b61, #a67c46); color: #111111;
+  font-size: 12px; font-weight: 700; cursor: pointer; transition: filter 0.2s;
+}
+.btn-save-design:hover { filter: brightness(1.08); }
 
-/* LEFT RAIL */
-.sd-left-rail {
-  width: 225px;
-  background: #1a1512;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 18px 14px;
+/* NIGHT-MODE CANVAS VIEWPORT */
+.sd-canvas-viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #1c1a20 0%, #100f12 100%);
+}
+
+.sd-canvas-board {
   position: relative;
+  width: 820px;
+  height: 460px;
+  background: #17151a;
+  border: 1px solid rgba(223, 186, 115, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
   flex-shrink: 0;
 }
-.sd-rail-head { padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 14px; }
-.sd-rail-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #fff; }
-.sd-spark { color: #dfba73; }
-.sd-rail-sub { font-size: 11px; color: #94a3b8; margin: 4px 0 0; line-height: 1.45; }
-
-.sd-rail-menu { display: flex; flex-direction: column; gap: 8px; }
-.sd-rail-btn {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
-  border-radius: 10px; border: 1px solid transparent; background: transparent;
-  color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+.sd-canvas-board.with-grid {
+  background-image:
+    linear-gradient(to right, rgba(223, 186, 115, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 186, 115, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
-.sd-rail-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
-.sd-rail-btn.active {
-  background: linear-gradient(90deg, rgba(212, 175, 107, 0.28), rgba(212, 175, 107, 0.08));
-  border-color: rgba(212, 175, 107, 0.45);
-  color: #f8e2a6;
-}
-.sd-rail-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-.sd-rail-btn.danger-hover:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.1); }
-.sd-undo-redo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.sd-rail-btn.compact { justify-content: center; padding: 9px 6px; font-size: 12px; background: rgba(255,255,255,0.03); }
-.sd-rail-watermark { position: absolute; left: 8px; bottom: 8px; pointer-events: none; }
 
-/* CENTER NIGHT CANVAS */
-.sd-center-area {
-  flex: 1;
+.stage-floor-line {
+  position: absolute;
+  bottom: 22px;
+  left: 40px;
+  right: 40px;
+  border-top: 1px dashed rgba(223, 186, 115, 0.25);
+  text-align: center;
+  padding-top: 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(223, 186, 115, 0.45);
+  pointer-events: none;
+}
+
+.canvas-empty-hint {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  background: #100f10;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #a8a29e;
+  font-size: 13px;
+  pointer-events: none;
 }
-.sd-canvas-toolbar {
-  height: 52px;
-  background: #171516;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 0 18px;
+.empty-badge {
+  padding: 4px 12px; border-radius: 999px;
+  background: rgba(223, 186, 115, 0.12); border: 1px solid rgba(223, 186, 115, 0.3);
+  color: #dfba73; font-size: 11px; font-weight: 700;
+}
+
+.canvas-el {
+  position: absolute;
+  cursor: move;
+  user-select: none;
+}
+.canvas-el.selected {
+  outline: 1.5px solid #dfba73;
+  outline-offset: 2px;
+}
+.el-svg-wrap { width: 100%; height: 100%; pointer-events: none; }
+.el-label-tag {
+  position: absolute; top: -22px; left: 0;
+  background: #dfba73; color: #111; font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none;
+}
+.handle {
+  position: absolute; width: 9px; height: 9px; background: #ffffff; border: 1.5px solid #dfba73; border-radius: 2px;
+}
+.handle.tl { top: -5px; left: -5px; cursor: nwse-resize; }
+.handle.tr { top: -5px; right: -5px; cursor: nesw-resize; }
+.handle.bl { bottom: -5px; left: -5px; cursor: nesw-resize; }
+.handle.br { bottom: -5px; right: -5px; cursor: nwse-resize; }
+
+/* BOTTOM BAR */
+.sd-bottom-bar {
+  height: 58px;
+  background: #1a181c;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
 }
-.sd-toolbar-left { display: flex; align-items: center; gap: 10px; }
-.sd-zoom-select {
-  height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #201d1e; color: #f8fafc; font-size: 12px; font-weight: 600;
-}
-.sd-zoom-btns { display: flex; gap: 4px; }
-.sd-tool-icon-btn {
-  width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #201d1e; color: #f8fafc; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.sd-tool-icon-btn:hover { border-color: #dfba73; color: #dfba73; }
-.sd-tool-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.1); margin: 0 4px; }
-.sd-grid-toggle {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px;
-  border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: #201d1e;
-  font-size: 12px; color: #cbd5e1; cursor: pointer;
-}
-.sd-switch {
-  width: 34px; height: 18px; border-radius: 999px; background: #334155;
-  padding: 2px; display: flex; align-items: center; transition: background 0.2s;
-}
-.sd-switch.on { background: #c59b52; justify-content: flex-end; }
-.sd-switch-knob { width: 14px; height: 14px; border-radius: 50%; background: #ffffff; }
-.sr-only { display: none; }
+.bottom-info-group { display: flex; align-items: center; gap: 14px; font-size: 12px; color: #a8a29e; }
+.info-title { font-weight: 700; color: #f5f5f4; }
+.info-sep { color: rgba(255, 255, 255, 0.15); }
+.price-gold { color: #dfba73; }
+.bottom-cta-group { display: flex; align-items: center; gap: 10px; }
 
-.sd-save-btn {
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
-  border-radius: 9px; border: none; background: #c59b52; color: #111111;
-  font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+.btn-preview-outline {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 9px;
+  background: transparent; border: 1px solid rgba(223, 186, 115, 0.4); color: #dfba73;
+  font-size: 12px; font-weight: 600; cursor: pointer;
 }
-.sd-save-btn:hover { background: #dfba73; }
+.btn-preview-outline:hover { background: rgba(223, 186, 115, 0.1); }
 
-.sd-stage-viewport {
-  flex: 1;
-  overflow: auto;
-  padding: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.btn-confirm-gold {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 9px; border: none;
+  background: linear-gradient(135deg, #c59b61, #a67c46); color: #111111;
+  font-size: 12px; font-weight: 700; cursor: pointer;
 }
-.sd-canvas-board {
-  position: relative;
-  width: 800px;
-  height: 430px;
-  background-color: #161415;
-  border: 1px solid rgba(223, 186, 115, 0.28);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-  overflow: hidden;
-  transform-origin: center center;
-  transition: transform 0.15s ease;
-  flex-shrink: 0;
-}
-.sd-canvas-board.with-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
+.btn-confirm-gold:hover { filter: brightness(1.08); }
 
-.sd-empty-hint {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
-}
-.sd-empty-icon { font-size: 28px; color: #dfba73; }
-.sd-empty-hint p { margin: 0; font-size: 13px; color: #94a3b8; max-width: 320px; }
-.sd-preset-btn {
-  padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(223, 186, 115, 0.45);
-  background: rgba(223, 186, 115, 0.12); color: #dfba73; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.sd-preset-btn:hover { background: rgba(223, 186, 115, 0.22); }
-
-.sd-canvas-item {
-  position: absolute;
-  cursor: move;
-  user-select: none;
-  border: 1.5px dashed transparent;
-}
-.sd-canvas-item.static { cursor: default; }
-.sd-canvas-item.selected { border-color: #dfba73; }
-.sd-item-visual { width: 100%; height: 100%; pointer-events: none; }
-.sd-handle {
-  position: absolute; width: 8px; height: 8px; border-radius: 2px;
-  background: #ffffff; border: 1.5px solid #dfba73;
-}
-.sd-handle.tl { top: -4px; left: -4px; }
-.sd-handle.tr { top: -4px; right: -4px; }
-.sd-handle.bl { bottom: -4px; left: -4px; }
-.sd-handle.br { bottom: -4px; right: -4px; }
-.resize-cursor { cursor: nwse-resize; }
-.sd-item-del {
-  position: absolute; -top: 10px; top: -10px; right: -10px;
-  width: 20px; height: 20px; border-radius: 50%; border: none;
-  background: #ef4444; color: #ffffff; font-size: 10px; cursor: pointer;
-}
-
-/* RIGHT SIDEBAR */
+/* RIGHT PANEL (NIGHT THEME) */
 .sd-right-panel {
-  width: 300px;
-  background: #171516;
+  width: 290px;
+  background: #18161a;
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  overflow: hidden;
 }
-.sd-right-header { padding: 16px 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-.sd-right-header h3 { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #ffffff; }
-.sd-cat-tabs { display: flex; gap: 14px; }
-.sd-cat-tab {
-  padding: 7px 2px; border: none; background: transparent; color: #94a3b8;
-  font-size: 12px; font-weight: 600; border-bottom: 2px solid transparent; cursor: pointer;
-}
-.sd-cat-tab.active { color: #dfba73; border-bottom-color: #dfba73; }
+.right-panel-header { padding: 18px 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.right-panel-header h2 { font-size: 15px; font-weight: 700; margin: 0 0 12px; color: #ffffff; }
+.prop-sub { font-size: 11px; color: #a8a29e; margin: -6px 0 14px; }
 
-.sd-comp-grid {
+.cat-tabs { display: flex; gap: 14px; }
+.cat-tab-btn {
+  padding: 8px 2px; border: none; background: transparent;
+  font-size: 12px; font-weight: 600; color: #a8a29e; border-bottom: 2px solid transparent; cursor: pointer;
+}
+.cat-tab-btn.active { color: #dfba73; border-bottom-color: #dfba73; }
+
+.components-grid {
   flex: 1;
   overflow-y: auto;
   padding: 14px;
@@ -951,87 +1029,80 @@ onUnmounted(() => {
   gap: 10px;
   align-content: start;
 }
-.sd-comp-card {
-  background: #201d1e;
+.comp-card {
+  background: #221f26;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 10px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.18s;
 }
-.sd-comp-card:hover { border-color: #dfba73; transform: translateY(-1px); }
-.sd-comp-thumb { width: 100%; height: 64px; display: flex; align-items: center; justify-content: center; }
-.sd-comp-name { font-size: 11px; font-weight: 600; color: #f1f5f9; text-align: center; }
-.sd-comp-price { font-size: 10px; color: #dfba73; }
+.comp-card:hover { border-color: #dfba73; transform: translateY(-2px); background: #29252e; }
+.comp-thumb { height: 64px; display: flex; align-items: center; justify-content: center; }
+.comp-meta { display: flex; flex-direction: column; gap: 2px; }
+.comp-name { font-size: 11px; font-weight: 600; color: #f5f5f4; line-height: 1.25; }
+.comp-price { font-size: 10px; color: #dfba73; font-weight: 600; }
 
-.sd-prop-empty { padding: 28px 18px; text-align: center; font-size: 12px; color: #94a3b8; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-.sd-prop-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
-.sd-prop-badge { font-size: 12px; font-weight: 700; color: #dfba73; background: rgba(223, 186, 115, 0.12); padding: 6px 10px; border-radius: 8px; }
-.sd-prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sd-prop-field { display: flex; flex-direction: column; gap: 4px; }
-.sd-prop-field label { font-size: 11px; color: #94a3b8; }
-.sd-prop-input {
-  padding: 7px 9px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #221f20; color: #ffffff; font-size: 12px;
+/* PROPERTIES */
+.prop-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.prop-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.prop-field { display: flex; flex-direction: column; gap: 5px; }
+.prop-field label { font-size: 11px; font-weight: 600; color: #a8a29e; }
+.prop-input {
+  width: 100%; padding: 7px 10px; border-radius: 7px;
+  background: #242128; border: 1px solid rgba(255, 255, 255, 0.12); color: #ffffff; font-size: 12px;
 }
-.sd-range { width: 100%; }
-.sd-tint-row { display: flex; gap: 8px; }
-.sd-tint-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-.sd-tint-dot.active { border-color: #dfba73; }
-.sd-prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sd-prop-btn {
-  padding: 7px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #221f20; color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer;
-}
-.sd-prop-btn.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+.prop-range { width: 100%; accent-color: #dfba73; }
+.prop-color-row { display: flex; align-items: center; gap: 10px; }
+.prop-color-input { width: 38px; height: 30px; border: none; background: transparent; cursor: pointer; }
+.color-hex { font-size: 12px; font-family: monospace; color: #d6d3d1; }
 
-/* BOTTOM BAR */
-.sd-bottom-bar {
-  height: 58px;
-  background: #171516;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
+.prop-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.prop-act-btn {
+  padding: 8px; border-radius: 8px; background: #242128;
+  border: 1px solid rgba(255, 255, 255, 0.12); color: #f5f5f4; font-size: 11px; font-weight: 600; cursor: pointer;
 }
-.sd-bottom-info { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #cbd5e1; }
-.sd-detail-label { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
-.sd-info-icon {
-  width: 15px; height: 15px; border-radius: 50%; border: 1px solid #94a3b8;
-  display: grid; place-items: center; font-size: 10px; color: #94a3b8;
-}
-.sd-meta-sep { color: rgba(255, 255, 255, 0.15); }
-.text-gold { color: #dfba73; }
-.sd-bottom-actions { display: flex; align-items: center; gap: 10px; }
-.sd-btn-outline {
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
-  border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.16); background: transparent;
-  color: #f1f5f9; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.sd-btn-primary {
-  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px;
-  border-radius: 9px; border: none; background: #c59b52; color: #111111;
-  font-size: 12px; font-weight: 700; cursor: pointer;
-}
-.sd-btn-primary:hover { background: #dfba73; }
+.prop-act-btn:hover { border-color: #dfba73; }
+.prop-act-btn.del { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+.prop-act-btn.del:hover { background: rgba(239, 68, 68, 0.18); }
 
-/* MODAL */
+.prop-empty {
+  padding: 32px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  font-size: 12px; color: #a8a29e;
+}
+.btn-back-to-comp {
+  padding: 8px 14px; border-radius: 8px; background: #dfba73; color: #111; border: none; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+
+/* MODAL PREVIEW */
 .sd-modal-backdrop {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 9000;
-  display: grid; place-items: center; padding: 20px;
+  position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
 }
-.sd-preview-modal {
-  background: #171516; border: 1px solid rgba(223, 186, 115, 0.35); border-radius: 16px;
-  padding: 18px; max-width: 860px; width: 100%;
+.sd-modal-card {
+  width: 100%; max-width: 880px; background: #18161a; border: 1px solid rgba(223, 186, 115, 0.35);
+  border-radius: 16px; overflow: hidden; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
 }
-.sd-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.sd-modal-head h3 { margin: 0; font-size: 16px; color: #dfba73; }
-.sd-modal-close { border: none; background: transparent; color: #94a3b8; font-size: 18px; cursor: pointer; }
-.sd-preview-stage { position: relative; width: 800px; max-width: 100%; height: 430px; margin: 0 auto; background: #121011; border-radius: 12px; overflow: hidden; }
+.sd-modal-header {
+  padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.sd-modal-header h3 { margin: 0; font-size: 16px; color: #ffffff; }
+.sd-modal-header p { margin: 2px 0 0; font-size: 12px; color: #dfba73; }
+.modal-close-btn { border: none; background: transparent; color: #a8a29e; font-size: 18px; cursor: pointer; }
+.sd-preview-stage { padding: 20px; overflow: auto; display: flex; justify-content: center; background: #100f12; }
+.sd-preview-board { position: relative; width: 820px; height: 460px; background: #17151a; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+.sd-modal-footer {
+  padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+@media (max-width: 1024px) {
+  .sd-shell { height: auto; }
+  .sd-workspace { flex-direction: column; }
+  .sd-left-sidebar, .sd-right-panel { width: 100%; border: none; }
+}
 </style>
