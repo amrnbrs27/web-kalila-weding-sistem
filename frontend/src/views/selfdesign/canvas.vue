@@ -12,10 +12,6 @@
       <div class="sd-topbar-left">
         <router-link to="/" class="sd-brand">
           <img :src="logoImg" alt="Kalila" class="sd-logo-img" />
-          <div class="sd-brand-text">
-            <span class="brand-name">KALILA</span>
-            <span class="brand-sub">CATERING &amp; DEKORASI</span>
-          </div>
         </router-link>
 
         <router-link to="/" class="sd-back-link">
@@ -187,14 +183,8 @@
             @drop="handleDropOnCanvas"
             @mousedown.self="selectedId = null"
           >
-            <!-- Subtle Stage Floor Guide -->
-            <div class="stage-floor-line" @mousedown.self="selectedId = null">
-              <span>AREA PANGGUNG PELAMINAN (12m × 4m)</span>
-            </div>
-
             <!-- Empty State Hint -->
             <div v-if="elements.length === 0" class="canvas-empty-hint" @mousedown.self="selectedId = null">
-              <div class="empty-badge">✦ Kanvas Mode Malam</div>
               <p>Klik atau seret komponen dekorasi dari panel kanan ke area kanvas ini.</p>
             </div>
 
@@ -357,6 +347,29 @@
       </aside>
     </div>
 
+    <!-- ==================== POPUP PERINGATAN LOGIN & BOOKING ==================== -->
+    <div v-if="showAccessGateModal" class="sd-modal-backdrop" @click.self="showAccessGateModal = false">
+      <div class="sd-gate-modal">
+        <div class="gate-icon-circle">🔒</div>
+        <h3>Akses Fitur Self Design Terkunci</h3>
+        <p v-if="!authStore.isAuthenticated">
+          Untuk menggunakan komponen Self Design, Anda <strong>wajib login akun</strong> terlebih dahulu dan melakukan <strong>pembayaran booking tanggal</strong>.
+        </p>
+        <p v-else>
+          Untuk menggunakan komponen Self Design, Anda wajib melakukan <strong>booking tanggal &amp; pembayaran DP</strong> terlebih dahulu.
+        </p>
+        <div class="gate-actions">
+          <button type="button" class="btn-preview-outline" @click="showAccessGateModal = false">Tutup</button>
+          <router-link v-if="!authStore.isAuthenticated" to="/login" class="btn-confirm-gold">
+            Login Akun →
+          </router-link>
+          <router-link v-else to="/booking" class="btn-confirm-gold">
+            Booking &amp; Bayar DP →
+          </router-link>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== MODAL PREVIEW DESAIN ==================== -->
     <div v-if="showPreviewModal" class="sd-modal-backdrop" @click.self="showPreviewModal = false">
       <div class="sd-modal-card">
@@ -401,6 +414,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
+import { bookingApi } from '../../api/booking';
 import logoImg from '../../assets/logo.png';
 
 const router = useRouter();
@@ -423,7 +437,21 @@ const categories = ['Semua', 'Bunga', 'Backdrop', 'Properti'];
 const zoomLevel = ref(100);
 const showGrid = ref(true);
 const showPreviewModal = ref(false);
+const showAccessGateModal = ref(false);
+const hasPaidBooking = ref(false);
 const canvasBoardRef = ref(null);
+
+const canUseSelfDesign = computed(() => {
+  if (!authStore.isAuthenticated) return false;
+  if (authStore.userRole === 'admin') return true;
+  return hasPaidBooking.value;
+});
+
+const ensureDesignAccess = () => {
+  if (canUseSelfDesign.value) return true;
+  showAccessGateModal.value = true;
+  return false;
+};
 
 const catalogComponents = [
   { type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 2500000, defaultColor: '#D4AF6B' },
@@ -477,6 +505,7 @@ const adjustZoom = (delta) => {
 };
 
 const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
+  if (!ensureDesignAccess()) return;
   const uid = `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const offset = (elements.value.length % 5) * 18;
   const newEl = {
@@ -506,6 +535,10 @@ const handleDragStart = (event, comp) => {
 };
 
 const handleDropOnCanvas = (event) => {
+  if (!ensureDesignAccess()) {
+    draggedCatalogItem = null;
+    return;
+  }
   if (!draggedCatalogItem || !canvasBoardRef.value) return;
   const rect = canvasBoardRef.value.getBoundingClientRect();
   const scale = zoomLevel.value / 100;
@@ -704,8 +737,23 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown);
+  if (authStore.isAuthenticated && authStore.userRole !== 'admin') {
+    try {
+      const res = await bookingApi.getMyBookings({ limit: 20 });
+      const list = res?.data?.items || res?.data?.bookings || (Array.isArray(res?.data) ? res.data : []);
+      hasPaidBooking.value = list.some((b) =>
+        ['menunggu_verifikasi', 'terkonfirmasi', 'berlangsung', 'selesai'].includes(b.status) ||
+        Number(b.paidAmount || 0) > 0
+      );
+    } catch {
+      hasPaidBooking.value = false;
+    }
+  }
+  if (!canUseSelfDesign.value) {
+    showAccessGateModal.value = true;
+  }
   try {
     const raw = localStorage.getItem('kalila_self_design_draft');
     if (raw) {
@@ -883,27 +931,28 @@ onUnmounted(() => {
 }
 .btn-save-design:hover { filter: brightness(1.08); }
 
-/* NIGHT-MODE CANVAS VIEWPORT */
+/* NIGHT-MODE FULL CANVAS VIEWPORT */
 .sd-canvas-viewport {
   flex: 1;
   overflow: auto;
-  padding: 20px;
+  padding: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at center, #1c1a20 0%, #100f12 100%);
+  align-items: stretch;
+  justify-content: stretch;
+  background: #141316;
 }
 
 .sd-canvas-board {
   position: relative;
-  width: 820px;
-  height: 460px;
-  background: #17151a;
-  border: 1px solid rgba(223, 186, 115, 0.22);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  background: #141316;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   overflow: hidden;
-  flex-shrink: 0;
+  flex: 1;
 }
 .sd-canvas-board.with-grid {
   background-image:
@@ -912,36 +961,15 @@ onUnmounted(() => {
   background-size: 28px 28px;
 }
 
-.stage-floor-line {
-  position: absolute;
-  bottom: 22px;
-  left: 40px;
-  right: 40px;
-  border-top: 1px dashed rgba(223, 186, 115, 0.25);
-  text-align: center;
-  padding-top: 6px;
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: rgba(223, 186, 115, 0.45);
-  pointer-events: none;
-}
-
 .canvas-empty-hint {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   color: #a8a29e;
   font-size: 13px;
   pointer-events: none;
-}
-.empty-badge {
-  padding: 4px 12px; border-radius: 999px;
-  background: rgba(223, 186, 115, 0.12); border: 1px solid rgba(223, 186, 115, 0.3);
-  color: #dfba73; font-size: 11px; font-weight: 700;
 }
 
 .canvas-el {
@@ -1099,6 +1127,32 @@ onUnmounted(() => {
   padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex; justify-content: flex-end; gap: 10px;
 }
+
+.sd-gate-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #18161a;
+  border: 1px solid rgba(223, 186, 115, 0.45);
+  border-radius: 18px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+.gate-icon-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(223, 186, 115, 0.14);
+  border: 1px solid rgba(223, 186, 115, 0.4);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  margin: 0 auto 14px;
+}
+.sd-gate-modal h3 { margin: 0 0 8px; font-size: 17px; color: #ffffff; }
+.sd-gate-modal p { margin: 0 0 20px; font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+.gate-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.gate-actions a { text-decoration: none; }
 
 @media (max-width: 1024px) {
   .sd-shell { height: auto; }
