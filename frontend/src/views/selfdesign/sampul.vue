@@ -185,9 +185,9 @@
                         :src="weddingStagePhoto"
                         alt="Preview Kanvas Self Design Kalila"
                         loading="lazy"
-                        class="w-full h-[210px] sm:h-[245px] object-cover object-center"
+                        class="w-full h-[220px] sm:h-[260px] object-contain bg-[#251B18]"
                       />
-                      <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
 
                       <!-- Selection Corner Handles -->
                       <span class="absolute top-1.5 left-1.5 w-2.5 h-2.5 rounded-sm bg-white border border-[#DFBA73]"></span>
@@ -227,7 +227,7 @@
 </template>
 
 <script setup>
-import weddingStagePhoto from "../../assets/wedding-package-bg.jpg";
+import weddingStagePhoto from "../../assets/self-design-stage.jpg";
 
 defineProps({
   targetRoute: {
