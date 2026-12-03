@@ -518,6 +518,46 @@ onUnmounted(() => {
   if (notifPollTimer) clearInterval(notifPollTimer)
 })
 
+// Diagram Lingkaran Pesanan Dekorasi vs Catering Bulan Ini
+const monthlyCategoryStats = computed(() => {
+  const now = new Date()
+  const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const list = allBookings.value || []
+
+  let dekorCount = 0
+  let cateringCount = 0
+
+  list.forEach((b) => {
+    if ((b.status || '').toLowerCase() === 'dibatalkan') return
+    const dateStr = String(b.eventDate || b.createdAt || '')
+    if (!dateStr.startsWith(curPrefix)) return
+    const cat = String(b.category || b.packageSnapshot?.category || b.packageName || '').toLowerCase()
+    if (cat.includes('catering')) {
+      cateringCount++
+    } else if (cat.includes('dekor')) {
+      dekorCount++
+    }
+  })
+
+  const total = dekorCount + cateringCount
+  const dekorPct = total > 0 ? Math.round((dekorCount / total) * 100) : 0
+  const cateringPct = total > 0 ? 100 - dekorPct : 0
+  const circumference = 2 * Math.PI * 52
+  const dekorDash = total > 0 ? (dekorCount / total) * circumference : 0
+  const cateringDash = total > 0 ? (cateringCount / total) * circumference : 0
+
+  return {
+    dekorCount,
+    cateringCount,
+    total,
+    dekorPct,
+    cateringPct,
+    circumference,
+    dekorDash,
+    cateringDash,
+  }
+})
+
 // Spline Curved Wave Chart Points & Smooth Path Generator
 const chartWidth = 650
 const chartHeight = 180
@@ -1114,40 +1154,83 @@ const getAvatarBg = (index) => {
               </div>
             </div>
 
-            <!-- Right Card: Status & Cuaca Acara (Golden Amber Sunrise Widget) -->
-            <div class="weather-status-card">
-              <div class="weather-top-row">
-                <div class="temp-display">
-                  <span class="degrees">28°C</span>
-                  <span class="weather-state">Cerah Berawan</span>
+            <!-- Right Card: Diagram Lingkaran Dekorasi vs Catering Bulan Ini -->
+            <div class="white-surface-card monthly-pie-card">
+              <div class="pie-card-head">
+                <div>
+                  <h3 class="card-heading-title">Dekorasi vs Catering</h3>
+                  <p class="card-sub-muted">Pesanan {{ monthlyGrossLabel }}</p>
                 </div>
-                <div class="sun-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                  </svg>
-                </div>
+                <span class="pie-month-badge">{{ monthlyCategoryStats.total }} Pesanan</span>
               </div>
 
-              <div class="weather-sand-art">
-                <svg viewBox="0 0 300 90" preserveAspectRatio="none" class="sand-waves-svg">
-                  <path d="M0 50 Q 80 15, 160 55 T 300 40 L 300 90 L 0 90 Z" fill="rgba(255, 255, 255, 0.18)" />
-                  <path d="M0 65 Q 90 40, 180 70 T 300 60 L 300 90 L 0 90 Z" fill="rgba(255, 255, 255, 0.3)" />
+              <div class="pie-visual-wrap">
+                <svg viewBox="0 0 132 132" class="pie-svg">
+                  <!-- Track Background -->
+                  <circle
+                    cx="66"
+                    cy="66"
+                    r="52"
+                    fill="none"
+                    stroke="#f1f5f9"
+                    stroke-width="16"
+                  />
+                  <!-- Dekorasi Segment -->
+                  <circle
+                    v-if="monthlyCategoryStats.dekorCount > 0"
+                    cx="66"
+                    cy="66"
+                    r="52"
+                    fill="none"
+                    stroke="#6366f1"
+                    stroke-width="16"
+                    stroke-linecap="butt"
+                    :stroke-dasharray="`${monthlyCategoryStats.dekorDash} ${monthlyCategoryStats.circumference}`"
+                    transform="rotate(-90 66 66)"
+                  />
+                  <!-- Catering Segment -->
+                  <circle
+                    v-if="monthlyCategoryStats.cateringCount > 0"
+                    cx="66"
+                    cy="66"
+                    r="52"
+                    fill="none"
+                    stroke="#f97316"
+                    stroke-width="16"
+                    stroke-linecap="butt"
+                    :stroke-dasharray="`${monthlyCategoryStats.cateringDash} ${monthlyCategoryStats.circumference}`"
+                    :stroke-dashoffset="-monthlyCategoryStats.dekorDash"
+                    transform="rotate(-90 66 66)"
+                  />
                 </svg>
+
+                <div class="pie-center-label">
+                  <strong class="pie-total-num">{{ monthlyCategoryStats.total }}</strong>
+                  <span class="pie-total-sub">Total</span>
+                </div>
               </div>
 
-              <div class="weather-bottom-row">
-                <div class="date-str">{{ todayFormatted }}</div>
-                <div class="location-drop">
-                  <strong>Banjarmasin, Indonesia</strong>
-                  <span>▾</span>
+              <div class="pie-legend-list">
+                <div class="pie-legend-row">
+                  <div class="legend-left">
+                    <span class="legend-dot indigo"></span>
+                    <span class="legend-name">Dekorasi</span>
+                  </div>
+                  <div class="legend-right">
+                    <strong>{{ monthlyCategoryStats.dekorCount }}</strong>
+                    <span>({{ monthlyCategoryStats.dekorPct }}%)</span>
+                  </div>
+                </div>
+
+                <div class="pie-legend-row">
+                  <div class="legend-left">
+                    <span class="legend-dot orange"></span>
+                    <span class="legend-name">Catering</span>
+                  </div>
+                  <div class="legend-right">
+                    <strong>{{ monthlyCategoryStats.cateringCount }}</strong>
+                    <span>({{ monthlyCategoryStats.cateringPct }}%)</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2085,73 +2168,100 @@ button {
   font-weight: 500;
 }
 
-/* WEATHER SUNRISE WIDGET (Sesuai Referensi Tuku Tiket) */
-.weather-status-card {
-  border-radius: 18px;
-  background: linear-gradient(135deg, #ff9966, #ff5e62);
-  color: #ffffff;
-  padding: 24px;
+/* MONTHLY CATEGORY PIE CHART CARD */
+.monthly-pie-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 8px 24px rgba(255, 94, 98, 0.28);
-  position: relative;
-  overflow: hidden;
+  gap: 14px;
   min-height: 250px;
 }
 
-.weather-top-row {
+.pie-card-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  z-index: 2;
-}
-
-.temp-display {
-  display: flex;
-  align-items: baseline;
   gap: 8px;
 }
 
-.degrees {
-  font-size: 30px;
-  font-weight: 800;
+.pie-month-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.weather-state {
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.9;
+.pie-visual-wrap {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
 }
 
-.weather-sand-art {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 100px;
-  z-index: 1;
-}
-
-.sand-waves-svg {
+.pie-svg {
   width: 100%;
   height: 100%;
 }
 
-.weather-bottom-row {
-  z-index: 2;
+.pie-center-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
 }
 
-.date-str {
+.pie-total-num {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.pie-total-sub {
   font-size: 11px;
-  opacity: 0.85;
+  color: #64748b;
+  font-weight: 600;
 }
 
-.location-drop {
+.pie-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pie-legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.legend-left {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 3px;
-  font-size: 14px;
+  gap: 8px;
 }
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend-dot.indigo { background: #6366f1; }
+.legend-dot.orange { background: #f97316; }
+.legend-name { font-weight: 600; color: #334155; }
+.legend-right { display: flex; align-items: center; gap: 4px; color: #64748b; font-size: 12px; }
+.legend-right strong { color: #0f172a; font-weight: 700; }
 
 /* ==================== 6. BOTTOM GRID (ORDERS & DONUT) ==================== */
 .bottom-layout-grid {
