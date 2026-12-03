@@ -347,24 +347,18 @@
       </aside>
     </div>
 
-    <!-- ==================== POPUP PERINGATAN LOGIN & BOOKING ==================== -->
+    <!-- ==================== POPUP PERINGATAN LOGIN ==================== -->
     <div v-if="showAccessGateModal" class="sd-modal-backdrop" @click.self="showAccessGateModal = false">
       <div class="sd-gate-modal">
         <div class="gate-icon-circle">🔒</div>
-        <h3>Akses Fitur Self Design Terkunci</h3>
-        <p v-if="!authStore.isAuthenticated">
-          Untuk menggunakan komponen Self Design, Anda <strong>wajib login akun</strong> terlebih dahulu dan melakukan <strong>pembayaran booking tanggal</strong>.
-        </p>
-        <p v-else>
-          Untuk menggunakan komponen Self Design, Anda wajib melakukan <strong>booking tanggal &amp; pembayaran DP</strong> terlebih dahulu.
+        <h3>Login Diperlukan</h3>
+        <p>
+          Untuk menggunakan fitur dan komponen Self Design, Anda <strong>wajib login akun</strong> terlebih dahulu.
         </p>
         <div class="gate-actions">
           <button type="button" class="btn-preview-outline" @click="showAccessGateModal = false">Tutup</button>
-          <router-link v-if="!authStore.isAuthenticated" to="/login" class="btn-confirm-gold">
+          <router-link to="/login" class="btn-confirm-gold">
             Login Akun →
-          </router-link>
-          <router-link v-else to="/booking" class="btn-confirm-gold">
-            Booking &amp; Bayar DP →
           </router-link>
         </div>
       </div>
@@ -414,7 +408,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
-import { bookingApi } from '../../api/booking';
 import logoImg from '../../assets/logo.png';
 
 const router = useRouter();
@@ -438,14 +431,9 @@ const zoomLevel = ref(100);
 const showGrid = ref(true);
 const showPreviewModal = ref(false);
 const showAccessGateModal = ref(false);
-const hasPaidBooking = ref(false);
 const canvasBoardRef = ref(null);
 
-const canUseSelfDesign = computed(() => {
-  if (!authStore.isAuthenticated) return false;
-  if (authStore.userRole === 'admin') return true;
-  return hasPaidBooking.value;
-});
+const canUseSelfDesign = computed(() => authStore.isAuthenticated);
 
 const ensureDesignAccess = () => {
   if (canUseSelfDesign.value) return true;
@@ -737,20 +725,8 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
   }
 };
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
-  if (authStore.isAuthenticated && authStore.userRole !== 'admin') {
-    try {
-      const res = await bookingApi.getMyBookings({ limit: 20 });
-      const list = res?.data?.items || res?.data?.bookings || (Array.isArray(res?.data) ? res.data : []);
-      hasPaidBooking.value = list.some((b) =>
-        ['menunggu_verifikasi', 'terkonfirmasi', 'berlangsung', 'selesai'].includes(b.status) ||
-        Number(b.paidAmount || 0) > 0
-      );
-    } catch {
-      hasPaidBooking.value = false;
-    }
-  }
   if (!canUseSelfDesign.value) {
     showAccessGateModal.value = true;
   }
