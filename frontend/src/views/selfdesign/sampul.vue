@@ -1,161 +1,223 @@
 <template>
   <section
     id="self-design-cover"
-    class="relative py-14 sm:py-20 lg:py-24 bg-[#151314] overflow-hidden border-t border-white/5"
+    class="relative py-16 sm:py-24 bg-[#151314] overflow-hidden border-t border-white/5"
   >
-    <!-- Subtle Ambient Gold Glow -->
-    <div class="pointer-events-none absolute -left-24 top-1/2 -translate-y-1/2 w-[380px] h-[380px] rounded-full bg-[#D4AF6B]/10 blur-[120px]"></div>
-    <div class="pointer-events-none absolute -right-24 bottom-0 w-[340px] h-[340px] rounded-full bg-[#8B1E2F]/15 blur-[120px]"></div>
+    <!-- Ambient Editorial Lighting -->
+    <div
+      class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[320px] bg-gradient-to-b from-[#D4AF6B]/10 via-[#D4AF6B]/5 to-transparent blur-[110px]"
+    ></div>
 
     <div class="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="rounded-3xl bg-gradient-to-br from-[#1C191A] via-[#171516] to-[#121011] border border-[#DFBA73]/20 p-6 sm:p-10 lg:p-14 shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+      <div
+        class="relative rounded-[28px] bg-gradient-to-b from-[#1D1B1C] to-[#121112] border border-white/10 p-6 sm:p-10 lg:p-14 shadow-[0_30px_90px_rgba(0,0,0,0.7)] overflow-hidden"
+      >
+        <!-- Subtle Top Hairline Highlight -->
+        <div
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#DFBA73]/50 to-transparent"
+        ></div>
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <!-- LEFT VISUAL COLLAGE (Modified & Elevated from Mockup) -->
-          <div class="lg:col-span-6 flex justify-center">
-            <div class="relative w-full max-w-[460px] h-[340px] sm:h-[390px] flex items-center justify-center">
-              <!-- Main Circular Real Wedding Photo -->
-              <div class="absolute left-0 sm:left-2 top-0 w-[240px] h-[240px] sm:w-[290px] sm:h-[290px] rounded-full overflow-hidden border-2 border-[#DFBA73]/40 shadow-[0_18px_50px_rgba(0,0,0,0.75)] group">
-                <img
-                  :src="weddingStagePhoto"
-                  alt="Dekorasi Pelaminan Kalila"
-                  loading="lazy"
-                  class="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                />
-                <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-              </div>
-
-              <!-- Floating Blueprint Grid Cloud/Organic Canvas Card -->
-              <div class="relative z-10 ml-auto mt-auto mr-0 sm:mr-2 mb-0 w-[250px] sm:w-[285px] rounded-[36px] bg-[#242324] border border-[#DFBA73]/45 p-4 sm:p-5 shadow-[0_20px_55px_rgba(0,0,0,0.85)] overflow-hidden">
-                <!-- Blueprint Grid Background -->
-                <div
-                  class="absolute inset-0 opacity-35 pointer-events-none"
-                  style="
-                    background-image:
-                      linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px),
-                      linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px);
-                    background-size: 16px 16px;
-                  "
-                ></div>
-
-                <!-- Mini Canvas Header Pill -->
-                <div class="relative z-10 flex items-center justify-between mb-3">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 border border-[#DFBA73]/30 text-[10px] font-semibold text-[#DFBA73] tracking-wider">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    2D CANVAS
-                  </span>
-                  <span class="text-[10px] text-gray-400 font-mono">12m × 4m</span>
-                </div>
-
-                <!-- Custom 2D Pelaminan Vector Stage Illustration (Matching Mockup Concept) -->
-                <div class="relative z-10 flex items-center justify-center py-2">
-                  <svg viewBox="0 0 260 120" class="w-full h-auto drop-shadow-[0_6px_16px_rgba(0,0,0,0.6)]" aria-hidden="true">
-                    <!-- Backdrop Panels -->
-                    <rect x="44" y="24" width="172" height="66" rx="4" fill="#F4F1EA" stroke="#DFBA73" stroke-width="1.5" />
-                    <rect x="52" y="30" width="28" height="54" rx="2" fill="#E6E0D4" />
-                    <rect x="180" y="30" width="28" height="54" rx="2" fill="#E6E0D4" />
-
-                    <!-- Gold Javanese Gunungan / Crown Centerpiece -->
-                    <polygon points="130,10 100,66 160,66" fill="#D4AF6B" stroke="#F8E2A6" stroke-width="1.5" />
-                    <polygon points="104,26 84,72 120,72" fill="#B99149" opacity="0.9" />
-                    <polygon points="156,26 140,72 176,72" fill="#B99149" opacity="0.9" />
-
-                    <!-- Emerald Green Drapery Curtains (Left & Right) -->
-                    <path d="M22,28 Q45,52 68,36 L68,84 L22,84 Z" fill="#166534" stroke="#22C55E" stroke-opacity="0.3" />
-                    <path d="M238,28 Q215,52 192,36 L192,84 L238,84 Z" fill="#166534" stroke="#22C55E" stroke-opacity="0.3" />
-
-                    <!-- Floral Garlands -->
-                    <circle cx="95" cy="64" r="9" fill="#FBCFE8" />
-                    <circle cx="108" cy="60" r="10" fill="#FFF1F2" />
-                    <circle cx="122" cy="58" r="11" fill="#FDE68A" />
-                    <circle cx="138" cy="58" r="11" fill="#FFF1F2" />
-                    <circle cx="152" cy="60" r="10" fill="#FBCFE8" />
-                    <circle cx="165" cy="64" r="9" fill="#DCFCE7" />
-
-                    <!-- Side Flower Pillars -->
-                    <circle cx="28" cy="86" r="8" fill="#FBCFE8" />
-                    <circle cx="34" cy="92" r="7" fill="#FFF1F2" />
-                    <circle cx="232" cy="86" r="8" fill="#FBCFE8" />
-                    <circle cx="226" cy="92" r="7" fill="#FFF1F2" />
-
-                    <!-- Bridal Sofa & Chairs -->
-                    <rect x="102" y="72" width="56" height="20" rx="6" fill="#FFFFFF" stroke="#D4AF6B" stroke-width="1.5" />
-                    <rect x="74" y="76" width="22" height="16" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
-                    <rect x="164" y="76" width="22" height="16" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
-                  </svg>
-                </div>
-
-                <!-- Mini Canvas Controls Footer -->
-                <div class="relative z-10 mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-300">
-                  <span>✦ Gebyok &amp; Bunga</span>
-                  <span class="text-[#DFBA73] font-semibold">Drag &amp; Drop</span>
-                </div>
-              </div>
-
-              <!-- Floating Helper Badge Top Right -->
-              <div class="hidden sm:flex absolute right-2 top-6 items-center gap-2 px-3.5 py-2 rounded-2xl bg-black/75 backdrop-blur-md border border-[#DFBA73]/30 shadow-lg">
-                <span class="w-7 h-7 rounded-full bg-[#DFBA73]/20 text-[#DFBA73] flex items-center justify-center text-xs">🎨</span>
-                <div class="leading-tight">
-                  <p class="text-[11px] font-bold text-white">Bebas Kustom</p>
-                  <p class="text-[10px] text-gray-400">Sesuai selera Anda</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIGHT CONTENT COLUMN -->
-          <div class="lg:col-span-6 text-center lg:text-left">
-            <!-- Eyebrow -->
-            <div class="inline-flex items-center justify-center lg:justify-start gap-3 mb-3">
-              <span class="w-8 h-[1.5px] bg-[#DFBA73]"></span>
-              <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#DFBA73] font-semibold">
-                INTERACTIVE 2D STAGE STUDIO
+          <!-- LEFT COLUMN: CLEAN EDITORIAL COPY & CTA -->
+          <div class="lg:col-span-5 text-center lg:text-left">
+            <div
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md mb-5"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#DFBA73]"></span>
+              <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#DFBA73]">
+                Kalila 2D Stage Studio
               </span>
-              <span class="w-8 h-[1.5px] bg-[#DFBA73] lg:hidden"></span>
             </div>
 
-            <!-- Big Gold Title matching mockup -->
-            <h2 class="font-serif text-4xl sm:text-5xl lg:text-[54px] font-normal tracking-tight leading-[1.08] text-[#DFBA73] mb-4">
-              SELF DESIGN
+            <h2
+              class="font-serif text-3xl sm:text-4xl lg:text-[46px] font-normal text-white tracking-tight leading-[1.12] mb-4"
+            >
+              Rancang Sendiri
+              <span class="block italic text-[#DFBA73] mt-1">Pelaminan Impian Anda</span>
             </h2>
 
-            <p class="text-sm sm:text-[15px] text-gray-300 font-light leading-relaxed max-w-xl mx-auto lg:mx-0 mb-6">
-              Rancang sendiri konsep pelaminan impian Anda sebelum hari bahagia tiba. Pilih backdrop, rangkaian bunga, kursi pengantin, hingga tata cahaya di kanvas 2D interaktif kami.
+            <p class="text-sm sm:text-[15px] text-gray-400 font-light leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
+              Visualisasikan konsep dekorasi sebelum hari bahagia. Susun backdrop, rangkaian bunga, kursi pengantin, hingga pencahayaan secara interaktif di kanvas 2D kami.
             </p>
 
-            <!-- 3 Compact Feature Pills -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 text-left">
-              <div class="rounded-xl bg-black/40 border border-white/10 px-3.5 py-3">
-                <p class="text-xs font-semibold text-[#DFBA73]">1. Pilih Properti</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Gebyok, bunga &amp; kursi</p>
+            <!-- Modern Minimal Feature List -->
+            <div class="space-y-4 mb-9 text-left max-w-md mx-auto lg:mx-0">
+              <div class="flex items-start gap-3.5">
+                <div
+                  class="w-9 h-9 rounded-xl bg-[#DFBA73]/10 border border-[#DFBA73]/25 flex items-center justify-center text-[#DFBA73] shrink-0"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs sm:text-[13px] font-semibold text-white">Tata Letak Grid Presisi</h3>
+                  <p class="text-xs text-gray-400 mt-0.5 font-light">Atur posisi &amp; proporsi elemen panggung secara akurat.</p>
+                </div>
               </div>
-              <div class="rounded-xl bg-black/40 border border-white/10 px-3.5 py-3">
-                <p class="text-xs font-semibold text-[#DFBA73]">2. Atur Tata Letak</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Grid 2D presisi &amp; mudah</p>
+
+              <div class="flex items-start gap-3.5">
+                <div
+                  class="w-9 h-9 rounded-xl bg-[#DFBA73]/10 border border-[#DFBA73]/25 flex items-center justify-center text-[#DFBA73] shrink-0"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs sm:text-[13px] font-semibold text-white">Kurasi Properti Eksklusif</h3>
+                  <p class="text-xs text-gray-400 mt-0.5 font-light">Pilihan gebyok, florist, sofa pengantin, dan lighting.</p>
+                </div>
               </div>
-              <div class="rounded-xl bg-black/40 border border-white/10 px-3.5 py-3">
-                <p class="text-xs font-semibold text-[#DFBA73]">3. Simpan &amp; Wujudkan</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Langsung ke tim dekor</p>
+
+              <div class="flex items-start gap-3.5">
+                <div
+                  class="w-9 h-9 rounded-xl bg-[#DFBA73]/10 border border-[#DFBA73]/25 flex items-center justify-center text-[#DFBA73] shrink-0"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs sm:text-[13px] font-semibold text-white">Terhubung ke Tim Dekorasi</h3>
+                  <p class="text-xs text-gray-400 mt-0.5 font-light">Simpan desain Anda sebagai referensi eksekusi hari H.</p>
+                </div>
               </div>
             </div>
 
-            <!-- CTA Button -->
+            <!-- CTA Actions -->
             <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
               <router-link
                 :to="targetRoute"
-                class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#D4AF6B] hover:bg-[#E2BE7A] text-[#111111] text-xs sm:text-[13px] font-bold tracking-wider uppercase transition-all shadow-[0_8px_24px_rgba(212,175,107,0.35)] hover:scale-105 active:scale-95"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#D4AF6B] hover:bg-[#E2BE7A] text-[#111111] text-xs sm:text-[13px] font-bold tracking-wide transition-all shadow-[0_10px_30px_rgba(212,175,107,0.3)] hover:scale-[1.02] active:scale-95"
               >
-                <span>CREATE YOUR DESIGN</span>
-                <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                <span>Create Your Design</span>
+                <svg class="w-4 h-4 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                 </svg>
               </router-link>
 
               <router-link
                 to="/katalog/dekorasi"
-                class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/5 hover:bg-white/10 text-gray-200 border border-white/15 text-xs sm:text-[13px] font-medium transition-all"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 border border-white/10 text-xs sm:text-[13px] font-medium transition-all"
               >
                 <span>Lihat Paket Dekorasi</span>
               </router-link>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: MODERN STUDIO UI WINDOW MOCKUP -->
+          <div class="lg:col-span-7">
+            <div
+              class="rounded-2xl bg-[#0D0C0D] border border-white/10 shadow-[0_28px_80px_rgba(0,0,0,0.85)] overflow-hidden"
+            >
+              <!-- Mockup Top Bar -->
+              <div
+                class="h-10 px-4 bg-[#141314] border-b border-white/10 flex items-center justify-between"
+              >
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+                </div>
+                <div class="flex items-center gap-2 text-[11px] text-gray-400 font-medium">
+                  <span class="text-gray-300">Pelaminan_Impian.kalila</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-gray-400">2D</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span class="text-[10px] text-emerald-400 font-medium">Live Studio</span>
+                </div>
+              </div>
+
+              <!-- Mockup Workspace Body -->
+              <div class="grid grid-cols-12 min-h-[340px] sm:min-h-[390px]">
+                <!-- Left Mini Tool Rail -->
+                <div
+                  class="col-span-2 sm:col-span-2 bg-[#121112] border-r border-white/10 p-2.5 flex flex-col gap-2"
+                >
+                  <div
+                    class="rounded-lg bg-[#DFBA73]/15 border border-[#DFBA73]/40 p-2 text-center"
+                  >
+                    <div class="w-4 h-4 mx-auto mb-1 rounded bg-[#DFBA73]/30"></div>
+                    <span class="block text-[9px] font-semibold text-[#DFBA73]">Backdrop</span>
+                  </div>
+                  <div class="rounded-lg bg-white/[0.03] border border-white/5 p-2 text-center">
+                    <div class="w-4 h-4 mx-auto mb-1 rounded bg-white/15"></div>
+                    <span class="block text-[9px] text-gray-400">Florist</span>
+                  </div>
+                  <div class="rounded-lg bg-white/[0.03] border border-white/5 p-2 text-center">
+                    <div class="w-4 h-4 mx-auto mb-1 rounded bg-white/15"></div>
+                    <span class="block text-[9px] text-gray-400">Sofa</span>
+                  </div>
+                  <div class="rounded-lg bg-white/[0.03] border border-white/5 p-2 text-center">
+                    <div class="w-4 h-4 mx-auto mb-1 rounded bg-white/15"></div>
+                    <span class="block text-[9px] text-gray-400">Lighting</span>
+                  </div>
+                </div>
+
+                <!-- Center Canvas Viewport -->
+                <div class="col-span-10 sm:col-span-10 relative p-4 sm:p-6 flex items-center justify-center overflow-hidden">
+                  <!-- Precision Grid Background -->
+                  <div
+                    class="absolute inset-0 opacity-25 pointer-events-none"
+                    style="
+                      background-image:
+                        linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px);
+                      background-size: 20px 20px;
+                    "
+                  ></div>
+
+                  <!-- Stage Artboard Card -->
+                  <div class="relative z-10 w-full max-w-[440px]">
+                    <!-- Dimension Ruler Top -->
+                    <div class="flex items-center justify-between text-[10px] font-mono text-gray-400 mb-2 px-1">
+                      <span>← 12.0 m →</span>
+                      <span class="text-[#DFBA73]">Zoom 100%</span>
+                    </div>
+
+                    <!-- Framed Photo with Studio Selection Handles -->
+                    <div
+                      class="relative rounded-xl overflow-hidden border-2 border-[#DFBA73]/80 shadow-[0_18px_50px_rgba(0,0,0,0.75)]"
+                    >
+                      <img
+                        :src="weddingStagePhoto"
+                        alt="Preview Kanvas Self Design Kalila"
+                        loading="lazy"
+                        class="w-full h-[210px] sm:h-[245px] object-cover object-center"
+                      />
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
+
+                      <!-- Selection Corner Handles -->
+                      <span class="absolute top-1.5 left-1.5 w-2.5 h-2.5 rounded-sm bg-white border border-[#DFBA73]"></span>
+                      <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-sm bg-white border border-[#DFBA73]"></span>
+                      <span class="absolute bottom-1.5 left-1.5 w-2.5 h-2.5 rounded-sm bg-white border border-[#DFBA73]"></span>
+                      <span class="absolute bottom-1.5 right-1.5 w-2.5 h-2.5 rounded-sm bg-white border border-[#DFBA73]"></span>
+
+                      <!-- Floating Bottom Glass Properties Bar -->
+                      <div
+                        class="absolute bottom-3 inset-x-3 rounded-xl bg-black/70 backdrop-blur-md border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p class="text-[10px] uppercase tracking-wider text-[#DFBA73] font-semibold">
+                            Selected Stage
+                          </p>
+                          <p class="text-xs font-semibold text-white">Royal Floral Pelaminan</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <span class="px-2 py-1 rounded-md bg-white/10 text-[10px] text-gray-200 font-mono">
+                            12m × 4m
+                          </span>
+                          <span class="px-2 py-1 rounded-md bg-[#DFBA73] text-[10px] text-black font-bold">
+                            Editable
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
