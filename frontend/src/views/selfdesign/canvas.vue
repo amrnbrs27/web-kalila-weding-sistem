@@ -225,8 +225,6 @@
             <span class="info-title">Detail Desain</span>
             <span class="info-sep">|</span>
             <span class="info-meta">Jumlah Elemen : <strong>{{ elements.length }}</strong></span>
-            <span class="info-sep">|</span>
-            <span class="info-meta">Estimasi Harga : <strong class="price-gold">Rp {{ estimatedTotal.toLocaleString('id-ID') }}</strong></span>
           </div>
 
           <div class="bottom-cta-group">
@@ -280,7 +278,6 @@
               <div v-else class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
               <div class="comp-meta">
                 <span class="comp-name">{{ comp.name }}</span>
-                <span class="comp-price">Rp {{ comp.price.toLocaleString('id-ID') }}</span>
               </div>
             </div>
           </div>
@@ -372,7 +369,7 @@
         <div class="sd-modal-header">
           <div>
             <h3>Preview Desain Pelaminan 2D</h3>
-            <p>{{ elements.length }} elemen · Estimasi Rp {{ estimatedTotal.toLocaleString('id-ID') }}</p>
+            <p>{{ elements.length }} elemen</p>
           </div>
           <button type="button" class="modal-close-btn" @click="showPreviewModal = false">✕</button>
         </div>

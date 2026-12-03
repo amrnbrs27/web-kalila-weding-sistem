@@ -55,13 +55,6 @@
           <strong class="stat-value">{{ savedDesigns.length }} Desain</strong>
         </div>
       </div>
-      <div class="ksd-stat-card">
-        <div class="stat-icon emerald">Rp</div>
-        <div>
-          <span class="stat-label">Rata-Rata Estimasi</span>
-          <strong class="stat-value">{{ formatRupiah(averageDesignPrice) }}</strong>
-        </div>
-      </div>
     </div>
 
     <!-- MAIN WORKSPACE TABS -->
@@ -147,7 +140,6 @@
 
             <div class="comp-meta-row">
               <span>Ukuran: {{ comp.width }}×{{ comp.height }}px</span>
-              <strong class="comp-price">{{ formatRupiah(comp.price) }}</strong>
             </div>
 
             <div class="comp-card-actions">
@@ -238,7 +230,6 @@
 
             <div class="design-stats-row">
               <span>{{ (design.elements || []).length }} Elemen</span>
-              <strong class="comp-price">{{ formatRupiah(design.estimatedTotal) }}</strong>
             </div>
 
             <div class="design-card-actions">
@@ -277,22 +268,16 @@
             <input v-model="compForm.name" type="text" class="ksd-input" placeholder="Misal: Gebyok Ukir Jawa" required />
           </div>
 
-          <div class="form-row-2">
-            <div class="form-group">
-              <label>Kategori <span class="req">*</span></label>
-              <select v-model="compForm.category" class="ksd-input">
-                <option value="Bunga">Bunga</option>
-                <option value="Backdrop">Backdrop</option>
-                <option value="Properti">Properti</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Harga Estimasi (Rp)</label>
-              <input v-model.number="compForm.price" type="number" min="0" step="50000" class="ksd-input" />
-            </div>
+          <div class="form-group">
+            <label>Kategori <span class="req">*</span></label>
+            <select v-model="compForm.category" class="ksd-input">
+              <option value="Bunga">Bunga</option>
+              <option value="Backdrop">Backdrop</option>
+              <option value="Properti">Properti</option>
+            </select>
           </div>
 
-          <div class="form-row-3">
+          <div class="form-row-2">
             <div class="form-group">
               <label>Lebar Default (px)</label>
               <input v-model.number="compForm.width" type="number" min="40" max="500" class="ksd-input" />
@@ -300,10 +285,6 @@
             <div class="form-group">
               <label>Tinggi Default (px)</label>
               <input v-model.number="compForm.height" type="number" min="40" max="400" class="ksd-input" />
-            </div>
-            <div class="form-group">
-              <label>Warna Default</label>
-              <input v-model="compForm.defaultColor" type="color" class="ksd-color-input" />
             </div>
           </div>
 
@@ -382,7 +363,6 @@
         <div class="preview-footer-bar">
           <div>
             <span>Total {{ (previewDesign.elements || []).length }} elemen</span>
-            <strong class="ml-3">{{ formatRupiah(previewDesign.estimatedTotal) }}</strong>
           </div>
           <div class="flex gap-2">
             <button type="button" class="btn-secondary-light" @click="previewDesign = null">Tutup</button>
