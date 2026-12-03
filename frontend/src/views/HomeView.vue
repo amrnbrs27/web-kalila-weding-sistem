@@ -529,6 +529,9 @@
       </div>
     </section>
 
+    <!-- 6.5 SELF DESIGN COVER SECTION -->
+    <SampulSelfDesign />
+
     <!-- 7. BLOG UPDATES ("ARTIKEL TERBARU") -->
     <section v-if="appearance.style.showBlog !== false" class="py-12 sm:py-16 lg:py-20 bg-[#151314]">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -629,6 +632,7 @@ import avatar3 from "../assets/avatar-3.png";
 import blog1Img from "../assets/blog-1.jpg";
 import blog2Img from "../assets/blog-2.jpg";
 import blog3Img from "../assets/blog-3.jpg";
+import SampulSelfDesign from "./selfdesign/sampul.vue";
 
 const whatsappNumber = ref("6281234567890");
 const whatsappUrl = computed(
