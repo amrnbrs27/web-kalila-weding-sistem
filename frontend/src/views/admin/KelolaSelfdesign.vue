@@ -379,6 +379,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import selfDesignService from '../../services/selfDesignService';
 
 const router = useRouter();
 
@@ -539,36 +540,53 @@ const handleCompImageUpload = (event) => {
   reader.readAsDataURL(file);
 };
 
-const saveComponent = () => {
+const saveComponent = async () => {
   if (!compForm.value.name.trim()) return;
-  if (editingCompId.value) {
-    const idx = componentsList.value.findIndex((c) => c.id === editingCompId.value);
-    if (idx !== -1) {
-      componentsList.value[idx] = { ...componentsList.value[idx], ...compForm.value };
-      showToast(`Komponen "${compForm.value.name}" berhasil diperbarui!`);
+  try {
+    const payload = {
+      name: compForm.value.name.trim(),
+      category: compForm.value.category,
+      type: compForm.value.type,
+      width: Number(compForm.value.width) || 160,
+      height: Number(compForm.value.height) || 100,
+      defaultColor: compForm.value.defaultColor || '#D4AF6B',
+      customImage: compForm.value.customImage || '',
+    };
+    if (editingCompId.value) {
+      await selfDesignService.adminUpdateComponent(editingCompId.value, payload);
+      showToast(`Komponen "${payload.name}" berhasil diperbarui di database!`);
+    } else {
+      await selfDesignService.adminCreateComponent(payload);
+      showToast(`Komponen "${payload.name}" ditambahkan ke database!`);
     }
-  } else {
-    componentsList.value.unshift({
-      id: `cmp-${Date.now()}`,
-      ...compForm.value,
-      isActive: true,
-    });
-    showToast(`Komponen "${compForm.value.name}" ditambahkan ke kategori ${compForm.value.category}!`);
+    await fetchComponentsFromBackend();
+    showCompModal.value = false;
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal menyimpan komponen.', 'warning');
   }
-  persistComponents();
-  showCompModal.value = false;
 };
 
-const toggleComponentActive = (comp) => {
-  comp.isActive = comp.isActive === false;
-  persistComponents();
-  showToast(`Komponen "${comp.name}" ${comp.isActive ? 'diaktifkan' : 'dinonaktifkan'}.`);
+const toggleComponentActive = async (comp) => {
+  const nextActive = comp.isActive === false;
+  try {
+    await selfDesignService.adminUpdateComponent(comp.id, { isActive: nextActive });
+    comp.isActive = nextActive;
+    persistComponents();
+    showToast(`Komponen "${comp.name}" ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`);
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal mengubah status komponen.', 'warning');
+  }
 };
 
-const deleteComponent = (comp) => {
-  componentsList.value = componentsList.value.filter((c) => c.id !== comp.id);
-  persistComponents();
-  showToast(`Komponen "${comp.name}" dihapus.`, 'warning');
+const deleteComponent = async (comp) => {
+  try {
+    await selfDesignService.adminDeleteComponent(comp.id);
+    componentsList.value = componentsList.value.filter((c) => c.id !== comp.id);
+    persistComponents();
+    showToast(`Komponen "${comp.name}" dihapus dari database.`, 'warning');
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal menghapus komponen.', 'warning');
+  }
 };
 
 // Designs Management
@@ -582,25 +600,25 @@ const openPreviewDesign = (design) => {
   previewDesign.value = design;
 };
 
-const duplicateDesign = (design) => {
-  const copy = {
-    ...JSON.parse(JSON.stringify(design)),
-    id: `dsn-${Date.now()}`,
-    title: `${design.title} (Salinan)`,
-    ownerType: 'admin',
-    ownerName: 'Admin Kalila',
-    savedAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  savedDesigns.value.unshift(copy);
-  persistDesigns();
-  showToast('Desain berhasil diduplikat!');
+const duplicateDesign = async (design) => {
+  try {
+    await selfDesignService.adminDuplicateDesign(design.id);
+    await fetchDesignsFromBackend();
+    showToast('Desain berhasil diduplikat!');
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal menduplikat desain.', 'warning');
+  }
 };
 
-const deleteDesign = (design) => {
-  savedDesigns.value = savedDesigns.value.filter((d) => d.id !== design.id);
-  persistDesigns();
-  showToast(`Desain "${design.title}" telah dihapus.`, 'warning');
+const deleteDesign = async (design) => {
+  try {
+    await selfDesignService.adminDeleteDesign(design.id);
+    savedDesigns.value = savedDesigns.value.filter((d) => d.id !== design.id);
+    persistDesigns();
+    showToast(`Desain "${design.title}" telah dihapus.`, 'warning');
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal menghapus desain.', 'warning');
+  }
 };
 
 const getComponentSvg = (type, color = '#D4AF6B') => {
@@ -624,32 +642,32 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
   }
 };
 
-onMounted(() => {
+const fetchComponentsFromBackend = async () => {
   try {
+    const res = await selfDesignService.adminGetComponents();
+    const list = Array.isArray(res?.data) ? res.data : [];
+    componentsList.value = list.map((c) => ({ ...c, id: c._id || c.id }));
+    persistComponents();
+  } catch {
     const rawComp = localStorage.getItem(STORAGE_COMPONENTS_KEY);
-    if (rawComp) {
-      const parsed = JSON.parse(rawComp);
-      componentsList.value = Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultComponents;
-    } else {
-      componentsList.value = defaultComponents;
-      persistComponents();
-    }
-  } catch {
-    componentsList.value = defaultComponents;
+    componentsList.value = rawComp ? JSON.parse(rawComp) : defaultComponents;
   }
+};
 
+const fetchDesignsFromBackend = async () => {
   try {
-    const rawDesigns = localStorage.getItem(STORAGE_DESIGNS_KEY);
-    if (rawDesigns) {
-      const parsed = JSON.parse(rawDesigns);
-      savedDesigns.value = Array.isArray(parsed) ? parsed : defaultSampleDesigns;
-    } else {
-      savedDesigns.value = defaultSampleDesigns;
-      persistDesigns();
-    }
+    const res = await selfDesignService.adminGetDesigns();
+    const list = Array.isArray(res?.data) ? res.data : [];
+    savedDesigns.value = list.map((d) => ({ ...d, id: d._id || d.id }));
+    persistDesigns();
   } catch {
-    savedDesigns.value = defaultSampleDesigns;
+    const rawDesigns = localStorage.getItem(STORAGE_DESIGNS_KEY);
+    savedDesigns.value = rawDesigns ? JSON.parse(rawDesigns) : defaultSampleDesigns;
   }
+};
+
+onMounted(async () => {
+  await Promise.all([fetchComponentsFromBackend(), fetchDesignsFromBackend()]);
 });
 </script>
 

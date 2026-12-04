@@ -407,6 +407,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
+import selfDesignService from '../../services/selfDesignService';
 import logoImg from '../../assets/logo.png';
 
 const route = useRoute();
@@ -634,54 +635,47 @@ const resetCanvas = () => {
   showToast('Kanvas berhasil direset.', 'warning');
 };
 
-const saveDesign = () => {
+const saveDesign = async () => {
   const nowIso = new Date().toISOString();
   localStorage.setItem(
     'kalila_self_design_draft',
     JSON.stringify({
       elements: elements.value,
-      estimatedTotal: estimatedTotal.value,
       savedAt: nowIso,
     })
   );
 
-  // Sinkronkan juga ke daftar desain tersimpan (kalila_saved_designs) untuk Kelola Self Design Admin
+  const payload = {
+    title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
+    elements: elements.value.map((el) => ({
+      uid: el.uid,
+      type: el.type,
+      name: el.name || '',
+      width: Number(el.width) || 120,
+      height: Number(el.height) || 100,
+      x: Number(el.x) || 0,
+      y: Number(el.y) || 0,
+      rotation: Number(el.rotation) || 0,
+      color: el.color || '#D4AF6B',
+      customImage: el.customImage || '',
+      zIndex: Number(el.zIndex) || 1,
+    })),
+  };
+
   try {
-    const rawList = localStorage.getItem('kalila_saved_designs');
-    const list = rawList ? JSON.parse(rawList) : [];
-    const safeList = Array.isArray(list) ? list : [];
-
-    if (editingDesignId.value) {
-      const idx = safeList.findIndex((d) => d.id === editingDesignId.value);
-      if (idx !== -1) {
-        safeList[idx] = {
-          ...safeList[idx],
-          elements: JSON.parse(JSON.stringify(elements.value)),
-          estimatedTotal: estimatedTotal.value,
-          updatedAt: nowIso,
-        };
-      }
+    const isMongoId = editingDesignId.value && /^[a-f0-9]{24}$/i.test(String(editingDesignId.value));
+    if (isMongoId) {
+      await selfDesignService.updateDesign(editingDesignId.value, payload);
     } else {
-      const newId = `dsn-${Date.now()}`;
-      editingDesignId.value = newId;
-      safeList.unshift({
-        id: newId,
-        title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
-        ownerType: isAdminMode.value ? 'admin' : 'client',
-        ownerName: isAdminMode.value ? 'Admin Kalila' : userName.value,
-        bookingCode: '',
-        elements: JSON.parse(JSON.stringify(elements.value)),
-        estimatedTotal: estimatedTotal.value,
-        savedAt: nowIso,
-        updatedAt: nowIso,
-      });
+      const res = await selfDesignService.createDesign(payload);
+      if (res?.data?._id) {
+        editingDesignId.value = res.data._id;
+      }
     }
-    localStorage.setItem('kalila_saved_designs', JSON.stringify(safeList));
-  } catch {
-    // Abaikan error storage
+    showToast('Desain Self Design berhasil disimpan ke database!', 'success');
+  } catch (err) {
+    showToast(err?.response?.data?.message || 'Gagal menyimpan desain ke server.', 'warning');
   }
-
-  showToast('Desain Self Design berhasil disimpan!', 'success');
 };
 
 const openPreviewModal = () => {
@@ -770,39 +764,43 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown);
   if (!canUseSelfDesign.value) {
     showAccessGateModal.value = true;
   }
 
-  // Muat daftar komponen dari KelolaSelfdesign Admin jika ada
+  // Muat daftar komponen aktif dari backend MongoDB
   try {
-    const rawComp = localStorage.getItem('kalila_selfdesign_components');
-    if (rawComp) {
-      const parsedComp = JSON.parse(rawComp);
-      if (Array.isArray(parsedComp) && parsedComp.length > 0) {
-        catalogComponents.value = parsedComp;
-      }
+    const compRes = await selfDesignService.getPublicComponents();
+    if (Array.isArray(compRes?.data) && compRes.data.length > 0) {
+      catalogComponents.value = compRes.data;
     }
   } catch {
-    // Pakai default
+    // Fallback localStorage/default
+    try {
+      const rawComp = localStorage.getItem('kalila_selfdesign_components');
+      if (rawComp) {
+        const parsedComp = JSON.parse(rawComp);
+        if (Array.isArray(parsedComp) && parsedComp.length > 0) catalogComponents.value = parsedComp;
+      }
+    } catch {
+      // Pakai default
+    }
   }
 
   // Jika sedang mengedit desain spesifik dari KelolaSelfdesign Admin
   if (editingDesignId.value) {
     try {
-      const rawDesigns = localStorage.getItem('kalila_saved_designs');
-      const list = rawDesigns ? JSON.parse(rawDesigns) : [];
-      const found = Array.isArray(list) ? list.find((d) => d.id === editingDesignId.value) : null;
-      if (found) {
-        currentDesignTitle.value = found.title || '';
-        elements.value = JSON.parse(JSON.stringify(found.elements || []));
+      const dRes = await selfDesignService.getDesignById(editingDesignId.value);
+      if (dRes?.data) {
+        currentDesignTitle.value = dRes.data.title || '';
+        elements.value = JSON.parse(JSON.stringify(dRes.data.elements || []));
         commitHistory();
         return;
       }
     } catch {
-      // Lanjut fallback draft
+      // Fallback ke draft
     }
   }
 

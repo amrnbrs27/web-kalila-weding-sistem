@@ -47,6 +47,8 @@ app.use('/api/admin/users', require('./routes/adminUser.routes'));
 app.use('/api/admin/emails', require('./routes/adminEmail.routes'));
 app.use('/api/posts', require('./routes/post.routes'));
 app.use('/api/admin/posts', require('./routes/adminPost.routes'));
+app.use('/api/self-design', require('./routes/selfDesign.routes'));
+app.use('/api/admin/self-design', require('./routes/adminSelfDesign.routes'));
 
 // Handler rute tidak ditemukan & error handler terpusat
 app.use(notFound);
