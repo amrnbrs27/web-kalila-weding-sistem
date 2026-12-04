@@ -383,9 +383,6 @@ import selfDesignService from '../../services/selfDesignService';
 
 const router = useRouter();
 
-const STORAGE_COMPONENTS_KEY = 'kalila_selfdesign_components';
-const STORAGE_DESIGNS_KEY = 'kalila_saved_designs';
-
 const toast = ref(null);
 const showToast = (message, type = 'success') => {
   toast.value = { message, type };
@@ -401,62 +398,8 @@ const designOwnerFilter = ref('all'); // 'all' | 'client' | 'admin'
 const designSearch = ref('');
 const previewDesign = ref(null);
 
-const defaultComponents = [
-  { id: 'cmp-1', type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 2500000, defaultColor: '#D4AF6B', isActive: true, customImage: '' },
-  { id: 'cmp-2', type: 'backdrop_panel', name: 'Panel Backdrop Klasik', category: 'Backdrop', width: 240, height: 140, price: 1500000, defaultColor: '#EAE4D7', isActive: true, customImage: '' },
-  { id: 'cmp-3', type: 'tirai_emerald', name: 'Tirai Drapery Emerald', category: 'Backdrop', width: 150, height: 130, price: 850000, defaultColor: '#166534', isActive: true, customImage: '' },
-  { id: 'cmp-4', type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', category: 'Bunga', width: 200, height: 95, price: 1200000, defaultColor: '#FBCFE8', isActive: true, customImage: '' },
-  { id: 'cmp-5', type: 'standing_flower', name: 'Standing Flower Pilar', category: 'Bunga', width: 85, height: 135, price: 450000, defaultColor: '#F9A8D4', isActive: true, customImage: '' },
-  { id: 'cmp-6', type: 'sofa_pengantin', name: 'Sofa Pengantin Royal', category: 'Properti', width: 145, height: 75, price: 750000, defaultColor: '#FFFFFF', isActive: true, customImage: '' },
-  { id: 'cmp-7', type: 'kursi_vip', name: 'Kursi Orang Tua VIP', category: 'Properti', width: 70, height: 70, price: 250000, defaultColor: '#F8FAFC', isActive: true, customImage: '' },
-  { id: 'cmp-8', type: 'lighting_spot', name: 'Lampu Sorot Warm', category: 'Properti', width: 75, height: 75, price: 350000, defaultColor: '#FDE68A', isActive: true, customImage: '' },
-];
-
-const defaultSampleDesigns = [
-  {
-    id: 'dsn-sample-1',
-    title: 'Pelaminan Adat Jawa Emas',
-    ownerType: 'client',
-    ownerName: 'Rina & Dika',
-    bookingCode: 'KLA-20261212-B5B2',
-    estimatedTotal: 6150000,
-    savedAt: '2026-12-02T10:15:00.000Z',
-    updatedAt: '2026-12-02T10:15:00.000Z',
-    elements: [
-      { uid: 's1', type: 'backdrop_panel', name: 'Panel Backdrop Klasik', price: 1500000, width: 260, height: 150, x: 280, y: 110, rotation: 0, color: '#EAE4D7', zIndex: 1 },
-      { uid: 's2', type: 'gunungan', name: 'Gebyok Gunungan Emas', price: 2500000, width: 220, height: 150, x: 300, y: 85, rotation: 0, color: '#D4AF6B', zIndex: 2 },
-      { uid: 's3', type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', price: 1200000, width: 200, height: 95, x: 310, y: 185, rotation: 0, color: '#FBCFE8', zIndex: 3 },
-      { uid: 's4', type: 'sofa_pengantin', name: 'Sofa Pengantin Royal', price: 750000, width: 145, height: 75, x: 338, y: 260, rotation: 0, color: '#FFFFFF', zIndex: 4 },
-    ],
-  },
-  {
-    id: 'dsn-sample-2',
-    title: 'Template Studio Emerald Gold',
-    ownerType: 'admin',
-    ownerName: 'Admin Kalila',
-    bookingCode: '',
-    estimatedTotal: 5450000,
-    savedAt: '2026-12-03T08:00:00.000Z',
-    updatedAt: '2026-12-03T08:00:00.000Z',
-    elements: [
-      { uid: 'a1', type: 'tirai_emerald', name: 'Tirai Drapery Emerald', price: 850000, width: 160, height: 140, x: 190, y: 115, rotation: 0, color: '#166534', zIndex: 1 },
-      { uid: 'a2', type: 'tirai_emerald', name: 'Tirai Drapery Emerald', price: 850000, width: 160, height: 140, x: 470, y: 115, rotation: 0, color: '#166534', zIndex: 1 },
-      { uid: 'a3', type: 'gunungan', name: 'Gebyok Gunungan Emas', price: 2500000, width: 220, height: 150, x: 300, y: 95, rotation: 0, color: '#D4AF6B', zIndex: 2 },
-      { uid: 'a4', type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', price: 1200000, width: 200, height: 95, x: 310, y: 190, rotation: 0, color: '#FBCFE8', zIndex: 3 },
-    ],
-  },
-];
-
 const componentsList = ref([]);
 const savedDesigns = ref([]);
-
-const persistComponents = () => {
-  localStorage.setItem(STORAGE_COMPONENTS_KEY, JSON.stringify(componentsList.value));
-};
-
-const persistDesigns = () => {
-  localStorage.setItem(STORAGE_DESIGNS_KEY, JSON.stringify(savedDesigns.value));
-};
 
 const categoryCounts = computed(() => {
   const counts = { Bunga: 0, Backdrop: 0, Properti: 0 };
@@ -571,7 +514,6 @@ const toggleComponentActive = async (comp) => {
   try {
     await selfDesignService.adminUpdateComponent(comp.id, { isActive: nextActive });
     comp.isActive = nextActive;
-    persistComponents();
     showToast(`Komponen "${comp.name}" ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`);
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal mengubah status komponen.', 'warning');
@@ -582,7 +524,6 @@ const deleteComponent = async (comp) => {
   try {
     await selfDesignService.adminDeleteComponent(comp.id);
     componentsList.value = componentsList.value.filter((c) => c.id !== comp.id);
-    persistComponents();
     showToast(`Komponen "${comp.name}" dihapus dari database.`, 'warning');
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal menghapus komponen.', 'warning');
@@ -614,7 +555,6 @@ const deleteDesign = async (design) => {
   try {
     await selfDesignService.adminDeleteDesign(design.id);
     savedDesigns.value = savedDesigns.value.filter((d) => d.id !== design.id);
-    persistDesigns();
     showToast(`Desain "${design.title}" telah dihapus.`, 'warning');
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal menghapus desain.', 'warning');
@@ -647,10 +587,8 @@ const fetchComponentsFromBackend = async () => {
     const res = await selfDesignService.adminGetComponents();
     const list = Array.isArray(res?.data) ? res.data : [];
     componentsList.value = list.map((c) => ({ ...c, id: c._id || c.id }));
-    persistComponents();
   } catch {
-    const rawComp = localStorage.getItem(STORAGE_COMPONENTS_KEY);
-    componentsList.value = rawComp ? JSON.parse(rawComp) : defaultComponents;
+    componentsList.value = [];
   }
 };
 
@@ -659,14 +597,15 @@ const fetchDesignsFromBackend = async () => {
     const res = await selfDesignService.adminGetDesigns();
     const list = Array.isArray(res?.data) ? res.data : [];
     savedDesigns.value = list.map((d) => ({ ...d, id: d._id || d.id }));
-    persistDesigns();
   } catch {
-    const rawDesigns = localStorage.getItem(STORAGE_DESIGNS_KEY);
-    savedDesigns.value = rawDesigns ? JSON.parse(rawDesigns) : defaultSampleDesigns;
+    savedDesigns.value = [];
   }
 };
 
 onMounted(async () => {
+  localStorage.removeItem('kalila_selfdesign_components');
+  localStorage.removeItem('kalila_saved_designs');
+  localStorage.removeItem('kalila_self_design_draft');
   await Promise.all([fetchComponentsFromBackend(), fetchDesignsFromBackend()]);
 });
 </script>

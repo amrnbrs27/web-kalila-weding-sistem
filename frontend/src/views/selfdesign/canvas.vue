@@ -636,15 +636,6 @@ const resetCanvas = () => {
 };
 
 const saveDesign = async () => {
-  const nowIso = new Date().toISOString();
-  localStorage.setItem(
-    'kalila_self_design_draft',
-    JSON.stringify({
-      elements: elements.value,
-      savedAt: nowIso,
-    })
-  );
-
   const payload = {
     title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
     elements: elements.value.map((el) => ({
@@ -766,6 +757,10 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown);
+  localStorage.removeItem('kalila_selfdesign_components');
+  localStorage.removeItem('kalila_saved_designs');
+  localStorage.removeItem('kalila_self_design_draft');
+
   if (!canUseSelfDesign.value) {
     showAccessGateModal.value = true;
   }
@@ -773,20 +768,11 @@ onMounted(async () => {
   // Muat daftar komponen aktif dari backend MongoDB
   try {
     const compRes = await selfDesignService.getPublicComponents();
-    if (Array.isArray(compRes?.data) && compRes.data.length > 0) {
+    if (Array.isArray(compRes?.data)) {
       catalogComponents.value = compRes.data;
     }
   } catch {
-    // Fallback localStorage/default
-    try {
-      const rawComp = localStorage.getItem('kalila_selfdesign_components');
-      if (rawComp) {
-        const parsedComp = JSON.parse(rawComp);
-        if (Array.isArray(parsedComp) && parsedComp.length > 0) catalogComponents.value = parsedComp;
-      }
-    } catch {
-      // Pakai default
-    }
+    catalogComponents.value = [];
   }
 
   // Jika sedang mengedit desain spesifik dari KelolaSelfdesign Admin
@@ -797,24 +783,10 @@ onMounted(async () => {
         currentDesignTitle.value = dRes.data.title || '';
         elements.value = JSON.parse(JSON.stringify(dRes.data.elements || []));
         commitHistory();
-        return;
       }
     } catch {
-      // Fallback ke draft
+      // Abaikan jika tidak ditemukan
     }
-  }
-
-  try {
-    const raw = localStorage.getItem('kalila_self_design_draft');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.elements) && parsed.elements.length > 0) {
-        elements.value = parsed.elements;
-        commitHistory();
-      }
-    }
-  } catch {
-    // Abaikan draft korup
   }
 });
 
