@@ -648,8 +648,13 @@ onMounted(async () => {
     isLoading.value = true;
     try {
       const res = await bookingApi.getMyBookings({ limit: 20 });
-      if (res?.data?.bookings && res.data.bookings.length > 0) {
-        const list = res.data.bookings;
+      const list =
+        res?.data?.items ||
+        res?.data?.bookings ||
+        res?.items ||
+        res?.bookings ||
+        (Array.isArray(res?.data) ? res.data : []);
+      if (Array.isArray(list) && list.length > 0) {
         // Cari pesanan yang masih berjalan
         const active = list.find((b) =>
           ["menunggu_dp", "menunggu_verifikasi", "terkonfirmasi", "berlangsung"].includes(b.status)
@@ -669,7 +674,7 @@ onMounted(async () => {
             packageName: active.packageSnapshot?.name || "Paket Kalila",
             eventDate: active.eventDate,
             venue: active.location,
-            totalPrice: active.packageSnapshot?.price || 0,
+            totalPrice: active.totalPrice ?? active.packageSnapshot?.price ?? 0,
             dpAmount: active.dpAmount || 1000000,
             paymentMethod: active.category === "catering" ? "Catering Mandiri (8023002530)" : "Decoration BCA (8023002530)",
             orderStatus: active.status,
