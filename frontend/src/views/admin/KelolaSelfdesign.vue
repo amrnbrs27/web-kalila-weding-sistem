@@ -596,8 +596,20 @@ const openPreviewDesign = (design) => {
   previewDesign.value = design;
 };
 
+const isBackdropElement = (el) => {
+  if (!el) return false;
+  if (el.category) return el.category === 'Backdrop';
+  const matched = componentsList.value.find((c) => {
+    const cid = String(c?._id || c?.id || '');
+    if (el.componentId && cid) return cid === String(el.componentId);
+    return c.type === el.type && c.name === el.name;
+  });
+  if (matched?.category) return matched.category === 'Backdrop';
+  return el.type === 'gunungan' || el.type === 'backdrop_panel' || el.type === 'tirai_emerald';
+};
+
 const getDesignTotalLength = (elementsList = []) => {
-  const list = Array.isArray(elementsList) ? elementsList : [];
+  const list = (Array.isArray(elementsList) ? elementsList : []).filter(isBackdropElement);
   if (!list.length) return 0;
   let minX = Infinity;
   let maxX = -Infinity;

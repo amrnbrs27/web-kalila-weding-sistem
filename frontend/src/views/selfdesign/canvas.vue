@@ -114,6 +114,28 @@
           </button>
         </nav>
 
+        <!-- Ukuran Total Backdrop Card (di bawah Reset Canvas) -->
+        <div class="sd-sidebar-size-card">
+          <span class="size-card-eyebrow">UKURAN TOTAL BACKDROP</span>
+          <div class="size-metric-row">
+            <span class="size-metric-label">Panjang Total</span>
+            <strong class="size-metric-val">
+              {{ totalDesignLengthCm }} cm
+              <small v-if="totalDesignLengthCm > 0">({{ (totalDesignLengthCm / 100).toFixed(2) }} m)</small>
+            </strong>
+          </div>
+          <div class="size-metric-row">
+            <span class="size-metric-label">Tinggi Total</span>
+            <strong class="size-metric-val">
+              {{ totalDesignHeightCm }} cm
+              <small v-if="totalDesignHeightCm > 0">({{ (totalDesignHeightCm / 100).toFixed(2) }} m)</small>
+            </strong>
+          </div>
+          <p class="size-card-note">
+            Khusus komponen Backdrop ({{ backdropElements.length }} item). Bunga &amp; properti tidak dihitung.
+          </p>
+        </div>
+
         <!-- Decorative Bottom Gold Ornament -->
         <div class="sd-sidebar-ornament" aria-hidden="true">
           <svg viewBox="0 0 180 120" fill="none" class="w-full opacity-20">
@@ -631,11 +653,25 @@ const isElementSelected = (uid) => selectedIds.value.includes(uid);
 const isAnchorElement = (uid) => anchorElement.value?.uid === uid;
 const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
 
+const isBackdropElement = (el) => {
+  if (!el) return false;
+  if (el.category) return el.category === 'Backdrop';
+  const matched = catalogComponents.value.find((c) => {
+    const cid = String(c?._id || c?.id || '');
+    if (el.componentId && cid) return cid === String(el.componentId);
+    return c.type === el.type && c.name === el.name;
+  });
+  if (matched?.category) return matched.category === 'Backdrop';
+  return el.type === 'gunungan' || el.type === 'backdrop_panel' || el.type === 'tirai_emerald';
+};
+
+const backdropElements = computed(() => elements.value.filter(isBackdropElement));
+
 const totalDesignLengthCm = computed(() => {
-  if (!elements.value.length) return 0;
+  if (!backdropElements.value.length) return 0;
   let minX = Infinity;
   let maxX = -Infinity;
-  elements.value.forEach((el) => {
+  backdropElements.value.forEach((el) => {
     const x = Number(el.x) || 0;
     const w = Number(el.width) || 0;
     minX = Math.min(minX, x);
@@ -645,10 +681,10 @@ const totalDesignLengthCm = computed(() => {
 });
 
 const totalDesignHeightCm = computed(() => {
-  if (!elements.value.length) return 0;
+  if (!backdropElements.value.length) return 0;
   let minY = Infinity;
   let maxY = -Infinity;
-  elements.value.forEach((el) => {
+  backdropElements.value.forEach((el) => {
     const y = Number(el.y) || 0;
     const h = Number(el.height) || 0;
     minY = Math.min(minY, y);
@@ -1304,6 +1340,37 @@ onUnmounted(() => {
 
 .undo-redo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sd-nav-btn.half { padding: 9px 8px; justify-content: center; font-size: 11px; background: rgba(255, 255, 255, 0.03); }
+.sd-sidebar-size-card {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(223, 186, 115, 0.08);
+  border: 1px solid rgba(223, 186, 115, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.size-card-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: #dfba73;
+}
+.size-metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.size-metric-label { font-size: 11px; color: #d6d3d1; }
+.size-metric-val { font-size: 13px; color: #ffffff; font-weight: 800; }
+.size-metric-val small { font-size: 10px; color: #dfba73; font-weight: 600; margin-left: 2px; }
+.size-card-note {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: #a8a29e;
+  line-height: 1.4;
+}
 .sd-sidebar-ornament { margin-top: auto; padding-top: 16px; }
 
 /* CENTER STAGE (NIGHT MODE) */
