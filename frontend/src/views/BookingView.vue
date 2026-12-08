@@ -1393,7 +1393,7 @@
               <div class="p-4 rounded-xl bg-[#141A24] border border-white/10 space-y-2 text-xs text-stone-300">
                 <div class="flex justify-between items-center">
                   <span class="text-stone-400">Nomor Pesanan:</span>
-                  <span class="text-white font-mono font-bold">{{ orderCode }}</span>
+                  <span class="text-white font-mono font-bold">{{ orderCode || 'Dibuat Otomatis Saat Order' }}</span>
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-stone-400">Kategori:</span>
@@ -1932,13 +1932,12 @@ const onDateAvailabilityChange = (info) => {
   selectedDateErrorMsg.value = info?.message || "";
 };
 
-// Step 1 -> Step 2 (Transition to "Booking Tanggal" page)
+// Step 1 -> Step 2 (Validasi form lalu pindah ke halaman Pembayaran DP)
 const goToPaymentStep = async () => {
   if (!isSelectedDateAvailable.value) {
     alert(selectedDateErrorMsg.value || "Tanggal acara yang dipilih tidak tersedia (diblokir/penuh). Silakan pilih tanggal lain.");
     return;
   }
-  const summary = currentOrderSummary.value;
 
   if (activeCategory.value === "catering") {
     if (!formCatering.name || !formCatering.phone || !formCatering.email || !formCatering.eventDate || !formCatering.venue) {
@@ -1977,42 +1976,82 @@ const goToPaymentStep = async () => {
     return;
   }
 
+  // Pindah ke Step 2 (Booking Tanggal & Pembayaran) tanpa membuat draft duplikat di DB
+  currentStep.value = 2;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+// Step 2: Handle File Upload
+const handleFileUpload = (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const validTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!validTypes.includes(file.type)) {
+    alert("Format file tidak didukung. Harap unggah foto bukti transfer berupa JPG, PNG, atau WEBP.");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Ukuran file maksimal adalah 5MB.");
+    event.target.value = "";
+    return;
+  }
+
+  paymentProofFile.value = file;
+  isPdf.value = false;
+  paymentProofPreview.value = URL.createObjectURL(file);
+};
+
+const clearFile = () => {
+  paymentProofFile.value = null;
+  paymentProofPreview.value = "";
+  isPdf.value = false;
+};
+
+// Step 2 -> Submit: "Order Sekarang" button (Buat pesanan & unggah bukti DP sekaligus)
+const submitProofAndComplete = async () => {
+  if (!paymentProofFile.value) {
+    alert("Harap pilih dan unggah file bukti transfer terlebih dahulu.");
+    return;
+  }
+
   isSubmitting.value = true;
 
   try {
-    if (dbPackages.value.length === 0) {
-      await loadDbPackages();
-    }
+    if (!currentBookingId.value) {
+      if (dbPackages.value.length === 0) {
+        await loadDbPackages();
+      }
 
-    // Ambil paket yang sesuai dari DB
-    let targetPkg = null;
-    if (dbPackages.value.length > 0) {
-      const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
-      const wantedSlug =
-        activeCategory.value === "catering"
-          ? cateringSubType.value === "nasi_box"
-            ? formCatering.nasiBoxSlug
-            : formCatering.prasmananSlug
-          : activeCategory.value === "wedding"
-          ? formWedding.packageSlug
-          : formDecor.packageSlug;
-      const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
+      let targetPkg = null;
+      if (dbPackages.value.length > 0) {
+        const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
+        const wantedSlug =
+          activeCategory.value === "catering"
+            ? cateringSubType.value === "nasi_box"
+              ? formCatering.nasiBoxSlug
+              : formCatering.prasmananSlug
+            : activeCategory.value === "wedding"
+            ? formWedding.packageSlug
+            : formDecor.packageSlug;
+        const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
 
-      targetPkg =
-        catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
-        catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
-        catPkgs[0] ||
-        dbPackages.value[0];
-    }
+        targetPkg =
+          catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
+          catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
+          catPkgs[0] ||
+          dbPackages.value[0];
+      }
 
-    if (!targetPkg || !targetPkg._id) {
-      throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
-    }
+      if (!targetPkg || !targetPkg._id) {
+        throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
+      }
 
-    if (targetPkg && targetPkg._id) {
       const payload = {
         packageId: targetPkg._id,
-        eventDate: chosenDate,
+        eventDate: currentOrderSummary.value.eventDate,
         eventName: activeCategory.value === "catering"
           ? `Catering - ${formCatering.name}`
           : activeCategory.value === "wedding"
@@ -2063,67 +2102,12 @@ const goToPaymentStep = async () => {
       }
     }
 
-    // Pindah ke Step 2 (Booking Tanggal & Pembayaran)
-    currentStep.value = 2;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
-    console.error("Booking error:", errorMsg);
-    alert("Gagal membuat pesanan: " + errorMsg);
-  } finally {
-    isSubmitting.value = false;
-  }
-};
-
-// Step 2: Handle File Upload
-const handleFileUpload = (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const validTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!validTypes.includes(file.type)) {
-    alert("Format file tidak didukung. Harap unggah foto bukti transfer berupa JPG, PNG, atau WEBP.");
-    event.target.value = "";
-    return;
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    alert("Ukuran file maksimal adalah 5MB.");
-    event.target.value = "";
-    return;
-  }
-
-  paymentProofFile.value = file;
-  isPdf.value = false;
-  paymentProofPreview.value = URL.createObjectURL(file);
-};
-
-const clearFile = () => {
-  paymentProofFile.value = null;
-  paymentProofPreview.value = "";
-  isPdf.value = false;
-};
-
-// Step 2 -> Submit: "Order Sekarang" button
-const submitProofAndComplete = async () => {
-  if (!paymentProofFile.value) {
-    alert("Harap pilih dan unggah file bukti transfer terlebih dahulu.");
-    return;
-  }
-
-  isSubmitting.value = true;
-
-  try {
-    if (currentBookingId.value) {
-      await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
-    } else {
-      throw new Error("ID pesanan tidak ditemukan.");
-    }
+    await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
     showSuccessModal.value = true;
   } catch (err) {
     const errorMsg = err.response?.data?.message || err.message;
-    console.error("Upload proof failed:", errorMsg);
-    alert("Gagal mengunggah bukti transfer: " + errorMsg);
+    console.error("Submit booking/proof failed:", errorMsg);
+    alert("Gagal memproses pesanan & bukti transfer: " + errorMsg);
   } finally {
     isSubmitting.value = false;
   }

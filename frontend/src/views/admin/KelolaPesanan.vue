@@ -107,7 +107,7 @@ const stats = computed(() => {
     total: all.length,
     menunggu_dp: menungguDp,
     menunggu_verifikasi: menungguVerif,
-    belum_terkonfirmasi: menungguDp + menungguVerif,
+    belum_terkonfirmasi: menungguVerif,
     terkonfirmasi: all.filter((b) => b.status === 'terkonfirmasi').length,
     berlangsung: all.filter((b) => b.status === 'berlangsung').length,
     selesai: all.filter((b) => b.status === 'selesai').length,
@@ -115,16 +115,11 @@ const stats = computed(() => {
   };
 });
 
-// List Pesanan Masuk Website (Belum Terkonfirmasi DP oleh Admin)
+// List Pesanan Masuk Website (Sudah unggah bukti DP, Menunggu Konfirmasi Admin)
 const unconfirmedBookings = computed(() => {
   return bookings.value
-    .filter((b) => b.status === 'menunggu_verifikasi' || b.status === 'menunggu_dp')
-    .sort((a, b) => {
-      // Prioritaskan yang sudah mengunggah bukti DP (menunggu_verifikasi)
-      if (a.status === 'menunggu_verifikasi' && b.status !== 'menunggu_verifikasi') return -1;
-      if (b.status === 'menunggu_verifikasi' && a.status !== 'menunggu_verifikasi') return 1;
-      return new Date(b.createdAt) - new Date(a.createdAt);
-    });
+    .filter((b) => b.status === 'menunggu_verifikasi')
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 });
 
 // State Riwayat Pesanan (Selesai)
