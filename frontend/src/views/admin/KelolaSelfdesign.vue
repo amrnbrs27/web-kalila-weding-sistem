@@ -206,7 +206,7 @@
         <article v-for="design in filteredDesigns" :key="design.id" class="design-card">
           <!-- Mini Night-Mode 2D Stage Thumbnail -->
           <div class="design-thumb-stage" @click="openPreviewDesign(design)">
-            <div class="thumb-scale-board">
+            <div class="thumb-scale-board" :style="getPreviewScaleStyle(design.elements, 310, 170)">
               <div
                 v-for="el in design.elements || []"
                 :key="el.uid"
@@ -220,7 +220,8 @@
                   transform: `rotate(${el.rotation || 0}deg)`
                 }"
               >
-                <div class="w-full h-full" v-html="getComponentSvg(el.type, el.color)"></div>
+                <img v-if="el.customImage" :src="el.customImage" alt="" class="w-full h-full object-contain" />
+                <div v-else class="w-full h-full" v-html="getComponentSvg(el.type, el.color)"></div>
               </div>
             </div>
             <span :class="['owner-badge', design.ownerType]">
@@ -369,21 +370,30 @@
 
         <div class="preview-stage-wrap">
           <div class="preview-stage-board">
+            <div v-if="!previewDesign.elements || previewDesign.elements.length === 0" class="preview-empty-msg">
+              Desain ini belum memiliki elemen.
+            </div>
             <div
-              v-for="el in previewDesign.elements || []"
-              :key="'pv-' + el.uid"
-              class="pv-el"
-              :style="{
-                left: `${el.x}px`,
-                top: `${el.y}px`,
-                width: `${el.width}px`,
-                height: `${el.height}px`,
-                zIndex: el.zIndex || 1,
-                transform: `rotate(${el.rotation || 0}deg)`
-              }"
+              v-else
+              class="preview-scale-layer"
+              :style="getPreviewScaleStyle(previewDesign.elements, 820, 460)"
             >
-              <img v-if="el.customImage" :src="el.customImage" alt="" class="w-full h-full object-contain" />
-              <div v-else class="w-full h-full" v-html="getComponentSvg(el.type, el.color)"></div>
+              <div
+                v-for="el in previewDesign.elements || []"
+                :key="'pv-' + el.uid"
+                class="pv-el"
+                :style="{
+                  left: `${el.x}px`,
+                  top: `${el.y}px`,
+                  width: `${el.width}px`,
+                  height: `${el.height}px`,
+                  zIndex: el.zIndex || 1,
+                  transform: `rotate(${el.rotation || 0}deg)`
+                }"
+              >
+                <img v-if="el.customImage" :src="el.customImage" alt="" class="w-full h-full object-contain" />
+                <div v-else class="w-full h-full" v-html="getComponentSvg(el.type, el.color)"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -580,6 +590,37 @@ const openAdminCanvas = (designId = null) => {
 
 const openPreviewDesign = (design) => {
   previewDesign.value = design;
+};
+
+const getPreviewScaleStyle = (elementsList = [], targetW = 820, targetH = 460) => {
+  const list = Array.isArray(elementsList) ? elementsList : [];
+  if (!list.length) {
+    return { transform: 'scale(1)', transformOrigin: 'top left' };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = 0;
+  let maxY = 0;
+  list.forEach((el) => {
+    const x = Number(el.x) || 0;
+    const y = Number(el.y) || 0;
+    const w = Number(el.width) || 120;
+    const h = Number(el.height) || 100;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  });
+  const padding = 20;
+  const contentW = Math.max(1, maxX - Math.min(0, minX) + padding * 2);
+  const contentH = Math.max(1, maxY - Math.min(0, minY) + padding * 2);
+  const scale = Math.min(1, (targetW - 20) / contentW, (targetH - 20) / contentH);
+  const offsetX = Math.round((targetW - contentW * scale) / 2 - Math.min(0, minX) * scale + padding * scale);
+  const offsetY = Math.round((targetH - contentH * scale) / 2 - Math.min(0, minY) * scale + padding * scale);
+  return {
+    transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})`,
+    transformOrigin: 'top left',
+  };
 };
 
 const duplicateDesign = async (design) => {
@@ -975,7 +1016,16 @@ input:checked + .slider:before { transform: translateX(16px); }
 .preview-stage-wrap { padding: 18px; background: #0f0e0f; display: flex; justify-content: center; overflow: auto; }
 .preview-stage-board {
   position: relative; width: 820px; height: 460px; background: #141316;
-  border: 1px solid rgba(223, 186, 115, 0.25); border-radius: 12px; flex-shrink: 0;
+  background-image:
+    linear-gradient(to right, rgba(223, 186, 115, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 186, 115, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border: 1px solid rgba(223, 186, 115, 0.25); border-radius: 12px; overflow: hidden; flex-shrink: 0;
+}
+.preview-scale-layer { position: relative; width: 100%; height: 100%; }
+.preview-empty-msg {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #a8a29e; font-size: 13px;
 }
 .pv-el { position: absolute; }
 .preview-footer-bar {

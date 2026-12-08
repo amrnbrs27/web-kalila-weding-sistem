@@ -129,17 +129,84 @@
         <!-- Canvas Top Toolbar -->
         <div class="sd-canvas-toolbar">
           <div class="toolbar-left-controls">
-            <select v-model.number="zoomLevel" class="zoom-select">
+            <select v-model.number="zoomLevel" class="zoom-select" title="Tingkat Zoom">
+              <option :value="25">25%</option>
               <option :value="50">50%</option>
               <option :value="75">75%</option>
               <option :value="100">100%</option>
               <option :value="125">125%</option>
               <option :value="150">150%</option>
+              <option :value="200">200%</option>
             </select>
 
             <div class="zoom-btn-group">
-              <button type="button" class="icon-ctrl-btn" title="Perbesar" @click="adjustZoom(25)">+</button>
-              <button type="button" class="icon-ctrl-btn" title="Perkecil" @click="adjustZoom(-25)">−</button>
+              <button type="button" class="icon-ctrl-btn" title="Perbesar (Zoom In)" @click="adjustZoom(25)">+</button>
+              <button type="button" class="icon-ctrl-btn" title="Perkecil (Zoom Out)" @click="adjustZoom(-25)">−</button>
+            </div>
+
+            <button
+              type="button"
+              :class="['tool-pill-btn', { active: isPanMode }]"
+              title="Mode Pan / Gerak Tangan (atau tahan Spasi lalu seret)"
+              @click="isPanMode = !isPanMode"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+                <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+                <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+                <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+              </svg>
+              <span>{{ isPanMode ? 'Tangan Aktif' : 'Pan' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="icon-ctrl-btn"
+              title="Reset Zoom & Posisi Kanvas"
+              @click="resetViewport"
+            >
+              ⌖
+            </button>
+
+            <div class="toolbar-divider"></div>
+
+            <div class="align-btn-group" title="Rata Posisi Elemen Terpilih">
+              <button
+                type="button"
+                class="icon-ctrl-btn align-btn"
+                :disabled="!selectedElement"
+                title="Rata Kiri"
+                @click="alignSelectedElement('left')"
+              >
+                ◧
+              </button>
+              <button
+                type="button"
+                class="icon-ctrl-btn align-btn"
+                :disabled="!selectedElement"
+                title="Rata Atas"
+                @click="alignSelectedElement('top')"
+              >
+                ⬒
+              </button>
+              <button
+                type="button"
+                class="icon-ctrl-btn align-btn"
+                :disabled="!selectedElement"
+                title="Rata Bawah"
+                @click="alignSelectedElement('bottom')"
+              >
+                ⬓
+              </button>
+              <button
+                type="button"
+                class="icon-ctrl-btn align-btn"
+                :disabled="!selectedElement"
+                title="Rata Kanan"
+                @click="alignSelectedElement('right')"
+              >
+                ◨
+              </button>
             </div>
 
             <div class="toolbar-divider"></div>
@@ -152,7 +219,7 @@
                 <line x1="9" y1="3" x2="9" y2="21" />
                 <line x1="15" y1="3" x2="15" y2="21" />
               </svg>
-              <span>Tampilkan Grid</span>
+              <span>Grid</span>
               <input v-model="showGrid" type="checkbox" class="sr-only" />
               <span :class="['switch-track', { on: showGrid }]">
                 <span class="switch-thumb"></span>
@@ -171,17 +238,21 @@
         </div>
 
         <!-- Night-Mode Interactive Canvas Viewport -->
-        <div class="sd-canvas-viewport" @mousedown.self="selectedId = null">
+        <div
+          :class="['sd-canvas-viewport', { 'pan-ready': isPanMode || isSpacePressed, 'panning': isPanning }]"
+          @mousedown="handleViewportMouseDown"
+          @wheel.prevent="handleViewportWheel"
+        >
           <div
             ref="canvasBoardRef"
-            :class="['sd-canvas-board', { 'with-grid': showGrid }]"
+            :class="['sd-canvas-board', { 'with-grid': showGrid, 'pan-blocking': isPanMode || isSpacePressed }]"
             :style="{
-              transform: `scale(${zoomLevel / 100})`,
+              transform: `translate(${panX}px, ${panY}px) scale(${zoomLevel / 100})`,
               transformOrigin: 'center center'
             }"
             @dragover.prevent
             @drop="handleDropOnCanvas"
-            @mousedown.self="selectedId = null"
+            @mousedown.self="handleBoardMouseDown"
           >
             <!-- Empty State Hint -->
             <div v-if="elements.length === 0" class="canvas-empty-hint" @mousedown.self="selectedId = null">
@@ -331,6 +402,16 @@
               </div>
             </div>
 
+            <div class="prop-field">
+              <label>Perataan Posisi di Kanvas</label>
+              <div class="prop-align-grid">
+                <button type="button" class="prop-act-btn" @click="alignSelectedElement('left')">◧ Rata Kiri</button>
+                <button type="button" class="prop-act-btn" @click="alignSelectedElement('right')">◨ Rata Kanan</button>
+                <button type="button" class="prop-act-btn" @click="alignSelectedElement('top')">⬒ Rata Atas</button>
+                <button type="button" class="prop-act-btn" @click="alignSelectedElement('bottom')">⬓ Rata Bawah</button>
+              </div>
+            </div>
+
             <div class="prop-actions-grid">
               <button type="button" class="prop-act-btn" @click="changeLayer(1)">↑ Majukan</button>
               <button type="button" class="prop-act-btn" @click="changeLayer(-1)">↓ Mundurkan</button>
@@ -371,28 +452,38 @@
       <div class="sd-modal-card">
         <div class="sd-modal-header">
           <div>
-            <h3>Preview Desain Pelaminan 2D</h3>
-            <p>{{ elements.length }} elemen</p>
+            <h3>{{ currentDesignTitle || 'Preview Desain Pelaminan 2D' }}</h3>
+            <p>{{ elements.length }} elemen dekorasi terpasang</p>
           </div>
           <button type="button" class="modal-close-btn" @click="showPreviewModal = false">✕</button>
         </div>
 
         <div class="sd-preview-stage">
           <div class="sd-preview-board">
+            <div v-if="elements.length === 0" class="preview-empty-msg">
+              Belum ada elemen pada desain ini.
+            </div>
             <div
-              v-for="el in elements"
-              :key="'pv-' + el.uid"
-              class="canvas-el"
-              :style="{
-                left: `${el.x}px`,
-                top: `${el.y}px`,
-                width: `${el.width}px`,
-                height: `${el.height}px`,
-                zIndex: el.zIndex,
-                transform: `rotate(${el.rotation || 0}deg)`
-              }"
+              v-else
+              class="sd-preview-scale-layer"
+              :style="previewScaleStyle"
             >
-              <div class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
+              <div
+                v-for="el in elements"
+                :key="'pv-' + el.uid"
+                class="canvas-el preview-only"
+                :style="{
+                  left: `${el.x}px`,
+                  top: `${el.y}px`,
+                  width: `${el.width}px`,
+                  height: `${el.height}px`,
+                  zIndex: el.zIndex || 1,
+                  transform: `rotate(${el.rotation || 0}deg)`
+                }"
+              >
+                <img v-if="el.customImage" :src="el.customImage" :alt="el.name" class="el-svg-wrap object-contain" />
+                <div v-else class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -436,6 +527,11 @@ const activeLeftTool = ref('elements'); // 'elements' | 'properties'
 const activeCategory = ref('Semua');
 const categories = ['Semua', 'Bunga', 'Backdrop', 'Properti'];
 const zoomLevel = ref(100);
+const panX = ref(0);
+const panY = ref(0);
+const isPanMode = ref(false);
+const isPanning = ref(false);
+const isSpacePressed = ref(false);
 const showGrid = ref(true);
 const showPreviewModal = ref(false);
 const showAccessGateModal = ref(false);
@@ -489,8 +585,113 @@ const redo = () => {
 };
 
 const adjustZoom = (delta) => {
-  zoomLevel.value = Math.min(150, Math.max(50, zoomLevel.value + delta));
+  zoomLevel.value = Math.min(200, Math.max(25, zoomLevel.value + delta));
 };
+
+const resetViewport = () => {
+  zoomLevel.value = 100;
+  panX.value = 0;
+  panY.value = 0;
+  isPanMode.value = false;
+};
+
+const startPanDrag = (event) => {
+  isPanning.value = true;
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const origPanX = panX.value;
+  const origPanY = panY.value;
+
+  const onMove = (moveEvent) => {
+    panX.value = Math.round(origPanX + (moveEvent.clientX - startX));
+    panY.value = Math.round(origPanY + (moveEvent.clientY - startY));
+  };
+  const onUp = () => {
+    isPanning.value = false;
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+};
+
+const handleViewportMouseDown = (event) => {
+  if (isPanMode.value || isSpacePressed.value || event.button === 1) {
+    event.preventDefault();
+    startPanDrag(event);
+    return;
+  }
+  if (event.target === event.currentTarget) {
+    selectedId.value = null;
+  }
+};
+
+const handleBoardMouseDown = (event) => {
+  if (isPanMode.value || isSpacePressed.value || event.button === 1) {
+    event.preventDefault();
+    startPanDrag(event);
+    return;
+  }
+  selectedId.value = null;
+};
+
+const handleViewportWheel = (event) => {
+  const step = event.deltaY < 0 ? 10 : -10;
+  zoomLevel.value = Math.min(200, Math.max(25, zoomLevel.value + step));
+};
+
+const alignSelectedElement = (direction) => {
+  if (!selectedElement.value) return;
+  const boardW = canvasBoardRef.value?.clientWidth || 820;
+  const boardH = canvasBoardRef.value?.clientHeight || 460;
+  const el = selectedElement.value;
+  const elW = Number(el.width) || 120;
+  const elH = Number(el.height) || 100;
+
+  if (direction === 'left') {
+    el.x = 0;
+  } else if (direction === 'right') {
+    el.x = Math.max(0, Math.round(boardW - elW));
+  } else if (direction === 'top') {
+    el.y = 0;
+  } else if (direction === 'bottom') {
+    el.y = Math.max(0, Math.round(boardH - elH));
+  }
+  commitHistory();
+};
+
+const previewScaleStyle = computed(() => {
+  const list = elements.value;
+  const targetW = 820;
+  const targetH = 460;
+  if (!list.length) {
+    return { width: `${targetW}px`, height: `${targetH}px`, transform: 'scale(1)' };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = 0;
+  let maxY = 0;
+  list.forEach((el) => {
+    const x = Number(el.x) || 0;
+    const y = Number(el.y) || 0;
+    const w = Number(el.width) || 120;
+    const h = Number(el.height) || 100;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  });
+  const padding = 24;
+  const contentW = Math.max(1, maxX - Math.min(0, minX) + padding * 2);
+  const contentH = Math.max(1, maxY - Math.min(0, minY) + padding * 2);
+  const scale = Math.min(1, (targetW - 24) / contentW, (targetH - 24) / contentH);
+  const offsetX = Math.round((targetW - contentW * scale) / 2 - Math.min(0, minX) * scale + padding * scale);
+  const offsetY = Math.round((targetH - contentH * scale) / 2 - Math.min(0, minY) * scale + padding * scale);
+  return {
+    transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})`,
+    transformOrigin: 'top left',
+  };
+});
 
 const getComponentId = (comp) => String(comp?._id || comp?.id || '');
 const getComponentMaxParts = (comp) => Math.max(1, Number(comp?.maxParts) || 1);
@@ -572,6 +773,10 @@ const handleDropOnCanvas = (event) => {
 
 // Drag & Resize Elements inside Canvas
 const startDrag = (event, el) => {
+  if (isPanMode.value || isSpacePressed.value || event.button === 1) {
+    startPanDrag(event);
+    return;
+  }
   selectedId.value = el.uid;
   const startX = event.clientX;
   const startY = event.clientY;
@@ -720,6 +925,13 @@ const proceedToConfirm = () => {
 };
 
 const handleKeyDown = (e) => {
+  const tag = document.activeElement?.tagName?.toLowerCase();
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if (e.code === 'Space' && !isTyping) {
+    e.preventDefault();
+    isSpacePressed.value = true;
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault();
     undo();
@@ -727,10 +939,15 @@ const handleKeyDown = (e) => {
     e.preventDefault();
     redo();
   } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId.value) {
-    const tag = document.activeElement?.tagName?.toLowerCase();
-    if (tag !== 'input' && tag !== 'textarea') {
+    if (!isTyping) {
       deleteSelected();
     }
+  }
+};
+
+const handleKeyUp = (e) => {
+  if (e.code === 'Space') {
+    isSpacePressed.value = false;
   }
 };
 
@@ -798,6 +1015,7 @@ const getComponentSvg = (type, color = '#D4AF6B') => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
   localStorage.removeItem('kalila_selfdesign_components');
   localStorage.removeItem('kalila_saved_designs');
   localStorage.removeItem('kalila_self_design_draft');
@@ -833,6 +1051,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keyup', handleKeyUp);
 });
 </script>
 
@@ -969,7 +1188,22 @@ onUnmounted(() => {
   width: 32px; height: 32px; border-radius: 8px;
   background: #242128; border: 1px solid rgba(255, 255, 255, 0.12); color: #e7e5e4; font-size: 15px; cursor: pointer;
 }
-.icon-ctrl-btn:hover { border-color: #dfba73; color: #dfba73; }
+.icon-ctrl-btn:hover:not(:disabled) { border-color: #dfba73; color: #dfba73; }
+.icon-ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.align-btn-group { display: flex; gap: 4px; }
+.align-btn { font-size: 13px; }
+.tool-pill-btn {
+  height: 32px; padding: 0 10px; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #242128; border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e7e5e4; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.tool-pill-btn:hover { border-color: #dfba73; color: #dfba73; }
+.tool-pill-btn.active {
+  background: rgba(223, 186, 115, 0.2);
+  border-color: #dfba73;
+  color: #fde68a;
+}
 .toolbar-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; }
 
 .grid-toggle-pill {
@@ -997,13 +1231,17 @@ onUnmounted(() => {
 /* NIGHT-MODE FULL CANVAS VIEWPORT */
 .sd-canvas-viewport {
   flex: 1;
-  overflow: auto;
+  position: relative;
+  overflow: hidden;
   padding: 0;
   display: flex;
   align-items: stretch;
   justify-content: stretch;
   background: #141316;
 }
+.sd-canvas-viewport.pan-ready { cursor: grab; }
+.sd-canvas-viewport.panning { cursor: grabbing; }
+.sd-canvas-board.pan-blocking .canvas-el { pointer-events: none; }
 
 .sd-canvas-board {
   position: relative;
@@ -1162,6 +1400,7 @@ onUnmounted(() => {
 .prop-color-input { width: 38px; height: 30px; border: none; background: transparent; cursor: pointer; }
 .color-hex { font-size: 12px; font-family: monospace; color: #d6d3d1; }
 
+.prop-align-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .prop-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .prop-act-btn {
   padding: 8px; border-radius: 8px; background: #242128;
@@ -1196,7 +1435,35 @@ onUnmounted(() => {
 .sd-modal-header p { margin: 2px 0 0; font-size: 12px; color: #dfba73; }
 .modal-close-btn { border: none; background: transparent; color: #a8a29e; font-size: 18px; cursor: pointer; }
 .sd-preview-stage { padding: 20px; overflow: auto; display: flex; justify-content: center; background: #100f12; }
-.sd-preview-board { position: relative; width: 820px; height: 460px; background: #17151a; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+.sd-preview-board {
+  position: relative;
+  width: 820px;
+  height: 460px;
+  background: #17151a;
+  background-image:
+    linear-gradient(to right, rgba(223, 186, 115, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 186, 115, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.sd-preview-scale-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.canvas-el.preview-only { cursor: default; pointer-events: none; }
+.preview-empty-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a8a29e;
+  font-size: 13px;
+}
 .sd-modal-footer {
   padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex; justify-content: flex-end; gap: 10px;
