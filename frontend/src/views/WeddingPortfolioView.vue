@@ -3,40 +3,35 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. COMPACT EDITORIAL HEADER: WEDDING PORTFOLIO -->
-    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: WEDDING PORTFOLIO -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroFloralBg"
           alt="Wedding Portfolio Background"
-          class="w-full h-full object-cover object-center opacity-70"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/55 to-[#161210]/95"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          Wedding Portfolio
+        </h1>
 
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div class="max-w-xl">
-          <div class="inline-flex items-center gap-2.5 mb-2">
-            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
-              OUR PORTFOLIO
-            </span>
-          </div>
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Dokumentasi momen sakral pernikahan dengan paket lengkap All-in-One persembahan Kalila Catering &amp; WO.
+        </p>
 
-          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
-            Wedding Portfolio
-          </h1>
-
-          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
-            Dokumentasi momen sakral pernikahan dengan paket lengkap All-in-One persembahan Kalila Catering &amp; WO.
-          </p>
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3 mb-4">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
         </div>
 
         <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           <button
             v-for="tab in tabs"
             :key="tab.value"
@@ -46,7 +41,7 @@
             :class="[
               activeFilterTab === tab.value
                 ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
-                : 'bg-[#161210]/60 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
             ]"
           >
             {{ tab.label }}
@@ -55,125 +50,55 @@
       </div>
     </section>
 
-    <!-- 2. GALLERY GRID SECTION -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-16 sm:pb-20">
-      <!-- When "Semua" is active: Render 3 top cards + 1 bottom wide card layout -->
-      <div v-if="activeFilterTab === 'semua'" class="space-y-5 sm:space-y-6">
-        <!-- Row 1: 3 Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-          <div
-            v-for="item in row1Items"
-            :key="item.id"
-            @click="openLightbox(item)"
-            class="relative rounded-2xl overflow-hidden group cursor-pointer border border-[#2B211C] hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.7)] hover:-translate-y-1 h-[280px] sm:h-[340px] md:h-[380px] bg-stone-900"
-          >
+    <!-- 2. 4-COLUMN EDITORIAL GALLERY GRID -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
+      <div v-if="filteredItems.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <article
+          v-for="(item, idx) in filteredItems"
+          :key="item.id"
+          @click="openLightbox(item)"
+          class="rounded-2xl overflow-hidden bg-[#211A16] border border-white/10 hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.75)] hover:-translate-y-1 flex flex-col cursor-pointer group"
+        >
+          <div class="relative h-[225px] sm:h-[240px] w-full overflow-hidden bg-stone-900">
             <img
               :src="item.image"
               :alt="item.title"
               class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               loading="lazy"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-5 sm:p-6 transition-opacity duration-300">
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <span class="text-[10px] text-[#C5A265] uppercase tracking-wider font-semibold block mb-0.5">{{ item.package }}</span>
-                  <h3 class="font-serif text-lg sm:text-xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors drop-shadow">
-                    {{ item.title }}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/50 group-hover:border-[#C5A265] group-hover:bg-[#C5A265] group-hover:text-black text-white flex items-center justify-center transition-all duration-300 shadow-md shrink-0 cursor-pointer"
-                  :aria-label="'Lihat ' + item.title"
-                >
-                  <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+            <div class="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-[#211A16] to-transparent"></div>
+            <span class="absolute bottom-2.5 left-4 inline-block px-3 py-0.5 rounded-full bg-[#D9B675] text-[#161210] text-[10px] font-bold uppercase tracking-wider shadow">
+              {{ item.category }}{{ idx === 0 && activeFilterTab === 'semua' ? ' • FEATURED' : '' }}
+            </span>
           </div>
-        </div>
 
-        <!-- Row 2: 1 Full-width Wide Card -->
-        <div
-          v-if="row2Item"
-          @click="openLightbox(row2Item)"
-          class="relative rounded-2xl overflow-hidden group cursor-pointer border border-[#2B211C] hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.7)] hover:-translate-y-1 h-[280px] sm:h-[340px] md:h-[400px] bg-stone-900"
-        >
-          <img
-            :src="row2Item.image"
-            :alt="row2Item.title"
-            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent flex flex-col justify-end p-5 sm:p-7">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <span class="text-[10px] text-[#C5A265] uppercase tracking-wider font-semibold block mb-0.5">{{ row2Item.package }}</span>
-                <h3 class="font-serif text-xl sm:text-2xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors drop-shadow">
-                  {{ row2Item.title }}
-                </h3>
-              </div>
-              <button
-                type="button"
-                class="w-10 h-10 rounded-full border border-white/50 group-hover:border-[#C5A265] group-hover:bg-[#C5A265] group-hover:text-black text-white flex items-center justify-center transition-all duration-300 shadow-md shrink-0 cursor-pointer"
-                :aria-label="'Lihat ' + row2Item.title"
-              >
-                <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
+          <div class="p-4 sm:p-5 pt-2 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <h3 class="font-serif text-lg text-white font-normal leading-snug mb-2 group-hover:text-[#DFBA73] transition-colors">
+                {{ item.title }}
+              </h3>
+              <p class="text-xs text-stone-400 font-light leading-relaxed line-clamp-3">
+                {{ item.description }}
+              </p>
             </div>
+
+            <span class="inline-flex items-center gap-1.5 self-start px-4 py-1.5 rounded-full border border-white/15 bg-white/5 group-hover:bg-[#C5A265] group-hover:text-[#161210] group-hover:border-[#C5A265] text-stone-200 text-[11px] font-medium transition-all">
+              <span>View Project</span>
+              <span class="transition-transform group-hover:translate-x-0.5">→</span>
+            </span>
           </div>
-        </div>
+        </article>
       </div>
 
-      <!-- When Filtered (Economy / Premium / Luxury / Custom): Responsive Grid -->
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 animate-fade-in">
-        <div
-          v-for="item in filteredItems"
-          :key="item.id"
-          @click="openLightbox(item)"
-          class="relative rounded-2xl overflow-hidden group cursor-pointer border border-[#2B211C] hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.7)] hover:-translate-y-1 h-[300px] sm:h-[360px] bg-stone-900"
-        >
-          <img
-            :src="item.image"
-            :alt="item.title"
-            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-5 sm:p-6">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <span class="text-[10px] text-[#C5A265] uppercase tracking-wider font-semibold block mb-0.5">{{ item.package }}</span>
-                <h3 class="font-serif text-lg sm:text-xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors drop-shadow">
-                  {{ item.title }}
-                </h3>
-              </div>
-              <button
-                type="button"
-                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/50 group-hover:border-[#C5A265] group-hover:bg-[#C5A265] group-hover:text-black text-white flex items-center justify-center transition-all duration-300 shadow-md shrink-0 cursor-pointer"
-                :aria-label="'Lihat ' + item.title"
-              >
-                <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Empty state fallback -->
-        <div
-          v-if="filteredItems.length === 0"
-          class="col-span-full flex flex-col items-center justify-center py-20 text-stone-500 gap-3"
-        >
-          <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-          </svg>
-          <p class="text-sm">Belum ada portofolio untuk kategori ini.</p>
-        </div>
+      <!-- Empty state fallback -->
+      <div
+        v-else
+        class="flex flex-col items-center justify-center py-20 text-stone-500 gap-3"
+      >
+        <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <p class="text-sm">Belum ada portofolio untuk kategori ini.</p>
       </div>
     </section>
 
