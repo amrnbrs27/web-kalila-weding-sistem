@@ -10,6 +10,7 @@ import DashboardKeuangan from './DashboardKeuangan.vue'
 import KelolaKalender from './KelolaKalender.vue'
 import KelolaPortofolio from './KelolaPortofolio.vue'
 import KelolaBlog from './KelolaBlog.vue'
+import KelolaTestimoni from './KelolaTestimoni.vue'
 import KelolaSelfdesign from './KelolaSelfdesign.vue'
 import KelolaUser from './KelolaUser.vue'
 import Settings from './Settings.vue'
@@ -170,6 +171,7 @@ const menuGroups = [
       { id: 'Kelola Paket', label: 'Kelola Paket', icon: 'package' },
       { id: 'Kelola Portofolio', label: 'Kelola Portofolio', icon: 'portfolio' },
       { id: 'Kelola Blog', label: 'Kelola Blog', icon: 'blog' },
+      { id: 'Kelola Testimoni', label: 'Kelola Testimoni', icon: 'testimoni' },
       { id: 'Kelola Selfdesign', label: 'Self Design', icon: 'palette' }
     ]
   },
@@ -775,6 +777,10 @@ const getAvatarBg = (index) => {
                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"></path>
               </svg>
 
+              <svg v-else-if="item.icon === 'testimoni'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+
               <svg v-else-if="item.icon === 'finance'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="1" x2="12" y2="23"></line>
                 <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
@@ -964,6 +970,11 @@ const getAvatarBg = (index) => {
         <!-- KELOLA BLOG -->
         <template v-else-if="activeMenu === 'Kelola Blog'">
           <KelolaBlog />
+        </template>
+
+        <!-- KELOLA TESTIMONI -->
+        <template v-else-if="activeMenu === 'Kelola Testimoni'">
+          <KelolaTestimoni />
         </template>
 
         <!-- KELOLA SELF DESIGN -->

@@ -251,6 +251,8 @@ const settingSchema = new mongoose.Schema(
               name: { type: String, trim: true },
               event: { type: String, trim: true },
               quote: { type: String, trim: true },
+              avatarUrl: { type: String, trim: true, default: '' },
+              rating: { type: Number, min: 1, max: 5, default: 5 },
             },
           ],
           default: [

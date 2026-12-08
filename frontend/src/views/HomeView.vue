@@ -467,9 +467,9 @@
                     />
                   </div>
 
-                  <!-- 5 Gold Stars -->
-                  <div class="flex items-center gap-1 text-[#DFBA73] text-xs sm:text-sm mb-2" aria-label="Rating 5 bintang">
-                    <span v-for="i in 5" :key="i" aria-hidden="true">★</span>
+                  <!-- Gold Stars -->
+                  <div class="flex items-center gap-1 text-[#DFBA73] text-xs sm:text-sm mb-2" :aria-label="`Rating ${item.rating || 5} bintang`">
+                    <span v-for="i in (item.rating || 5)" :key="i" aria-hidden="true">★</span>
                   </div>
 
                   <!-- Quote Text -->
@@ -923,6 +923,7 @@ const testimonialSlides = computed(() => {
         event: item.event || "Acara Pernikahan",
         avatar: item.avatarUrl || item.avatar || defaultAvatars[(i + j) % defaultAvatars.length],
         quote: item.quote || "",
+        rating: Math.min(5, Math.max(1, Number(item.rating) || 5)),
       }))
     );
   }
