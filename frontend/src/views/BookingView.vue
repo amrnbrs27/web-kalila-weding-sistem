@@ -41,7 +41,7 @@
           </h1>
 
           <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed max-w-xl mx-auto drop-shadow">
-            Lengkapi form di bawah ini untuk melakukan pemesanan paket catering dan dekorasi pernikahan Anda.
+            Lengkapi form di bawah ini untuk melakukan pemesanan
           </p>
         </div>
 
@@ -91,7 +91,7 @@
                   class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
                 >
                   <span class="truncate font-medium">
-                    {{ selectedDecorPackage?.name }} — {{ formatCurrency(selectedDecorPackage?.price || 0) }} ({{ selectedDecorPackage?.stageWidth || 'Custom' }})
+                    {{ selectedDecorPackage?.name }} — {{ formatCurrency(selectedDecorPackage?.price || 0) }}<template v-if="selectedDecorPackage?.stageWidth && selectedDecorPackage.stageWidth !== 'Custom'"> ({{ selectedDecorPackage.stageWidth }})</template>
                   </span>
                   <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
                     Terpilih
@@ -106,7 +106,7 @@
                     class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
                   >
                     <option v-for="pkg in decorPackages" :key="pkg.slug" :value="pkg.slug" class="bg-[#18202C] text-white">
-                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} ({{ pkg.stageWidth }})
+                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }}<template v-if="pkg.stageWidth && pkg.stageWidth !== 'Custom'"> ({{ pkg.stageWidth }})</template>
                     </option>
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
@@ -374,14 +374,199 @@
           </form>
 
           <!-- ========================================================================= -->
-          <!-- B. FORM CATERING (Exact Match to User Mockup media_1795264352817_6b9f8ba0) -->
+          <!-- B. FORM CATERING (Prasmanan + Multi-Stall ATAU Nasi Box)                  -->
           <!-- ========================================================================= -->
           <form
             v-else-if="activeCategory === 'catering'"
             @submit.prevent="goToPaymentStep"
             class="space-y-6 sm:space-y-7 relative z-10"
           >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
+            <!-- B1. FORM KHUSUS NASI BOX -->
+            <div v-if="cateringSubType === 'nasi_box'" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
+              <!-- Paket Nasi Box -->
+              <div>
+                <label for="cateringNasiBoxOnly" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                  </svg>
+                  <span>Paket Nasi Box <span class="text-[#E63946]">*</span></span>
+                </label>
+                <div
+                  v-if="lockedNasiBoxPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedNasiBox?.name }} — {{ formatCurrency(selectedNasiBox?.price || 0) }} / box
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
+                  <select
+                    id="cateringNasiBoxOnly"
+                    v-model="formCatering.nasiBoxSlug"
+                    required
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
+                  >
+                    <option
+                      v-for="pkg in nasiBoxOptions"
+                      :key="pkg.slug"
+                      :value="pkg.slug"
+                      class="bg-[#18202C] text-white"
+                    >
+                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / box
+                    </option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Nama -->
+              <div>
+                <label for="clientNameNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                  </svg>
+                  <span>Nama <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientNameNasiBox"
+                  v-model="formCatering.name"
+                  type="text"
+                  required
+                  placeholder="Enter Your Name"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Jumlah Pax -->
+              <div>
+                <label for="nasiBoxPaxOnly" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                  </svg>
+                  <span>Jumlah Pax <span class="text-[#E63946]">*</span></span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="nasiBoxPaxOnly"
+                    v-model.number="formCatering.nasiBoxPax"
+                    type="number"
+                    min="1"
+                    step="10"
+                    required
+                    placeholder="Contoh: 100"
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
+                  />
+                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
+                    Pax
+                  </span>
+                </div>
+              </div>
+
+              <!-- No. WhatsApp -->
+              <div>
+                <label for="clientPhoneNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                  </svg>
+                  <span>No. WhatsApp <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientPhoneNasiBox"
+                  v-model="formCatering.phone"
+                  type="tel"
+                  required
+                  placeholder="Contoh: 0812xxxxxxxx"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Lokasi -->
+              <div>
+                <label for="nasiBoxVenue" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span>Lokasi <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="nasiBoxVenue"
+                  v-model="formCatering.venue"
+                  type="text"
+                  required
+                  placeholder="Masukkan alamat / lokasi pengiriman"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Tanggal Kirim -->
+              <div>
+                <label for="nasiBoxDate" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  <span>Tanggal Kirim <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="nasiBoxDate"
+                  v-model="formCatering.eventDate"
+                  :min="minDate"
+                  type="date"
+                  required
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
+                />
+              </div>
+
+              <!-- Email Pemesan -->
+              <div>
+                <label for="clientEmailNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                  </svg>
+                  <span>Email Pemesan <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientEmailNasiBox"
+                  v-model="formCatering.email"
+                  type="email"
+                  required
+                  placeholder="Contoh: sarah@gmail.com"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Total -->
+              <div>
+                <label for="totalPriceNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  <span>Total</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="totalPriceNasiBox"
+                    :value="formatCurrency(cateringTotal)"
+                    type="text"
+                    readonly
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#12161E] border border-white/10 text-[#C5A265] font-bold text-xs sm:text-sm focus:outline-none cursor-default"
+                  />
+                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-[11px] text-stone-400">
+                    DP Flat: Rp 1.000.000
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- B2. FORM PRASMANAN & MULTI-STALL -->
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
 
               <!-- ================= LEFT COLUMN: CATERING PACKAGES & PORTIONS ================= -->
 
@@ -711,13 +896,13 @@
                 </div>
               </div>
 
-              <!-- Extra Row: Email Pemesan (Required per PRD for Notifications) -->
+              <!-- Extra Row: Email Pemesan -->
               <div class="md:col-span-2">
                 <label for="clientEmailCatering" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                   </svg>
-                  <span>Email Pemesan (Untuk Notifikasi Booking) <span class="text-[#E63946]">*</span></span>
+                  <span>Email Pemesan <span class="text-[#E63946]">*</span></span>
                 </label>
                 <input
                   id="clientEmailCatering"
@@ -1550,8 +1735,10 @@ const nasiBoxOptions = [
   { slug: "nasi-box-deluxe", name: "Nasi Box Deluxe", price: 35000 },
 ];
 
+const cateringSubType = ref("prasmanan"); // 'prasmanan' | 'nasi_box'
 const lockedDecorPackage = ref(false);
 const lockedPrasmananPackage = ref(false);
+const lockedNasiBoxPackage = ref(false);
 const lockedWeddingPackage = ref(false);
 
 const formCatering = reactive({
@@ -1603,14 +1790,15 @@ const selectedNasiBox = computed(() => {
 
 // Real-time calculation for Catering Total
 const cateringTotal = computed(() => {
+  if (cateringSubType.value === "nasi_box") {
+    const nPrice = selectedNasiBox.value ? selectedNasiBox.value.price : 0;
+    return formCatering.nasiBoxSlug !== "none" ? nPrice * (formCatering.nasiBoxPax || 0) : 0;
+  }
   const pPrice = selectedPrasmanan.value ? selectedPrasmanan.value.price : 0;
-  const nPrice = selectedNasiBox.value ? selectedNasiBox.value.price : 0;
-
   const pTotal = formCatering.prasmananSlug !== "none" ? pPrice * (formCatering.prasmananPax || 0) : 0;
   const sTotal = activeStallsList.value.reduce((sum, s) => sum + s.price * s.pax, 0);
-  const nTotal = formCatering.nasiBoxSlug !== "none" ? nPrice * (formCatering.nasiBoxPax || 0) : 0;
 
-  return pTotal + sTotal + nTotal;
+  return pTotal + sTotal;
 });
 
 // =========================================================================
@@ -1681,19 +1869,22 @@ const minDate = computed(() => {
 const currentOrderSummary = computed(() => {
   if (activeCategory.value === "catering") {
     const parts = [];
-    if (selectedPrasmanan.value && formCatering.prasmananSlug !== "none") {
-      parts.push(`${selectedPrasmanan.value.name} (${formCatering.prasmananPax} Pax)`);
-    }
-    if (activeStallsList.value.length > 0) {
-      activeStallsList.value.forEach((st) => {
-        parts.push(`${st.name} (${st.pax} Pax)`);
-      });
-    }
-    if (selectedNasiBox.value && formCatering.nasiBoxSlug !== "none") {
-      parts.push(`${selectedNasiBox.value.name} (${formCatering.nasiBoxPax} Box)`);
+    if (cateringSubType.value === "nasi_box") {
+      if (selectedNasiBox.value && formCatering.nasiBoxSlug !== "none") {
+        parts.push(`${selectedNasiBox.value.name} (${formCatering.nasiBoxPax} Pax)`);
+      }
+    } else {
+      if (selectedPrasmanan.value && formCatering.prasmananSlug !== "none") {
+        parts.push(`${selectedPrasmanan.value.name} (${formCatering.prasmananPax} Pax)`);
+      }
+      if (activeStallsList.value.length > 0) {
+        activeStallsList.value.forEach((st) => {
+          parts.push(`${st.name} (${st.pax} Pax)`);
+        });
+      }
     }
     return {
-      categoryLabel: "Catering Pernikahan",
+      categoryLabel: cateringSubType.value === "nasi_box" ? "Catering Nasi Box" : "Catering Pernikahan",
       packageName: parts.length > 0 ? parts.join(" + ") : "Custom Catering",
       eventDate: formCatering.eventDate,
       venue: formCatering.venue,
@@ -1850,7 +2041,10 @@ const goToPaymentStep = async () => {
       };
 
       if (activeCategory.value === "catering") {
-        payload.guestCount = Number(formCatering.prasmananPax || 500);
+        payload.guestCount =
+          cateringSubType.value === "nasi_box"
+            ? Number(formCatering.nasiBoxPax || 50)
+            : Number(formCatering.prasmananPax || 500);
       } else if (activeCategory.value === "wedding") {
         payload.guestCount = Number(formWedding.guestCount || 200);
       }
@@ -2027,16 +2221,18 @@ onMounted(async () => {
     const foundStall = stallOptions.find(s => s.slug === pkgParam || s.slug.includes(pkgParam));
     const foundNasiBox = nasiBoxOptions.find(n => n.slug === pkgParam || n.slug.includes(pkgParam));
 
-    if (foundPrasmanan || foundStall || foundNasiBox) {
+    if (foundPrasmanan || foundNasiBox) {
       activeCategory.value = "catering";
-      if (foundPrasmanan) {
+      if (foundNasiBox) {
+        cateringSubType.value = "nasi_box";
+        formCatering.nasiBoxSlug = foundNasiBox.slug;
+        if (!formCatering.nasiBoxPax) formCatering.nasiBoxPax = 50;
+        lockedNasiBoxPackage.value = true;
+      } else if (foundPrasmanan) {
+        cateringSubType.value = "prasmanan";
         formCatering.prasmananSlug = foundPrasmanan.slug;
         lockedPrasmananPackage.value = true;
       }
-      if (foundStall) {
-        formCatering.stalls = [{ slug: foundStall.slug, pax: 200 }];
-      }
-      if (foundNasiBox) formCatering.nasiBoxSlug = foundNasiBox.slug;
       return;
     }
 
@@ -2068,11 +2264,24 @@ onMounted(async () => {
       if (foundDb.category === "catering") {
         activeCategory.value = "catering";
         const slugVal = foundDb.slug || foundDb._id;
-        if (!prasmananOptions.some((p) => p.slug === slugVal)) {
-          prasmananOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
+        const lowerName = (foundDb.name || "").toLowerCase();
+        const isBox = foundDb.cateringType === "nasi_box" || lowerName.includes("box") || lowerName.includes("kotak");
+        if (isBox) {
+          cateringSubType.value = "nasi_box";
+          if (!nasiBoxOptions.some((n) => n.slug === slugVal)) {
+            nasiBoxOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
+          }
+          formCatering.nasiBoxSlug = slugVal;
+          if (!formCatering.nasiBoxPax) formCatering.nasiBoxPax = 50;
+          lockedNasiBoxPackage.value = true;
+        } else {
+          cateringSubType.value = "prasmanan";
+          if (!prasmananOptions.some((p) => p.slug === slugVal)) {
+            prasmananOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
+          }
+          formCatering.prasmananSlug = slugVal;
+          lockedPrasmananPackage.value = true;
         }
-        formCatering.prasmananSlug = slugVal;
-        lockedPrasmananPackage.value = true;
       } else if (foundDb.category === "wedding") {
         activeCategory.value = "wedding";
         const slugVal = foundDb.slug || foundDb._id;

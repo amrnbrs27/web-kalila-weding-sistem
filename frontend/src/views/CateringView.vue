@@ -137,8 +137,9 @@
                 <span class="transition-transform group-hover/link:translate-x-1">→</span>
               </button>
 
-              <!-- Shopping Cart Red Button -->
+              <!-- Shopping Cart Red Button (Hanya untuk Prasmanan & Nasi Box, bukan Stall) -->
               <button
+                v-if="pkg.cateringType !== 'stall'"
                 type="button"
                 @click="handleOrder(pkg)"
                 class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#700B11] hover:bg-[#881219] text-white flex items-center justify-center transition-all duration-200 shadow-md hover:scale-105 active:scale-95 cursor-pointer border border-[#8C1B25]/60"
@@ -224,6 +225,7 @@
             Konsultasi WhatsApp
           </a>
           <button
+            v-if="selectedPackage.cateringType !== 'stall'"
             @click="handleOrder(selectedPackage); selectedPackage = null"
             class="flex-1 py-2.5 px-4 rounded-xl bg-[#700B11] hover:bg-[#881219] text-white text-xs sm:text-sm font-medium text-center transition-colors shadow-lg cursor-pointer"
           >
