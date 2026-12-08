@@ -61,11 +61,6 @@ const routes = [
     component: () => import("../views/CateringPortfolioView.vue"),
   },
   {
-    path: "/portofolio/wedding",
-    name: "portfolio-wedding",
-    component: () => import("../views/WeddingPortfolioView.vue"),
-  },
-  {
     path: "/blog",
     name: "blog",
     component: () => import("../views/BlogView.vue"),

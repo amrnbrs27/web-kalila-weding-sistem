@@ -304,10 +304,6 @@ const handleQueryParams = () => {
     router.replace("/portofolio/catering");
     return;
   }
-  if (q === "wedding") {
-    router.replace("/portofolio/wedding");
-    return;
-  }
   if (["resepsi", "lamaran"].includes(q)) {
     activeFilterTab.value = q;
   } else {
