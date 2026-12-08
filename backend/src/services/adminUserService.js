@@ -102,19 +102,19 @@ async function getAdminUserById(id) {
  * Menambah admin baru
  */
 async function createAdminUser(data, currentAdminId) {
-  // Cek batas percobaan gagal konfirmasi password untuk admin ini
-  checkConfirmPasswordLimit(currentAdminId);
-
-  // Verifikasi konfirmasi password admin yang sedang login
+  // Verifikasi sesi admin yang sedang login
   const currentAdmin = await User.findById(currentAdminId).select('+password');
   if (!currentAdmin) {
     throw new AppError('Sesi admin tidak valid', 401);
   }
 
-  const isPasswordValid = await currentAdmin.comparePassword(data.confirmPassword);
-  if (!isPasswordValid) {
-    recordConfirmPasswordFailure(currentAdminId);
-    throw new AppError('Password konfirmasi admin salah', 403);
+  if (data.confirmPassword) {
+    checkConfirmPasswordLimit(currentAdminId);
+    const isPasswordValid = await currentAdmin.comparePassword(data.confirmPassword);
+    if (!isPasswordValid) {
+      recordConfirmPasswordFailure(currentAdminId);
+      throw new AppError('Password konfirmasi admin salah', 403);
+    }
   }
 
   const normalizedEmail = data.email.toLowerCase().trim();
@@ -246,8 +246,6 @@ async function changeOwnPassword(currentAdminId, { currentPassword, newPassword 
  * Admin mereset password admin lain
  */
 async function resetOtherPassword(targetAdminId, { newPassword, confirmPassword }, currentAdminId) {
-  checkConfirmPasswordLimit(currentAdminId);
-
   if (!mongoose.Types.ObjectId.isValid(targetAdminId)) {
     throw new AppError('Admin tidak ditemukan', 404);
   }
@@ -266,10 +264,13 @@ async function resetOtherPassword(targetAdminId, { newPassword, confirmPassword 
     throw new AppError('Sesi admin tidak valid', 401);
   }
 
-  const isConfirmValid = await currentAdmin.comparePassword(confirmPassword);
-  if (!isConfirmValid) {
-    recordConfirmPasswordFailure(currentAdminId);
-    throw new AppError('Password konfirmasi admin salah', 403);
+  if (confirmPassword) {
+    checkConfirmPasswordLimit(currentAdminId);
+    const isConfirmValid = await currentAdmin.comparePassword(confirmPassword);
+    if (!isConfirmValid) {
+      recordConfirmPasswordFailure(currentAdminId);
+      throw new AppError('Password konfirmasi admin salah', 403);
+    }
   }
 
   if (newPassword.toLowerCase() === targetAdmin.email.toLowerCase()) {

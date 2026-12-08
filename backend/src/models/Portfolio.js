@@ -26,12 +26,26 @@ const portfolioSchema = new mongoose.Schema(
         message: 'Kategori harus salah satu dari: dekor, catering, wedding',
       },
     },
+    subCategory: {
+      type: String,
+      enum: {
+        values: ['resepsi', 'lamaran', ''],
+        message: 'Sub-kategori harus salah satu dari: resepsi, lamaran',
+      },
+      default: '',
+    },
     title: {
       type: String,
       required: [true, 'Judul portofolio wajib diisi'],
       minlength: [3, 'Judul portofolio minimal 3 karakter'],
       maxlength: [120, 'Judul portofolio maksimal 120 karakter'],
       trim: true,
+    },
+    client: {
+      type: String,
+      maxlength: [120, 'Nama klien maksimal 120 karakter'],
+      trim: true,
+      default: '',
     },
     slug: {
       type: String,

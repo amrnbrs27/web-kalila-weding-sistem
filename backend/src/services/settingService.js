@@ -20,6 +20,7 @@ function formatPublicSettings(doc) {
       facebook: doc.kontak?.facebook || '',
       tiktok: doc.kontak?.tiktok || '',
     },
+    websiteAppearance: doc.websiteAppearance || null,
   };
 }
 
@@ -57,6 +58,7 @@ function formatAdminSettings(doc) {
       adminEmails: doc.notificationRecipients?.adminEmails || [],
       ownerEmails: doc.notificationRecipients?.ownerEmails || [],
     },
+    websiteAppearance: doc.websiteAppearance || null,
     updatedAt: doc.updatedAt,
   };
 }
@@ -95,6 +97,16 @@ async function updateAdminSettings(data) {
     } else if (key === 'notificationRecipients' && typeof value === 'object' && value !== null) {
       for (const [nKey, nVal] of Object.entries(value)) {
         updateQuery[`notificationRecipients.${nKey}`] = nVal;
+      }
+    } else if (key === 'websiteAppearance' && typeof value === 'object' && value !== null) {
+      for (const [wKey, wVal] of Object.entries(value)) {
+        if (wVal !== null && typeof wVal === 'object' && !Array.isArray(wVal) && !(wVal instanceof Date)) {
+          for (const [subKey, subVal] of Object.entries(wVal)) {
+            updateQuery[`websiteAppearance.${wKey}.${subKey}`] = subVal;
+          }
+        } else {
+          updateQuery[`websiteAppearance.${wKey}`] = wVal;
+        }
       }
     } else {
       updateQuery[key] = value;

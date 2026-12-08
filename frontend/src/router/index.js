@@ -61,11 +61,6 @@ const routes = [
     component: () => import("../views/CateringPortfolioView.vue"),
   },
   {
-    path: "/portofolio/wedding",
-    name: "portfolio-wedding",
-    component: () => import("../views/WeddingPortfolioView.vue"),
-  },
-  {
     path: "/blog",
     name: "blog",
     component: () => import("../views/BlogView.vue"),
@@ -82,6 +77,16 @@ const routes = [
     component: () => import("../views/ProgressView.vue"),
   },
   {
+    path: "/self-design",
+    name: "self-design",
+    component: () => import("../views/selfdesign/canvas.vue"),
+  },
+  {
+    path: "/self-design",
+    name: "self-design",
+    component: () => import("../views/selfdesign/canvas.vue"),
+  },
+  {
     path: "/login",
     name: "login",
     component: () => import("../views/LoginView.vue"),
@@ -90,6 +95,15 @@ const routes = [
     path: "/register",
     name: "register",
     component: () => import("../views/RegisterView.vue"),
+  },
+  {
+    path: "/admin",
+    name: "admin",
+    component: () => import("../views/admin/DashboardOrders.vue"),
+  },
+  {
+    path: "/admin/dashboard",
+    redirect: "/admin",
   },
 ];
 

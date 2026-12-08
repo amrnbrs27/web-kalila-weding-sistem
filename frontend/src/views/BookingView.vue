@@ -8,40 +8,40 @@
     <!-- ========================================================================= -->
     <section
       v-if="currentStep === 1"
-      class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-16 sm:pb-24 lg:pb-28 overflow-hidden"
+      class="relative w-full pt-20 sm:pt-24 pb-14 sm:pb-20 overflow-hidden"
     >
       <!-- Background Image with Dark Romantic Floral Overlay -->
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroFloralBg"
           alt="Booking Form Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center scale-105 opacity-75"
         />
-        <div class="absolute inset-0 bg-[#161210]/65 backdrop-blur-[2px]"></div>
-        <div class="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#161210] to-transparent"></div>
+        <div class="absolute inset-0 bg-[#161210]/70 backdrop-blur-[2px]"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
       </div>
 
       <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
       <!-- Main Content Container -->
       <div class="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header: Kicker, Title, Subtitle -->
-        <div class="text-center mb-8 sm:mb-10">
-          <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
+        <div class="text-center mb-5 sm:mb-6">
+          <div class="inline-flex items-center justify-center gap-2.5 mb-1.5">
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
               FORM PEMESANAN
             </span>
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
           </div>
 
-          <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
             Pesan Paket Sekarang
           </h1>
 
           <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed max-w-xl mx-auto drop-shadow">
-            Lengkapi form di bawah ini untuk melakukan pemesanan paket catering dan dekorasi pernikahan Anda.
+            Lengkapi form di bawah ini untuk melakukan pemesanan
           </p>
         </div>
 
@@ -85,7 +85,19 @@
                   </svg>
                   <span>Paket Dekorasi <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when package was preselected -->
+                <div
+                  v-if="lockedDecorPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedDecorPackage?.name }} — {{ formatCurrency(selectedDecorPackage?.price || 0) }}<template v-if="selectedDecorPackage?.stageWidth && selectedDecorPackage.stageWidth !== 'Custom'"> ({{ selectedDecorPackage.stageWidth }})</template>
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="packageSelect"
                     v-model="formDecor.packageSlug"
@@ -94,7 +106,7 @@
                     class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
                   >
                     <option v-for="pkg in decorPackages" :key="pkg.slug" :value="pkg.slug" class="bg-[#18202C] text-white">
-                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} ({{ pkg.stageWidth }})
+                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }}<template v-if="pkg.stageWidth && pkg.stageWidth !== 'Custom'"> ({{ pkg.stageWidth }})</template>
                     </option>
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
@@ -138,12 +150,10 @@
                     required
                     class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
                   >
-                    <option value="Pastel Soft &amp; Romantic Florals" class="bg-[#18202C]">Pastel Soft &amp; Romantic Florals</option>
-                    <option value="Traditional Jawa Modern (Geber Kayu &amp; Melati)" class="bg-[#18202C]">Traditional Jawa Modern (Geber Kayu &amp; Melati)</option>
-                    <option value="Sunda Siger White Elegance" class="bg-[#18202C]">Sunda Siger White Elegance</option>
-                    <option value="Modern Rustic Bohemian Dried Flowers" class="bg-[#18202C]">Modern Rustic Bohemian Dried Flowers</option>
-                    <option value="Grand Royal Glamour Gold &amp; Maroon" class="bg-[#18202C]">Grand Royal Glamour Gold &amp; Maroon</option>
-                    <option value="Minimalist Botanical Greenery" class="bg-[#18202C]">Minimalist Botanical Greenery</option>
+                    <option value="Bunga Biru" class="bg-[#18202C]">Bunga Biru</option>
+                    <option value="Bunga Merah" class="bg-[#18202C]">Bunga Merah</option>
+                    <option value="Bunga putih" class="bg-[#18202C]">Bunga putih</option>
+                    <option value="Bunga Pastel Pink" class="bg-[#18202C]">Bunga Pastel Pink</option>
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -218,31 +228,7 @@
                 />
               </div>
 
-              <!-- Row 4 Left: Lebar Area Pelaminan -->
-              <div>
-                <label for="stageWidthDecor" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
-                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                  <span>Lebar Area Pelaminan</span>
-                </label>
-                <div class="relative">
-                  <input
-                    id="stageWidthDecor"
-                    v-model="formDecor.stageWidth"
-                    type="number"
-                    min="4"
-                    max="20"
-                    placeholder="Contoh: 8"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
-                  />
-                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
-                    Meter
-                  </span>
-                </div>
-              </div>
-
-              <!-- Row 4 Right: Tanggal Event * -->
+              <!-- Row 4: Tanggal Event * -->
               <div>
                 <label for="eventDateDecor" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -362,14 +348,199 @@
           </form>
 
           <!-- ========================================================================= -->
-          <!-- B. FORM CATERING (Exact Match to User Mockup media_1795264352817_6b9f8ba0) -->
+          <!-- B. FORM CATERING (Prasmanan + Multi-Stall ATAU Nasi Box)                  -->
           <!-- ========================================================================= -->
           <form
             v-else-if="activeCategory === 'catering'"
             @submit.prevent="goToPaymentStep"
             class="space-y-6 sm:space-y-7 relative z-10"
           >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
+            <!-- B1. FORM KHUSUS NASI BOX -->
+            <div v-if="cateringSubType === 'nasi_box'" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
+              <!-- Paket Nasi Box -->
+              <div>
+                <label for="cateringNasiBoxOnly" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                  </svg>
+                  <span>Paket Nasi Box <span class="text-[#E63946]">*</span></span>
+                </label>
+                <div
+                  v-if="lockedNasiBoxPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedNasiBox?.name }} — {{ formatCurrency(selectedNasiBox?.price || 0) }} / box
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
+                  <select
+                    id="cateringNasiBoxOnly"
+                    v-model="formCatering.nasiBoxSlug"
+                    required
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
+                  >
+                    <option
+                      v-for="pkg in nasiBoxOptions"
+                      :key="pkg.slug"
+                      :value="pkg.slug"
+                      class="bg-[#18202C] text-white"
+                    >
+                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / box
+                    </option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Nama -->
+              <div>
+                <label for="clientNameNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                  </svg>
+                  <span>Nama <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientNameNasiBox"
+                  v-model="formCatering.name"
+                  type="text"
+                  required
+                  placeholder="Enter Your Name"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Jumlah Pax -->
+              <div>
+                <label for="nasiBoxPaxOnly" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                  </svg>
+                  <span>Jumlah Pax <span class="text-[#E63946]">*</span></span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="nasiBoxPaxOnly"
+                    v-model.number="formCatering.nasiBoxPax"
+                    type="number"
+                    min="1"
+                    step="10"
+                    required
+                    placeholder="Contoh: 100"
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
+                  />
+                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
+                    Pax
+                  </span>
+                </div>
+              </div>
+
+              <!-- No. WhatsApp -->
+              <div>
+                <label for="clientPhoneNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                  </svg>
+                  <span>No. WhatsApp <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientPhoneNasiBox"
+                  v-model="formCatering.phone"
+                  type="tel"
+                  required
+                  placeholder="Contoh: 0812xxxxxxxx"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Lokasi -->
+              <div>
+                <label for="nasiBoxVenue" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span>Lokasi <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="nasiBoxVenue"
+                  v-model="formCatering.venue"
+                  type="text"
+                  required
+                  placeholder="Masukkan alamat / lokasi pengiriman"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Tanggal Kirim -->
+              <div>
+                <label for="nasiBoxDate" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  <span>Tanggal Kirim <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="nasiBoxDate"
+                  v-model="formCatering.eventDate"
+                  :min="minDate"
+                  type="date"
+                  required
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
+                />
+              </div>
+
+              <!-- Email Pemesan -->
+              <div>
+                <label for="clientEmailNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                  </svg>
+                  <span>Email Pemesan <span class="text-[#E63946]">*</span></span>
+                </label>
+                <input
+                  id="clientEmailNasiBox"
+                  v-model="formCatering.email"
+                  type="email"
+                  required
+                  placeholder="Contoh: sarah@gmail.com"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors"
+                />
+              </div>
+
+              <!-- Total -->
+              <div>
+                <label for="totalPriceNasiBox" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  <span>Total</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="totalPriceNasiBox"
+                    :value="formatCurrency(cateringTotal)"
+                    type="text"
+                    readonly
+                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#12161E] border border-white/10 text-[#C5A265] font-bold text-xs sm:text-sm focus:outline-none cursor-default"
+                  />
+                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-[11px] text-stone-400">
+                    DP Flat: Rp 1.000.000
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- B2. FORM PRASMANAN & MULTI-STALL -->
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-5 sm:gap-y-6">
 
               <!-- ================= LEFT COLUMN: CATERING PACKAGES & PORTIONS ================= -->
 
@@ -381,7 +552,19 @@
                   </svg>
                   <span>Paket Prasmanan <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when prasmanan was preselected -->
+                <div
+                  v-if="lockedPrasmananPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedPrasmanan?.name }} — {{ formatCurrency(selectedPrasmanan?.price || 0) }} / pax
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="cateringPrasmanan"
                     v-model="formCatering.prasmananSlug"
@@ -423,34 +606,76 @@
                 />
               </div>
 
-              <!-- Row 2 Left: Paket Stall * (Storefront Icon) -->
+              <!-- Row 2 Left: Multi-Paket Stall + Porsi -->
               <div>
-                <label for="cateringStall" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
-                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                  </svg>
-                  <span>Paket Stall <span class="text-[#E63946]">*</span></span>
-                </label>
-                <div class="relative">
-                  <select
-                    id="cateringStall"
-                    v-model="formCatering.stallSlug"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
-                  >
-                    <option value="none" class="bg-[#18202C]">-- Tanpa Paket Stall --</option>
-                    <option
-                      v-for="pkg in stallOptions"
-                      :key="pkg.slug"
-                      :value="pkg.slug"
-                      class="bg-[#18202C] text-white"
-                    >
-                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / porsi
-                    </option>
-                  </select>
-                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300">
+                    <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
+                    <span>Paket Stall (Bisa lebih dari 1)</span>
+                  </label>
+                  <button
+                    type="button"
+                    @click="addStallRow"
+                    class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C5A265]/15 hover:bg-[#C5A265]/25 border border-[#C5A265]/40 text-[#DFBA73] text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>+ Tambah Stall</span>
+                  </button>
+                </div>
+
+                <div class="space-y-2.5">
+                  <div
+                    v-for="(stallRow, sIdx) in formCatering.stalls"
+                    :key="sIdx"
+                    class="flex items-center gap-2"
+                  >
+                    <div class="relative flex-1 min-w-0">
+                      <select
+                        v-model="stallRow.slug"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer pr-8"
+                      >
+                        <option value="none" class="bg-[#18202C]">-- Tanpa Paket Stall --</option>
+                        <option
+                          v-for="pkg in stallOptions"
+                          :key="pkg.slug"
+                          :value="pkg.slug"
+                          class="bg-[#18202C] text-white"
+                        >
+                          {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / porsi
+                        </option>
+                      </select>
+                      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#C5A265]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="relative w-24 sm:w-28 shrink-0">
+                      <input
+                        v-model.number="stallRow.pax"
+                        type="number"
+                        min="0"
+                        step="50"
+                        :disabled="stallRow.slug === 'none'"
+                        placeholder="200"
+                        class="w-full px-3 py-2.5 rounded-xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-9 disabled:opacity-45"
+                      />
+                      <span class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[11px] font-medium text-stone-400 pointer-events-none">
+                        Pax
+                      </span>
+                    </div>
+
+                    <button
+                      v-if="formCatering.stalls.length > 1"
+                      type="button"
+                      @click="removeStallRow(sIdx)"
+                      class="w-9 h-9 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      title="Hapus stall ini"
+                    >
+                      ✕
+                    </button>
                   </div>
                 </div>
               </div>
@@ -524,27 +749,17 @@
                 />
               </div>
 
-              <!-- Row 4 Left: Jumlah Porsi Stall (People Icon + Pax) -->
+              <!-- Row 4 Left: Total Porsi Stall (Ringkasan) -->
               <div>
-                <label for="stallPaxInput" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                <label class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                   </svg>
-                  <span>Jumlah Porsi Stall</span>
+                  <span>Total Porsi Semua Stall</span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="stallPaxInput"
-                    v-model.number="formCatering.stallPax"
-                    type="number"
-                    min="0"
-                    step="50"
-                    placeholder="Contoh: 500"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
-                  />
-                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
-                    Pax
-                  </span>
+                <div class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C]/70 border border-white/10 text-stone-200 text-xs sm:text-sm flex items-center justify-between">
+                  <span>{{ activeStallsList.length }} Menu Stall Dipilih</span>
+                  <strong class="text-[#DFBA73]">{{ totalStallPax }} Pax</strong>
                 </div>
               </div>
 
@@ -655,13 +870,13 @@
                 </div>
               </div>
 
-              <!-- Extra Row: Email Pemesan (Required per PRD for Notifications) -->
+              <!-- Extra Row: Email Pemesan -->
               <div class="md:col-span-2">
                 <label for="clientEmailCatering" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                   </svg>
-                  <span>Email Pemesan (Untuk Notifikasi Booking) <span class="text-[#E63946]">*</span></span>
+                  <span>Email Pemesan <span class="text-[#E63946]">*</span></span>
                 </label>
                 <input
                   id="clientEmailCatering"
@@ -716,7 +931,19 @@
                   </svg>
                   <span>Paket Wedding All-in-One <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when wedding package was preselected -->
+                <div
+                  v-if="lockedWeddingPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedWeddingPackage?.name }} — {{ formatCurrency(selectedWeddingPackage?.price || 0) }} ({{ selectedWeddingPackage?.guestPill }})
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="packageSelectWedding"
                     v-model="formWedding.packageSlug"
@@ -1395,83 +1622,143 @@ const currentStep = ref(1);
 // Active category: 'dekor' | 'catering' | 'wedding'
 const activeCategory = ref("dekor");
 
-// DB Packages & Current Active Booking ID
+const extractPackageList = (res) =>
+  res?.data?.data?.items ||
+  res?.data?.items ||
+  res?.data?.packages ||
+  res?.items ||
+  res?.packages ||
+  (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+
 const dbPackages = ref([]);
+const isPackagesLoading = ref(true);
 const currentBookingId = ref("");
+const adminPhone = ref("628156870982");
+
+const loadDbPackages = async () => {
+  isPackagesLoading.value = true;
+  try {
+    const [dekorRes, cateringRes, weddingRes] = await Promise.all([
+      packageApi.getPackages({ category: "dekor", limit: 50 }),
+      packageApi.getPackages({ category: "catering", limit: 50 }),
+      packageApi.getPackages({ category: "wedding", limit: 50 }),
+    ]);
+    const combined = [
+      ...extractPackageList(dekorRes),
+      ...extractPackageList(cateringRes),
+      ...extractPackageList(weddingRes),
+    ];
+    dbPackages.value = combined;
+  } catch (err) {
+    console.warn("Could not fetch packages from API:", err.message);
+    dbPackages.value = [];
+  } finally {
+    isPackagesLoading.value = false;
+  }
+};
 
 const switchCategory = (cat) => {
   activeCategory.value = cat;
 };
 
 // =========================================================================
-// 1. DATA PAKET DEKORASI
+// 1. DATA PAKET DEKORASI (Dari MongoDB)
 // =========================================================================
-const decorPackages = [
-  { slug: "economy-wedding",   name: "Economy Wedding",   price: 3000000, stageWidth: "6 Meter" },
-  { slug: "dahlia-wedding",    name: "Dahlia Wedding",    price: 5500000, stageWidth: "8 Meter" },
-  { slug: "rose-wedding",      name: "Rose Wedding",      price: 6500000, stageWidth: "8 Meter" },
-  { slug: "amaryllis-wedding", name: "Amaryllis Wedding", price: 7500000, stageWidth: "10 Meter" },
-  { slug: "sunflower-wedding", name: "Sunflower Wedding", price: 8500000, stageWidth: "10 Meter" },
-  { slug: "edelweiss-wedding", name: "Edelweiss Wedding", price: 9500000, stageWidth: "12 Meter" },
-  { slug: "bougainvillea-wedding", name: "Bougainvillea Wedding", price: 11000000, stageWidth: "12 Meter" },
-  { slug: "custom-package",    name: "Custom Package",    price: 15000000, stageWidth: "Custom" },
-];
+const decorPackages = computed(() => {
+  return dbPackages.value
+    .filter((p) => p.category === "dekor")
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+      stageWidth: p.decorWidthCm
+        ? `${Math.round(p.decorWidthCm / 100)} Meter`
+        : p.servingTypeOrCapacity || "",
+    }));
+});
 
 const formDecor = reactive({
-  packageSlug: "dahlia-wedding",
+  packageSlug: "",
   name: "",
   phone: "",
   email: "",
-  theme: "Pastel Soft & Romantic Florals",
+  theme: "Bunga Biru",
   venueType: "Gedung / Ballroom",
   venue: "",
-  stageWidth: 8,
   eventDate: "",
   notes: "",
   instagram: "",
 });
 
 const selectedDecorPackage = computed(() => {
-  return decorPackages.find(p => p.slug === formDecor.packageSlug) || decorPackages[0];
+  return decorPackages.value.find(p => p.slug === formDecor.packageSlug || p._id === formDecor.packageSlug) || decorPackages.value[0] || null;
 });
 
-const onDecorPackageChange = () => {
-  if (selectedDecorPackage.value) {
-    const match = selectedDecorPackage.value.stageWidth.match(/\d+/);
-    if (match) {
-      formDecor.stageWidth = parseInt(match[0], 10);
-    }
-  }
-};
+const onDecorPackageChange = () => {};
 
 // =========================================================================
-// 2. DATA PAKET CATERING (Prasmanan, Stall, Nasi Box)
+// 2. DATA PAKET CATERING (Dari MongoDB: Prasmanan, Stall, Nasi Box)
 // =========================================================================
-const prasmananOptions = [
-  { slug: "prasmanan-silver", name: "Paket Prasmanan Silver", price: 21000 },
-  { slug: "prasmanan-gold",   name: "Paket Prasmanan Gold",   price: 27000 },
-  { slug: "prasmanan-deluxe", name: "Paket Prasmanan Deluxe", price: 35000 },
-];
+const prasmananOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "prasmanan";
+      const lower = (p.name || "").toLowerCase();
+      return !lower.includes("stall") && !lower.includes("box") && !lower.includes("kotak");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
 
-const stallOptions = [
-  { slug: "stall-sate-ayam",      name: "Stall Sate Ayam Madura", price: 15000 },
-  { slug: "stall-zuppa-soup",     name: "Stall Zuppa Soup",     price: 16000 },
-  { slug: "stall-kambing-guling", name: "Stall Kambing Guling", price: 25000 },
-];
+const stallOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "stall";
+      return (p.name || "").toLowerCase().includes("stall");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
 
-const nasiBoxOptions = [
-  { slug: "nasi-box-silver", name: "Nasi Box Silver", price: 22000 },
-  { slug: "nasi-box-gold",   name: "Nasi Box Gold",   price: 28000 },
-  { slug: "nasi-box-deluxe", name: "Nasi Box Deluxe", price: 35000 },
-];
+const nasiBoxOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "nasi_box";
+      const lower = (p.name || "").toLowerCase();
+      return lower.includes("box") || lower.includes("kotak");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
+
+const cateringSubType = ref("prasmanan"); // 'prasmanan' | 'nasi_box'
+const lockedDecorPackage = ref(false);
+const lockedPrasmananPackage = ref(false);
+const lockedNasiBoxPackage = ref(false);
+const lockedWeddingPackage = ref(false);
 
 const formCatering = reactive({
-  prasmananSlug: "prasmanan-silver",
-  stallSlug: "stall-sate-ayam",
+  prasmananSlug: "none",
+  stalls: [{ slug: "none", pax: 100 }],
   nasiBoxSlug: "none",
   prasmananPax: 500,
-  stallPax: 200,
-  nasiBoxPax: 0,
+  nasiBoxPax: 50,
   name: "",
   phone: "",
   email: "",
@@ -1481,67 +1768,73 @@ const formCatering = reactive({
   notes: "",
 });
 
-const selectedPrasmanan = computed(() => {
-  return prasmananOptions.find(p => p.slug === formCatering.prasmananSlug);
+const addStallRow = () => {
+  formCatering.stalls.push({ slug: "none", pax: 100 });
+};
+
+const removeStallRow = (idx) => {
+  if (formCatering.stalls.length <= 1) return;
+  formCatering.stalls.splice(idx, 1);
+};
+
+const activeStallsList = computed(() => {
+  return formCatering.stalls
+    .map((row) => {
+      if (!row.slug || row.slug === "none") return null;
+      const found = stallOptions.value.find((s) => s.slug === row.slug || s._id === row.slug);
+      if (!found) return null;
+      return { ...found, pax: Number(row.pax) || 0 };
+    })
+    .filter(Boolean);
 });
 
-const selectedStall = computed(() => {
-  return stallOptions.find(s => s.slug === formCatering.stallSlug);
+const totalStallPax = computed(() => {
+  return activeStallsList.value.reduce((sum, s) => sum + s.pax, 0);
+});
+
+const selectedPrasmanan = computed(() => {
+  return prasmananOptions.value.find(p => p.slug === formCatering.prasmananSlug || p._id === formCatering.prasmananSlug) || null;
 });
 
 const selectedNasiBox = computed(() => {
-  return nasiBoxOptions.find(n => n.slug === formCatering.nasiBoxSlug);
+  return nasiBoxOptions.value.find(n => n.slug === formCatering.nasiBoxSlug || n._id === formCatering.nasiBoxSlug) || null;
 });
 
 // Real-time calculation for Catering Total
 const cateringTotal = computed(() => {
+  if (cateringSubType.value === "nasi_box") {
+    const nPrice = selectedNasiBox.value ? selectedNasiBox.value.price : 0;
+    return formCatering.nasiBoxSlug !== "none" ? nPrice * (formCatering.nasiBoxPax || 0) : 0;
+  }
   const pPrice = selectedPrasmanan.value ? selectedPrasmanan.value.price : 0;
-  const sPrice = selectedStall.value ? selectedStall.value.price : 0;
-  const nPrice = selectedNasiBox.value ? selectedNasiBox.value.price : 0;
-
   const pTotal = formCatering.prasmananSlug !== "none" ? pPrice * (formCatering.prasmananPax || 0) : 0;
-  const sTotal = formCatering.stallSlug !== "none" ? sPrice * (formCatering.stallPax || 0) : 0;
-  const nTotal = formCatering.nasiBoxSlug !== "none" ? nPrice * (formCatering.nasiBoxPax || 0) : 0;
+  const sTotal = activeStallsList.value.reduce((sum, s) => sum + s.price * s.pax, 0);
 
-  return pTotal + sTotal + nTotal;
+  return pTotal + sTotal;
 });
 
 // =========================================================================
-// 3. DATA PAKET WEDDING (All-in-One: Dekorasi + Catering + MUA + WO)
+// 3. DATA PAKET WEDDING (Dari MongoDB)
 // =========================================================================
-const weddingPackages = [
-  {
-    slug: "economy-wedding-package",
-    name: "Economy Package",
-    price: 28500000,
-    guestPill: "200 Pax",
-    guestCount: 200
-  },
-  {
-    slug: "premium-wedding-package",
-    name: "Premium Package",
-    price: 45000000,
-    guestPill: "400 Pax",
-    guestCount: 400
-  },
-  {
-    slug: "luxury-wedding-package",
-    name: "Luxury Package",
-    price: 68000000,
-    guestPill: "600 Pax",
-    guestCount: 600
-  },
-  {
-    slug: "custom-wedding-package",
-    name: "Custom Package",
-    price: 85000000,
-    guestPill: "Custom Tailored",
-    guestCount: 500
-  },
-];
+const weddingPackages = computed(() => {
+  return dbPackages.value
+    .filter((p) => p.category === "wedding")
+    .map((p) => {
+      const capText = p.servingTypeOrCapacity || "";
+      const match = capText.match(/\d+/);
+      return {
+        _id: p._id,
+        slug: p.slug || p._id,
+        name: p.name,
+        price: Number(p.price) || 0,
+        guestPill: capText || "All-in-One",
+        guestCount: match ? parseInt(match[0], 10) : 200,
+      };
+    });
+});
 
 const formWedding = reactive({
-  packageSlug: "economy-wedding-package",
+  packageSlug: "",
   name: "",
   phone: "",
   email: "",
@@ -1555,7 +1848,7 @@ const formWedding = reactive({
 });
 
 const selectedWeddingPackage = computed(() => {
-  return weddingPackages.find(w => w.slug === formWedding.packageSlug) || weddingPackages[0];
+  return weddingPackages.value.find(w => w.slug === formWedding.packageSlug || w._id === formWedding.packageSlug) || weddingPackages.value[0] || null;
 });
 
 // =========================================================================
@@ -1574,17 +1867,22 @@ const minDate = computed(() => {
 const currentOrderSummary = computed(() => {
   if (activeCategory.value === "catering") {
     const parts = [];
-    if (selectedPrasmanan.value && formCatering.prasmananSlug !== "none") {
-      parts.push(`${selectedPrasmanan.value.name} (${formCatering.prasmananPax} Pax)`);
-    }
-    if (selectedStall.value && formCatering.stallSlug !== "none") {
-      parts.push(`${selectedStall.value.name} (${formCatering.stallPax} Pax)`);
-    }
-    if (selectedNasiBox.value && formCatering.nasiBoxSlug !== "none") {
-      parts.push(`${selectedNasiBox.value.name} (${formCatering.nasiBoxPax} Box)`);
+    if (cateringSubType.value === "nasi_box") {
+      if (selectedNasiBox.value && formCatering.nasiBoxSlug !== "none") {
+        parts.push(`${selectedNasiBox.value.name} (${formCatering.nasiBoxPax} Pax)`);
+      }
+    } else {
+      if (selectedPrasmanan.value && formCatering.prasmananSlug !== "none") {
+        parts.push(`${selectedPrasmanan.value.name} (${formCatering.prasmananPax} Pax)`);
+      }
+      if (activeStallsList.value.length > 0) {
+        activeStallsList.value.forEach((st) => {
+          parts.push(`${st.name} (${st.pax} Pax)`);
+        });
+      }
     }
     return {
-      categoryLabel: "Catering Pernikahan",
+      categoryLabel: cateringSubType.value === "nasi_box" ? "Catering Nasi Box" : "Catering Pernikahan",
       packageName: parts.length > 0 ? parts.join(" + ") : "Custom Catering",
       eventDate: formCatering.eventDate,
       venue: formCatering.venue,
@@ -1631,8 +1929,6 @@ const paymentProofFile = ref(null);
 const paymentProofPreview = ref("");
 const isPdf = ref(false);
 
-const adminPhone = "628156870982";
-
 // Step 1 -> Step 2 (Transition to "Booking Tanggal" page)
 const goToPaymentStep = async () => {
   const summary = currentOrderSummary.value;
@@ -1677,17 +1973,33 @@ const goToPaymentStep = async () => {
   isSubmitting.value = true;
 
   try {
+    if (dbPackages.value.length === 0) {
+      await loadDbPackages();
+    }
+
     // Ambil paket yang sesuai dari DB
     let targetPkg = null;
     if (dbPackages.value.length > 0) {
-      const catPkgs = dbPackages.value.filter(p => p.category === activeCategory.value);
-      if (activeCategory.value === "catering") {
-        targetPkg = catPkgs.find(p => p.slug === formCatering.prasmananSlug) || catPkgs[0];
-      } else if (activeCategory.value === "wedding") {
-        targetPkg = catPkgs.find(p => p.slug === formWedding.packageSlug) || catPkgs[0];
-      } else {
-        targetPkg = catPkgs.find(p => p.slug === formDecor.packageSlug) || catPkgs[0];
-      }
+      const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
+      const wantedSlug =
+        activeCategory.value === "catering"
+          ? cateringSubType.value === "nasi_box"
+            ? formCatering.nasiBoxSlug
+            : formCatering.prasmananSlug
+          : activeCategory.value === "wedding"
+          ? formWedding.packageSlug
+          : formDecor.packageSlug;
+      const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
+
+      targetPkg =
+        catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
+        catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
+        catPkgs[0] ||
+        dbPackages.value[0];
+    }
+
+    if (!targetPkg || !targetPkg._id) {
+      throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
     }
 
     if (targetPkg && targetPkg._id) {
@@ -1719,12 +2031,18 @@ const goToPaymentStep = async () => {
         formData: activeCategory.value === "dekor"
           ? { decorArea: formDecor.decorArea || `${selectedDecorPackage.value?.stageWidth || '8 Meter'}` }
           : activeCategory.value === "catering"
-          ? { servingTime: "11:00" }
+          ? {
+              servingTime: "11:00",
+              stalls: activeStallsList.value.map((s) => `${s.name} (${s.pax} Pax)`),
+            }
           : { additionalNeeds: formWedding.notes || formWedding.theme || "All-in-One Package" },
       };
 
       if (activeCategory.value === "catering") {
-        payload.guestCount = Number(formCatering.prasmananPax || 500);
+        payload.guestCount =
+          cateringSubType.value === "nasi_box"
+            ? Number(formCatering.nasiBoxPax || 50)
+            : Number(formCatering.prasmananPax || 500);
       } else if (activeCategory.value === "wedding") {
         payload.guestCount = Number(formWedding.guestCount || 200);
       }
@@ -1733,34 +2051,9 @@ const goToPaymentStep = async () => {
       if (res?.data) {
         orderCode.value = res.data.bookingNumber;
         currentBookingId.value = res.data._id;
-
-        const bookingData = {
-          _id: res.data._id,
-          orderCode: res.data.bookingNumber,
-          category: activeCategory.value,
-          categoryLabel: currentOrderSummary.value.categoryLabel,
-          packageName: currentOrderSummary.value.packageName,
-          eventDate: currentOrderSummary.value.eventDate,
-          venue: currentOrderSummary.value.venue,
-          totalPrice: currentOrderSummary.value.totalPrice,
-          dpAmount: res.data.dpAmount || 1000000,
-          paymentMethod: selectedPaymentMethod.value === 'bca' ? 'Decoration BCA (8023002530)' : 'Catering Mandiri (8023002530)',
-          orderStatus: 'menunggu_dp',
-          paymentStatus: 'belum_dp',
-          createdAt: new Date().toISOString(),
-          proofFileName: '',
-          rejectionReason: '',
-          rejectionCount: 0,
-          clientName: currentOrderSummary.value.name,
-        };
-        localStorage.setItem('kalila_current_booking', JSON.stringify(bookingData));
+      } else {
+        throw new Error("Respon server tidak valid saat membuat pesanan.");
       }
-    } else {
-      // Local fallback jika paket belum di-seed di backend database
-      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      const randomSuffix = Math.floor(100 + Math.random() * 900);
-      const prefix = activeCategory.value === "catering" ? "KL-CT" : activeCategory.value === "wedding" ? "KL-WD" : "KL-DK";
-      orderCode.value = `${prefix}-${dateStr}-${randomSuffix}`;
     }
 
     // Pindah ke Step 2 (Booking Tanggal & Pembayaran)
@@ -1816,31 +2109,8 @@ const submitProofAndComplete = async () => {
   try {
     if (currentBookingId.value) {
       await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
-    }
-
-    const bookingData = {
-      _id: currentBookingId.value || undefined,
-      orderCode: orderCode.value,
-      category: activeCategory.value,
-      categoryLabel: currentOrderSummary.value.categoryLabel,
-      packageName: currentOrderSummary.value.packageName,
-      eventDate: currentOrderSummary.value.eventDate,
-      venue: currentOrderSummary.value.venue,
-      totalPrice: currentOrderSummary.value.totalPrice,
-      dpAmount: 1000000,
-      paymentMethod: selectedPaymentMethod.value === 'bca' ? 'Decoration BCA (8023002530)' : 'Catering Mandiri (8023002530)',
-      orderStatus: 'menunggu_verifikasi',
-      paymentStatus: 'menunggu_verifikasi',
-      createdAt: new Date().toISOString(),
-      proofFileName: paymentProofFile.value?.name || 'bukti_transfer.jpg',
-      rejectionReason: '',
-      rejectionCount: 0,
-      clientName: currentOrderSummary.value.name,
-    };
-    try {
-      localStorage.setItem('kalila_current_booking', JSON.stringify(bookingData));
-    } catch (e) {
-      console.warn('Storage failed:', e);
+    } else {
+      throw new Error("ID pesanan tidak ditemukan.");
     }
     showSuccessModal.value = true;
   } catch (err) {
@@ -1856,11 +2126,22 @@ const submitProofAndComplete = async () => {
 const whatsappConfirmationUrl = computed(() => {
   const pkgName = currentOrderSummary.value.packageName;
   const msg = `Halo admin, saya sudah mengunggah bukti transfer DP untuk pesanan *${orderCode.value}* paket *${pkgName}*.`;
-  return `https://wa.me/${adminPhone}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${adminPhone.value}?text=${encodeURIComponent(msg)}`;
 });
 
 // Auto-fill logged-in user profile & pre-fill package parameter from URL
 onMounted(async () => {
+  // Ambil WhatsApp admin dari Settings MongoDB
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) adminPhone.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default bila gagal
+  }
+
   // Pre-fill user data if logged in
   if (authStore.user) {
     const uName = authStore.user.name || "";
@@ -1880,22 +2161,33 @@ onMounted(async () => {
     formWedding.email = uEmail;
   }
 
-  // Ambil paket real dari backend database
-  try {
-    const res = await packageApi.getPackages({ limit: 50 });
-    if (res?.data?.packages) {
-      dbPackages.value = res.data.packages;
-    }
-  } catch (err) {
-    console.warn("Could not fetch packages from API:", err.message);
+  // Ambil paket real dari backend MongoDB
+  await loadDbPackages();
+
+  // Set default pilihan paket dari MongoDB
+  if (decorPackages.value.length > 0) {
+    formDecor.packageSlug = decorPackages.value[0].slug;
+  }
+  if (prasmananOptions.value.length > 0) {
+    formCatering.prasmananSlug = prasmananOptions.value[0].slug;
+  }
+  if (weddingPackages.value.length > 0) {
+    formWedding.packageSlug = weddingPackages.value[0].slug;
+    formWedding.guestCount = weddingPackages.value[0].guestCount;
   }
 
   // Pre-fill from route parameters or queries
   const pkgParam = route.params.packageId || route.query.paket || route.query.package;
   const catParam = route.query.category;
+  const typeParam = route.query.type;
 
   if (catParam === "catering") {
     activeCategory.value = "catering";
+    if (typeParam === "nasi_box") {
+      cateringSubType.value = "nasi_box";
+    } else if (typeParam === "prasmanan") {
+      cateringSubType.value = "prasmanan";
+    }
   } else if (catParam === "wedding") {
     activeCategory.value = "wedding";
   } else if (catParam === "dekor") {
@@ -1903,35 +2195,39 @@ onMounted(async () => {
   }
 
   if (pkgParam) {
-    // Check if it matches catering packages
-    const foundPrasmanan = prasmananOptions.find(p => p.slug === pkgParam || p.slug.includes(pkgParam));
-    const foundStall = stallOptions.find(s => s.slug === pkgParam || s.slug.includes(pkgParam));
-    const foundNasiBox = nasiBoxOptions.find(n => n.slug === pkgParam || n.slug.includes(pkgParam));
+    const foundPrasmanan = prasmananOptions.value.find(p => p.slug === pkgParam || p._id === pkgParam);
+    const foundNasiBox = nasiBoxOptions.value.find(n => n.slug === pkgParam || n._id === pkgParam);
 
-    if (foundPrasmanan || foundStall || foundNasiBox) {
+    if (foundPrasmanan || foundNasiBox) {
       activeCategory.value = "catering";
-      if (foundPrasmanan) formCatering.prasmananSlug = foundPrasmanan.slug;
-      if (foundStall) formCatering.stallSlug = foundStall.slug;
-      if (foundNasiBox) formCatering.nasiBoxSlug = foundNasiBox.slug;
+      if (foundNasiBox) {
+        cateringSubType.value = "nasi_box";
+        formCatering.nasiBoxSlug = foundNasiBox.slug;
+        if (!formCatering.nasiBoxPax) formCatering.nasiBoxPax = 50;
+        lockedNasiBoxPackage.value = true;
+      } else if (foundPrasmanan) {
+        cateringSubType.value = "prasmanan";
+        formCatering.prasmananSlug = foundPrasmanan.slug;
+        lockedPrasmananPackage.value = true;
+      }
       return;
     }
 
-    // Check if it matches wedding packages
-    const foundWedding = weddingPackages.find(w => w.slug === pkgParam || w.slug.includes(pkgParam));
+    const foundWedding = weddingPackages.value.find(w => w.slug === pkgParam || w._id === pkgParam);
     if (foundWedding) {
       activeCategory.value = "wedding";
       formWedding.packageSlug = foundWedding.slug;
       formWedding.guestCount = foundWedding.guestCount;
+      lockedWeddingPackage.value = true;
       return;
     }
 
-    // Check if it matches decor packages
-    const foundDecor = decorPackages.find(p => p.slug === pkgParam || p.slug.includes(pkgParam));
+    const foundDecor = decorPackages.value.find(p => p.slug === pkgParam || p._id === pkgParam);
     if (foundDecor) {
       activeCategory.value = "dekor";
       formDecor.packageSlug = foundDecor.slug;
+      lockedDecorPackage.value = true;
       onDecorPackageChange();
-      return;
     }
   }
 });

@@ -39,6 +39,14 @@ const packageSchema = new mongoose.Schema(
         message: 'Kategori harus salah satu dari: dekor, catering, wedding',
       },
     },
+    cateringType: {
+      type: String,
+      enum: {
+        values: ['prasmanan', 'stall', 'nasi_box', ''],
+        message: 'Tipe catering harus salah satu dari: prasmanan, stall, nasi_box',
+      },
+      default: '',
+    },
     price: {
       type: Number,
       required: [true, 'Harga paket wajib diisi'],
@@ -68,6 +76,31 @@ const packageSchema = new mongoose.Schema(
     decorWidthCm: {
       type: Number,
       min: [1, 'Lebar dekor minimal 1 cm'],
+    },
+    tagline: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    badge: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    floralComposition: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    lightingAmbiance: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    servingTypeOrCapacity: {
+      type: String,
+      trim: true,
+      default: '',
     },
     isActive: {
       type: Boolean,

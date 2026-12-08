@@ -16,6 +16,7 @@ exports.createPackageSchema = z
     category: z.enum(['dekor', 'catering', 'wedding'], {
       errorMap: () => ({ message: 'Kategori harus salah satu dari: dekor, catering, wedding' }),
     }),
+    cateringType: z.enum(['prasmanan', 'stall', 'nasi_box', '']).optional().default(''),
     name: z.string().trim().min(1, 'Nama paket wajib diisi'),
     price: z.coerce
       .number({ required_error: 'Harga paket wajib diisi' })
@@ -27,6 +28,11 @@ exports.createPackageSchema = z
       .optional()
       .default([]),
     decorWidthCm: z.coerce.number().optional(),
+    tagline: z.string().trim().optional().default(''),
+    badge: z.string().trim().optional().default(''),
+    floralComposition: z.string().trim().optional().default(''),
+    lightingAmbiance: z.string().trim().optional().default(''),
+    servingTypeOrCapacity: z.string().trim().optional().default(''),
     isActive: z.boolean().optional().default(true),
   })
   .superRefine((data, ctx) => {
@@ -62,6 +68,7 @@ exports.updatePackageSchema = z
         errorMap: () => ({ message: 'Kategori harus salah satu dari: dekor, catering, wedding' }),
       })
       .optional(),
+    cateringType: z.enum(['prasmanan', 'stall', 'nasi_box', '']).optional(),
     name: z.string().trim().min(1, 'Nama paket tidak boleh kosong').optional(),
     price: z.coerce
       .number()
@@ -73,6 +80,11 @@ exports.updatePackageSchema = z
       .array(z.string().trim().min(1, 'Item isi paket tidak boleh kosong'))
       .optional(),
     decorWidthCm: z.coerce.number().nullable().optional(),
+    tagline: z.string().trim().optional(),
+    badge: z.string().trim().optional(),
+    floralComposition: z.string().trim().optional(),
+    lightingAmbiance: z.string().trim().optional(),
+    servingTypeOrCapacity: z.string().trim().optional(),
     isActive: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {

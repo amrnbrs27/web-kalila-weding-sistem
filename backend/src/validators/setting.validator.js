@@ -90,6 +90,26 @@ const updateSettingSchema = z
       })
       .strict('Field di dalam notificationRecipients tidak dikenal')
       .optional(),
+    websiteAppearance: z
+      .object({
+        hero: z.object({}).passthrough().optional(),
+        features: z
+          .array(
+            z.object({
+              title: z.string().trim().min(1),
+              description: z.string().trim().optional().default(''),
+            })
+          )
+          .max(6)
+          .optional(),
+        stats: z.object({}).passthrough().optional(),
+        about: z.object({}).passthrough().optional(),
+        style: z.object({}).passthrough().optional(),
+        isPublished: z.boolean().optional(),
+        lastPublishedAt: z.union([z.string(), z.date(), z.null()]).optional(),
+      })
+      .passthrough()
+      .optional(),
   })
   .strict('Field pengaturan tidak dikenal');
 

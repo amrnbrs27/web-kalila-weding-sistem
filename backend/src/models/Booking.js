@@ -64,6 +64,11 @@ const bookingSchema = new mongoose.Schema(
         required: true,
         enum: ['dekor', 'catering', 'wedding'],
       },
+      description: {
+        type: String,
+        default: '',
+        trim: true,
+      },
     },
     category: {
       type: String,
@@ -164,6 +169,25 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true,
+    },
+    eventExpense: {
+      type: Number,
+      min: [0, 'Pengeluaran event tidak boleh negatif'],
+      default: null,
+    },
+    expenseNote: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    expenseRecordedAt: {
+      type: Date,
+      default: null,
+    },
+    expenseRecordedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
   },
   {

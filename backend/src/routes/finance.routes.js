@@ -12,6 +12,10 @@ const {
   getRecap,
   getOutstanding,
   exportReport,
+  getLedger,
+  updateEventExpense,
+  closeMonth,
+  reopenMonth,
 } = require('../controllers/finance.controller');
 const {
   financeSummaryQuerySchema,
@@ -20,9 +24,13 @@ const {
   financeRecapQuerySchema,
   financeOutstandingQuerySchema,
   financeExportQuerySchema,
+  financeLedgerQuerySchema,
+  recordEventExpenseSchema,
+  closeMonthlyBookSchema,
+  reopenMonthlyBookSchema,
 } = require('../validators/finance.validator');
 const { authenticate, requireAdmin } = require('../middlewares/auth');
-const { validateQuery } = require('../middlewares/validate');
+const { validate, validateQuery } = require('../middlewares/validate');
 const AppError = require('../utils/AppError');
 
 const router = express.Router();
@@ -57,6 +65,10 @@ router.get('/transactions', validateQuery(financeTransactionsQuerySchema), getTr
 router.get('/recap', validateQuery(financeRecapQuerySchema), getRecap);
 router.get('/outstanding', validateQuery(financeOutstandingQuerySchema), getOutstanding);
 router.get('/export', validateQuery(financeExportQuerySchema), exportRateLimiter, exportReport);
+router.get('/ledger', validateQuery(financeLedgerQuerySchema), getLedger);
+router.patch('/events/:bookingId/expense', validate(recordEventExpenseSchema), updateEventExpense);
+router.post('/closing', validate(closeMonthlyBookSchema), closeMonth);
+router.post('/reopen', validate(reopenMonthlyBookSchema), reopenMonth);
 
 module.exports = router;
 

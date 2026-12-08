@@ -46,7 +46,9 @@ function formatPublicPortfolioDetail(doc) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
+    subCategory: p.subCategory || '',
     description: p.description || '',
     eventDate: p.eventDate || null,
     location: p.location || '',
@@ -71,7 +73,9 @@ function formatAdminPortfolio(doc) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
+    subCategory: p.subCategory || '',
     description: p.description || '',
     eventDate: p.eventDate || null,
     location: p.location || '',
@@ -178,11 +182,17 @@ async function getPublicPortfolios(query) {
     _id: p._id,
     slug: p.slug,
     title: p.title,
+    client: p.client || '',
     category: p.category,
+    subCategory: p.subCategory || '',
     description: p.description || '',
     eventDate: p.eventDate || null,
     location: p.location || '',
     cover: p.images && p.images.length > 0 ? p.images[0].url : null,
+    images: (p.images || []).map((img) => ({
+      _id: img._id,
+      url: img.url,
+    })),
     imageCount: p.images ? p.images.length : 0,
     isFeatured: p.isFeatured,
     createdAt: p.createdAt,
@@ -306,6 +316,7 @@ async function updatePortfolio(id, data) {
   }
 
   if (data.category !== undefined) portfolio.category = data.category;
+  if (data.client !== undefined) portfolio.client = data.client;
   if (data.description !== undefined) portfolio.description = data.description;
   if (data.eventDate !== undefined) portfolio.eventDate = data.eventDate || null;
   if (data.location !== undefined) portfolio.location = data.location;

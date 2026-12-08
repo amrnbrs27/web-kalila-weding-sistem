@@ -3,60 +3,72 @@
     <!-- Navbar (Seamless transparent header matching Figma) -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: DECORATION PACKAGE (Matching Figma Design Exactly) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden">
-      <!-- Background Image with Strategic Luxury Gradient Overlays -->
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: DECORATION PACKAGE -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="DecorPackageBg"
           alt="Decoration Package Background"
-          class="w-full h-full object-cover object-right md:object-center"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <!-- Top vignette so Navbar links stay perfectly crisp -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent h-32"></div>
-
-        <!-- Left side dark gradient matching page background #161210 -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/65 md:via-[#161210]/40 to-transparent"></div>
-
-        <!-- Subtle ambient tint -->
-        <div class="absolute inset-0 bg-black/15"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
-
-      <!-- Thin Golden Divider Line at Bottom of Hero Banner -->
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/30 z-20 pointer-events-none"></div>
-
-      <!-- Hero Header Content: Left-Aligned matching Figma -->
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-left">
-        <!-- Badge with Gold Lines -->
-        <div class="inline-flex items-center gap-3 mb-3 sm:mb-4">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[11px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            PAKET DEKORASI
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-5xl lg:text-[56px] text-white font-normal tracking-tight leading-[1.12] mb-3 sm:mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
           Decoration Package
         </h1>
 
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 max-w-xl font-light leading-relaxed drop-shadow">
-          Pilih paket dekorasi yang sesuai dengan konsep pernikahan impian Anda.<br class="hidden sm:inline" />
-          Kami siap membantu mewujudkannya dengan sentuhan yang elegan dan profesional.
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Pilih paket dekorasi yang sesuai dengan konsep pernikahan impian Anda dengan sentuhan elegan dan profesional.
         </p>
+
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3 mb-4">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
+        </div>
+
+        <!-- Category Filter Tabs: Semua, Resepsi, Lamaran -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button
+            v-for="tab in tabs"
+            :key="tab.value"
+            type="button"
+            @click="activeFilter = tab.value"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeFilter === tab.value
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- 2. GRID OF PACKAGES (4 Columns matching Figma Design) -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20 sm:pb-24">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+    <!-- 2. GRID OF PACKAGES -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14">
+      <!-- Loading State -->
+      <div v-if="loading" class="text-center py-16">
+        <div class="inline-block animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#DFBA73]"></div>
+        <p class="mt-3 text-sm text-stone-400 font-light">Memuat katalog paket...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else-if="!filteredPackages.length" class="text-center py-16 bg-[#0F0D0C] rounded-2xl border border-[#2B231D]">
+        <div class="text-3xl text-[#C5A265] mb-3">◇</div>
+        <h3 class="text-lg font-serif text-white">Belum Ada Paket Tersedia</h3>
+        <p class="text-xs text-stone-400 mt-1">Paket layanan untuk kategori ini sedang dipersiapkan oleh tim Kalila.</p>
+      </div>
+
+      <!-- Grid Packages -->
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
-          v-for="pkg in packages"
+          v-for="pkg in filteredPackages"
           :key="pkg.id"
           class="rounded-2xl overflow-hidden bg-[#0F0D0C] border border-[#2B231D] hover:border-[#C5A265]/50 transition-all duration-300 flex flex-col group shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.7)] hover:-translate-y-1"
         >
@@ -122,61 +134,8 @@
       </div>
     </section>
 
-    <!-- 3. BOTTOM CTA SECTION ("SIAP MEWUJUDKAN Pernikahan Impian Anda?") - Matching Figma Exactly -->
-    <section class="relative w-full py-14 sm:py-16 md:py-20 lg:py-24 overflow-hidden border-t border-b border-[#C5A265]/35">
-      <!-- Background Banner with Real Figma Asset (dekor-package-bg-2.png) -->
-      <div class="absolute inset-0 z-0">
-        <img
-          :src="DecorPackageBg2"
-          alt="Kalila Wedding Banner"
-          class="w-full h-full object-cover object-center filter brightness-95"
-        />
-        <!-- Center Vignette Dark Overlay to keep text crisp while allowing floral edges to shine -->
-        <div class="absolute inset-0 bg-gradient-to-r from-black/55 via-black/75 to-black/55"></div>
-        <div class="absolute inset-0 bg-[#161210]/35"></div>
-      </div>
-
-      <!-- Top and Bottom Thin Golden Divider Lines -->
-      <div class="absolute top-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-
-      <!-- CTA Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 text-center">
-        <!-- Small Gold Tagline with Horizontal Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            SIAP MEWUJUDKAN
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Main Title -->
-        <h2 class="font-serif text-3xl sm:text-4xl md:text-[42px] text-white font-normal tracking-tight mb-2.5 sm:mb-3 leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          Pernikahan Impian Anda?
-        </h2>
-
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm text-stone-300 font-light max-w-lg mx-auto mb-6 sm:mb-7 leading-relaxed drop-shadow">
-          Konsultasikan kebutuhan dekorasi dan catering bersama tim profesional kami.
-        </p>
-
-        <!-- WhatsApp Button matching Figma exactly -->
-        <a
-          :href="whatsappUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#700B11] hover:bg-[#851019] text-white border border-[#941A29]/60 text-xs sm:text-[13px] font-medium tracking-wide transition-all shadow-[0_4px_20px_rgba(112,11,17,0.45)] hover:scale-105 active:scale-95 group cursor-pointer"
-        >
-          <!-- WhatsApp Icon -->
-          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.53 7.62C9.36 7.62 9.09 7.68 8.87 7.92C8.64 8.16 8.03 8.73 8.03 9.9C8.03 11.07 8.89 12.2 9.01 12.36C9.13 12.52 10.7 14.94 13.1 15.97C13.67 16.22 14.12 16.37 14.46 16.48C15.03 16.66 15.55 16.63 15.97 16.57C16.43 16.5 17.39 15.99 17.59 15.42C17.79 14.86 17.79 14.37 17.73 14.27C17.67 14.18 17.51 14.12 17.27 14C17.03 13.89 15.84 13.3 15.62 13.22C15.4 13.14 15.24 13.1 15.08 13.34C14.92 13.58 14.46 14.12 14.32 14.27C14.18 14.43 14.04 14.45 13.8 14.33C13.56 14.22 12.78 13.96 11.86 13.14C11.14 12.5 10.66 11.71 10.52 11.47C10.38 11.23 10.5 11.1 10.62 10.98C10.73 10.87 10.87 10.69 11 10.54C11.12 10.38 11.16 10.27 11.24 10.11C11.32 9.95 11.28 9.81 11.22 9.69C11.16 9.57 10.7 8.44 10.51 7.98C10.32 7.53 10.13 7.59 9.98 7.58C9.84 7.58 9.68 7.62 9.53 7.62Z"/>
-          </svg>
-          <span>Hubungi Kami</span>
-          <span class="transition-transform group-hover:translate-x-0.5">→</span>
-        </a>
-      </div>
-    </section>
+    <!-- 3. KALENDER KETERSEDIAAN TANGGAL -->
+    <AvailabilityCalendar category="dekor" />
 
     <!-- Footer -->
     <Footer />
@@ -184,13 +143,14 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed, onMounted } from "vue";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
 import DecorPackageBg from "../assets/dekor-package-bg.png";
-import DecorPackageBg2 from "../assets/dekor-package-bg-2.png";
 
-// Real Figma Images for 8 Decoration Packages
+// Real Figma Images for Decoration Packages fallback
 import imgEconomy from "../assets/dekor/economy-wedding.png";
 import imgDahlia from "../assets/dekor/dahlia-wedding.png";
 import imgRose from "../assets/dekor/rose-wedding.png";
@@ -200,89 +160,84 @@ import imgEdelweiss from "../assets/dekor/edelweiss-wedding.png";
 import imgBougainvillea from "../assets/dekor/bougainvillea-wedding.png";
 import imgCustom from "../assets/dekor/custom-package.png";
 
-const whatsappNumber = "6281234567890";
-const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-  "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket dekorasi pernikahan."
-)}`;
+const tabs = [
+  { value: "resepsi", label: "Resepsi" },
+  { value: "lamaran", label: "Lamaran" },
+];
+const activeFilter = ref("resepsi");
 
-// 8 Decoration Packages matching the Figma Design exactly
-const packages = ref([
-  {
-    id: 1,
-    tagline: "ECONOMY WEDDING",
-    name: "Economy Wedding",
-    slug: "economy-wedding",
-    price: 3000000,
-    description: "Dekorasi simpel namun tetap memberikan kesan elegan dan romantis untuk hari istimewa Anda.",
-    image: imgEconomy,
-  },
-  {
-    id: 2,
-    tagline: "DAHLIA WEDDING",
-    name: "Dahlia Wedding",
-    slug: "dahlia-wedding",
-    price: 5500000,
-    description: "Dekorasi dengan sentuhan bunga pilihan dan tata ruang yang elegan untuk momen yang tak terlupakan.",
-    image: imgDahlia,
-  },
-  {
-    id: 3,
-    tagline: "ROSE WEDDING",
-    name: "Rose Wedding",
-    slug: "rose-wedding",
-    price: 6500000,
-    description: "Konsep dekorasi romantis dengan kombinasi bunga segar dan ornamen modern.",
-    image: imgRose,
-  },
-  {
-    id: 4,
-    tagline: "AMARYLLIS WEDDING",
-    name: "Amaryllis Wedding",
-    slug: "amaryllis-wedding",
-    price: 7500000,
-    description: "Dekorasi yang megah dengan nuansa tradisional dan sentuhan modern yang elegan.",
-    image: imgAmaryllis,
-  },
-  {
-    id: 5,
-    tagline: "SUNFLOWER WEDDING",
-    name: "Sunflower Wedding",
-    slug: "sunflower-wedding",
-    price: 8300000,
-    description: "Dekorasi penuh warna dengan bunga matahari yang cerah dan menambah kesan hangat.",
-    image: imgSunflower,
-  },
-  {
-    id: 6,
-    tagline: "EDELWEISS WEDDING",
-    name: "Edelweiss Wedding",
-    slug: "edelweiss-wedding",
-    price: 9500000,
-    description: "Tampilan yang anggun dan elegan dengan dominasi warna putih serta aksen bunga edelweiss.",
-    image: imgEdelweiss,
-  },
-  {
-    id: 7,
-    tagline: "BOUGAINVILLEA WEDDING",
-    name: "Bougainvillea Wedding",
-    slug: "bougainvillea-wedding",
-    price: 11000000,
-    description: "Dekorasi dengan nuansa tropis yang eksotis dan penuh warna, cocok untuk acara spesial Anda.",
-    image: imgBougainvillea,
-  },
-  {
-    id: 8,
-    tagline: "CUSTOM PACKAGE",
-    name: "Custom Package",
-    slug: "custom-package",
-    price: 0,
-    description: "Hubungi kami untuk konsultasi dan penawaran paket sesuai kebutuhan Anda.",
-    image: imgCustom,
-  },
-]);
+const packages = ref([]);
+const loading = ref(true);
+
+const filteredPackages = computed(() => {
+  return packages.value.filter((pkg) => {
+    const text = `${pkg.eventType || ""} ${pkg.subCategory || ""} ${pkg.tagline || ""} ${pkg.name || ""} ${pkg.description || ""}`.toLowerCase();
+    const isLamaran = text.includes("lamaran") || text.includes("engagement") || text.includes("tunangan");
+    if (activeFilter.value === "lamaran") return isLamaran;
+    return !isLamaran || text.includes("resepsi");
+  });
+});
+
+const fetchPackages = async () => {
+  loading.value = true;
+  try {
+    const res = await api.get('/packages?category=dekor&limit=50');
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : (Array.isArray(res?.data) ? res.data : []));
+
+    const dekorOnly = Array.isArray(items)
+      ? items.filter((p) => {
+          const cat = (p.category || '').toLowerCase();
+          return !cat || cat === 'dekor';
+        })
+      : [];
+
+    if (dekorOnly.length > 0) {
+      packages.value = dekorOnly.map((p) => {
+        let img = imgCustom;
+        if (p.images && p.images.length > 0 && p.images[0].url) {
+          img = p.images[0].url;
+        } else {
+          const lower = (p.name || '').toLowerCase();
+          if (lower.includes('economy')) img = imgEconomy;
+          else if (lower.includes('dahlia')) img = imgDahlia;
+          else if (lower.includes('rose')) img = imgRose;
+          else if (lower.includes('amaryllis')) img = imgAmaryllis;
+          else if (lower.includes('sunflower')) img = imgSunflower;
+          else if (lower.includes('edelweiss')) img = imgEdelweiss;
+          else if (lower.includes('bougainvillea')) img = imgBougainvillea;
+        }
+        return {
+          id: p._id,
+          tagline: p.tagline || 'DECORATION PACKAGE',
+          subCategory: p.subCategory || '',
+          eventType: p.eventType || '',
+          name: p.name,
+          slug: p.slug || p._id,
+          price: p.price || 0,
+          description: p.description || 'Layanan paket dekorasi berkualitas dari Kalila Wedding & Catering.',
+          image: img,
+        };
+      });
+    } else {
+      packages.value = [];
+    }
+  } catch (err) {
+    console.warn('[CatalogView] Gagal mengambil paket dari API:', err?.message);
+    packages.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchPackages();
+});
 
 const formatPrice = (val) => {
-  if (val === 0) return "Rp 0.000.000";
+  if (val === 0) return "Rp 0";
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",

@@ -3,58 +3,46 @@
     <!-- Navbar (Seamless transparent header matching Figma) -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: WEDDING PACKAGE (Matching Dekor Package Design Style) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden">
-      <!-- Background Image with Strategic Luxury Gradient Overlays -->
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: WEDDING PACKAGE -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="WeddingHeroBg"
           alt="Wedding Package Background"
-          class="w-full h-full object-cover object-right md:object-center"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <!-- Top vignette so Navbar links stay crisp -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent h-32"></div>
-
-        <!-- Left side dark gradient matching page background #161210 -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 md:via-[#161210]/45 to-transparent"></div>
-
-        <!-- Subtle ambient tint -->
-        <div class="absolute inset-0 bg-black/15"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
-
-      <!-- Thin Golden Divider Line at Bottom of Hero Banner -->
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/30 z-20 pointer-events-none"></div>
-
-      <!-- Hero Header Content: Left-Aligned matching Dekor Package Style -->
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-left">
-        <!-- Badge with Gold Flanking Lines -->
-        <div class="inline-flex items-center gap-3 mb-3 sm:mb-4">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[11px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            PAKET WEDDING LENGKAP
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-5xl lg:text-[56px] text-white font-normal tracking-tight leading-[1.12] mb-3 sm:mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
           Wedding Package
         </h1>
 
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 max-w-2xl font-light leading-relaxed drop-shadow mb-5 sm:mb-6">
-          Pilihan paket pernikahan lengkap (All-in-One) dari Kalila Catering & WO.<br class="hidden sm:inline" />
-          Mencakup dekorasi pelaminan, catering lezat, rias busana pengantin, dokumentasi, hingga tim wedding organizer.
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Paket pernikahan All-in-One mencakup dekorasi pelaminan, catering, rias busana, dokumentasi, dan tim WO.
         </p>
+
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
+        </div>
       </div>
     </section>
 
-    <!-- 2. GRID OF 4 PACKAGES (4 Columns matching Dekor Package Design) -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20 sm:pb-24">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+    <!-- 2. GRID OF PACKAGES -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14">
+      <div v-if="isLoading" class="py-16 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat paket wedding dari database...</p>
+      </div>
+      <div v-else-if="packages.length === 0" class="py-16 text-center rounded-2xl bg-[#0F0D0C] border border-[#2B231D]">
+        <p class="text-white font-serif text-lg mb-1">Belum ada paket wedding tersedia</p>
+        <p class="text-xs text-stone-400 font-light">Silakan tambahkan paket kategori Wedding melalui Admin Dashboard.</p>
+      </div>
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
           v-for="pkg in packages"
           :key="pkg.id"
@@ -143,61 +131,8 @@
       </div>
     </section>
 
-    <!-- 3. BOTTOM CTA SECTION ("SIAP MEWUJUDKAN Pernikahan Impian Anda?") - Matching Dekor Package Style -->
-    <section class="relative w-full py-14 sm:py-16 md:py-20 lg:py-24 overflow-hidden border-t border-b border-[#C5A265]/35">
-      <!-- Background Banner with Real Asset (dekor-package-bg-2.png) -->
-      <div class="absolute inset-0 z-0">
-        <img
-          :src="DecorPackageBg2"
-          alt="Kalila Wedding Banner"
-          class="w-full h-full object-cover object-center filter brightness-95"
-        />
-        <!-- Center Vignette Dark Overlay to keep text crisp while allowing floral edges to shine -->
-        <div class="absolute inset-0 bg-gradient-to-r from-black/55 via-black/75 to-black/55"></div>
-        <div class="absolute inset-0 bg-[#161210]/35"></div>
-      </div>
-
-      <!-- Top and Bottom Thin Golden Divider Lines -->
-      <div class="absolute top-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-
-      <!-- CTA Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 text-center">
-        <!-- Small Gold Tagline with Horizontal Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            SIAP MEWUJUDKAN
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Main Title -->
-        <h2 class="font-serif text-3xl sm:text-4xl md:text-[42px] text-white font-normal tracking-tight mb-2.5 sm:mb-3 leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          Pernikahan Impian Anda?
-        </h2>
-
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm text-stone-300 font-light max-w-lg mx-auto mb-6 sm:mb-7 leading-relaxed drop-shadow">
-          Konsultasikan kebutuhan dekorasi, catering, dan paket pernikahan lengkap bersama tim profesional kami.
-        </p>
-
-        <!-- WhatsApp Button -->
-        <a
-          :href="whatsappUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#700B11] hover:bg-[#851019] text-white border border-[#941A29]/60 text-xs sm:text-[13px] font-medium tracking-wide transition-all shadow-[0_4px_20px_rgba(112,11,17,0.45)] hover:scale-105 active:scale-95 group cursor-pointer"
-        >
-          <!-- WhatsApp Icon -->
-          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.53 7.62C9.36 7.62 9.09 7.68 8.87 7.92C8.64 8.16 8.03 8.73 8.03 9.9C8.03 11.07 8.89 12.2 9.01 12.36C9.13 12.52 10.7 14.94 13.1 15.97C13.67 16.22 14.12 16.37 14.46 16.48C15.03 16.66 15.55 16.63 15.97 16.57C16.43 16.5 17.39 15.99 17.59 15.42C17.79 14.86 17.79 14.37 17.73 14.27C17.67 14.18 17.51 14.12 17.27 14C17.03 13.89 15.84 13.3 15.62 13.22C15.4 13.14 15.24 13.1 15.08 13.34C14.92 13.58 14.46 14.12 14.32 14.27C14.18 14.43 14.04 14.45 13.8 14.33C13.56 14.22 12.78 13.96 11.86 13.14C11.14 12.5 10.66 11.71 10.52 11.47C10.38 11.23 10.5 11.1 10.62 10.98C10.73 10.87 10.87 10.69 11 10.54C11.12 10.38 11.16 10.27 11.24 10.11C11.32 9.95 11.28 9.81 11.22 9.69C11.16 9.57 10.7 8.44 10.51 7.98C10.32 7.53 10.13 7.59 9.98 7.58C9.84 7.58 9.68 7.62 9.53 7.62Z"/>
-          </svg>
-          <span>Hubungi Kami</span>
-          <span class="transition-transform group-hover:translate-x-0.5">→</span>
-        </a>
-      </div>
-    </section>
+    <!-- 3. KALENDER KETERSEDIAAN TANGGAL -->
+    <AvailabilityCalendar category="wedding" />
 
     <!-- 4. FOOTER (Shared Component matching Home & Catering) -->
     <Footer />
@@ -291,15 +226,16 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 import { useToastStore } from "../stores/toast.js";
 
 // Banner & Ornament Images
+import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
 import WeddingHeroBg from "../assets/wedding-hero-clean.png";
-import DecorPackageBg2 from "../assets/dekor-package-bg-2.png";
 
 // Real Package Card Images
 import imgEconomy from "../assets/dekor/economy-wedding.png";
@@ -311,136 +247,14 @@ const router = useRouter();
 const toast = useToastStore();
 const selectedPackage = ref(null);
 
-const whatsappNumber = "6281234567890";
-const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+const whatsappNumber = ref("6281234567890");
+const whatsappUrl = `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket wedding lengkap."
 )}`;
 
-// 4 Wedding Packages (Economy, Premium, Luxury, Custom)
-const packages = ref([
-  {
-    id: 1,
-    tagline: "ECONOMY WEDDING",
-    name: "Economy Package",
-    slug: "economy-wedding-package",
-    price: 28500000,
-    badge: "Hemat & Lengkap",
-    description: "Paket pernikahan all-in-one praktis dan terjangkau, cocok untuk konsep intimate wedding yang hangat dan bermakna.",
-    image: imgEconomy,
-    highlights: [
-      "Dekorasi Pelaminan Modern (6-8 meter)",
-      "Catering Prasmanan 200 Porsi Pilihan",
-      "Rias & Busana Pengantin (Akad & Resepsi)",
-      "Dokumentasi Foto & Video Liputan Hari H",
-      "Sound System & Master of Ceremony (MC)"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Minimalis Modern (6-8 Meter) + Bunga Segar",
-      "Dekorasi Meja Akad Nikah + Karpet Jalan",
-      "Catering Prasmanan 200 Porsi (Menu Olahan Ayam, Daging, Sayur, Sup, Dessert)",
-      "Rias Pengantin Akad & Resepsi (MUA Profesional)",
-      "Busana Pengantin Lengkap Akad & Resepsi (2 Kali Ganti)",
-      "Rias & Busana 2 Pasang Orang Tua (Ibu & Bapak)",
-      "Dokumentasi Foto & Video Liputan Liputan Hari H",
-      "1 Flashdisk Eksklusif Semua File + Cetak Foto Kolase 20 Halaman",
-      "Sound System Standar Resepsi + 2 Mic Wireless",
-      "Master of Ceremony (MC) Akad & Resepsi",
-      "1 Pasang Buku Tamu & Spidol Eksklusif"
-    ]
-  },
-  {
-    id: 2,
-    tagline: "PREMIUM WEDDING",
-    name: "Premium Package",
-    slug: "premium-wedding-package",
-    price: 45000000,
-    badge: "Paling Diminati",
-    description: "Solusi pernikahan komplit idaman dengan dekorasi mewah, catering variatif, dokumentasi cinematic, dan pendampingan tim WO profesional.",
-    image: imgPremium,
-    highlights: [
-      "Dekorasi Pelaminan Full Bunga Segar (8-10 meter)",
-      "Catering Prasmanan 400 Porsi + 2 Stall Gubukan",
-      "Rias Pengantin Signature & Busana Desainer",
-      "Dokumentasi Cinematic Video Teaser 1 Menit",
-      "Tim Wedding Organizer (WO) Hari H (5 Crew)"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Megah Modern/Tradisional (8-10 Meter) Full Bunga Segar",
-      "Dekorasi Gate Masuk Floral + Lorong Bunga Karpet Merah",
-      "Photobooth 3D Eksklusif + Kotak Angpau Dekoratif",
-      "Catering Prasmanan 400 Porsi + 2 Menu Gubukan/Stall Pilihan (Zuppa/Sate)",
-      "Rias Pengantin Signature (Akad & Resepsi)",
-      "Busana Pengantin Premium Akad & Resepsi + Melati Segar / Ronce",
-      "Rias & Busana 2 Pasang Orang Tua + 4 Pagar Ayu / Buku Tamu",
-      "Dokumentasi Foto All Files + Cinematic Video Teaser 1 Menit + Full 15 Menit",
-      "Album Kolase Magnetik Hardcover 20 Halaman",
-      "Tim Wedding Organizer (WO) Hari H (5 Crew Profesional)",
-      "Master of Ceremony (MC) Akad & Resepsi Berpengalaman",
-      "Sound System 3000 Watt + Hiburan Musik Akustik",
-      "Buku Tamu Eksklusif + Spidol Emas"
-    ]
-  },
-  {
-    id: 3,
-    tagline: "LUXURY WEDDING",
-    name: "Luxury Package",
-    slug: "luxury-wedding-package",
-    price: 75000000,
-    badge: "Kemewahan Megah",
-    description: "Kemewahan spektakuler untuk momen sekali seumur hidup dengan dekorasi megah grand ballroom, live band, drone shot, dan full-service WO.",
-    image: imgLuxury,
-    highlights: [
-      "Dekorasi Grand Ballroom (12-16 meter)",
-      "Catering Prasmanan 600 Porsi + 4 Stall Premium",
-      "Rias Busana Pengantin & Keluarga Besar Lengkap",
-      "Dokumentasi Multi-Kamera + Drone + Same Day Edit",
-      "Full Team WO Hari H (8 Crew) & Live Band Musik"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Grand Ballroom Megah (12-16 Meter) Full Fresh Flower Impor & Lokal",
-      "Gate Masuk Floral Eksklusif, Lorong Karpet Bunga, Gazebo & Meja VIP",
-      "Photobooth 3D Mewah + Galeri Foto Pernikahan",
-      "Catering Prasmanan 600 Porsi + 4 Aneka Gubukan/Stall Premium (Kambing Guling, Zuppa, dll.)",
-      "Rias Pengantin Luxury MUA Top Rekanan + Busana Kebaya / Gaun Gaun Desainer",
-      "Rias & Busana Lengkap 2 Pasang Orang Tua + 6 Among Tamu / Pagar Ayu",
-      "Tim Dokumentasi Multi-Kamera (2 Fotografer + 2 Videografer) + Drone Aerial Coverage",
-      "Cinematic Same Day Edit (SDE) + Teaser 1 Menit + Full Video Cinematic 4K",
-      "2 Album Kolase Premium Hardcover Box Kayu Eksklusif",
-      "Full Team Wedding Organizer (WO) Hari H (8 Crew Profesional Kalila)",
-      "Master of Ceremony (MC) Senior Profesional",
-      "Live Band Music Entertainment (Vokal, Keyboard, Bass, Saksofon/Biola)",
-      "Sound System 5000 Watt + Lighting Panggung Resepsi",
-      "Free Menginap 1 Malam di Hotel Berbintang Rekanan (Bridal Suite)"
-    ]
-  },
-  {
-    id: 4,
-    tagline: "CUSTOM WEDDING",
-    name: "Custom Package",
-    slug: "custom-wedding-package",
-    price: 0,
-    badge: "Fleksibel Budget",
-    description: "Fleksibel tanpa batas. Rancang konsep, jumlah porsi catering, tema dekorasi, dan kebutuhan acara pernikahan Anda sesuai anggaran yang diinginkan.",
-    image: imgCustom,
-    highlights: [
-      "Custom Konsep Tema & Warna Sesuai Keinginan",
-      "Penyesuaian Porsi Catering & Pilihan Vendor",
-      "Bebas Pilih Venue: Gedung, Hotel, Rumah, Outdoor",
-      "Konsultasi Budgeting & Venue Survey Gratis",
-      "Dedicated Wedding Consultant Pendamping"
-    ],
-    inclusions: [
-      "Konseptualisasi Tema & Desain Visual Pernikahan Bebas Sesuai Keinginan",
-      "Penyesuaian Dimensi Pelaminan (Indoor / Semi-Outdoor / Garden Party)",
-      "Pilihan Menu Catering Prasmanan & Stall Disesuaikan dengan Budget",
-      "Pilihan Vendor Rias (Modern, Tradisional Sunda, Jawa Paes Ageng, Muslimah)",
-      "Opsi Pilihan Paket Dokumentasi & Entertainment Fleksibel",
-      "Konsultasi Perencanaan Anggaran (Budget Planning) Gratis",
-      "Pendampingan Survey Lokasi / Venue Bersama Tim Kalila",
-      "Dedicated Wedding Consultant Mendampingi dari H-6 Bulan Hingga Hari H"
-    ]
-  }
-]);
+// Paket Wedding dari MongoDB API
+const packages = ref([]);
+const isLoading = ref(true);
 
 const formatPrice = (val) => {
   if (val === 0) return "Rp 0.000.000";
@@ -458,8 +272,55 @@ const openDetail = (pkg) => {
 const getConsultUrl = (pkg) => {
   const priceStr = pkg.price > 0 ? ` (${formatPrice(pkg.price)})` : "";
   const msg = `Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai ${pkg.name}${priceStr}.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
+
+const fetchWeddingPackages = async () => {
+  isLoading.value = true;
+  try {
+    const res = await api.get("/packages?category=wedding&limit=50");
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [imgEconomy, imgPremium, imgLuxury, imgCustom];
+      packages.value = items.map((p, idx) => ({
+        id: p._id || idx + 1,
+        _id: p._id,
+        tagline: (p.tagline || "WEDDING PACKAGE").toUpperCase(),
+        name: p.name,
+        slug: p.slug,
+        price: Number(p.price) || 0,
+        badge: p.badge || (p.isFeatured ? "Unggulan" : "Paket Wedding"),
+        description: p.description || "Paket pernikahan lengkap dari Kalila Catering & Dekorasi.",
+        image: p.images?.[0]?.url || fallbacks[idx % fallbacks.length],
+        highlights: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions.slice(0, 5) : ["Dekorasi Pelaminan Eksklusif", "Catering Prasmanan Pilihan", "Tim WO Profesional"],
+        inclusions: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions : [p.description || "Layanan Wedding Lengkap"],
+      }));
+    } else {
+      packages.value = [];
+    }
+  } catch (err) {
+    console.warn("Gagal memuat paket wedding dari server:", err.message);
+    packages.value = [];
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(async () => {
+  fetchWeddingPackages();
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) whatsappNumber.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default
+  }
+});
 
 const handleOrder = (pkg) => {
   toast.showSuccess(

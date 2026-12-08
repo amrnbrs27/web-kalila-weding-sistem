@@ -55,6 +55,15 @@ const updateBookingTotalPrice = asyncHandler(async (req, res) => {
   });
 });
 
+const updateBookingDetails = asyncHandler(async (req, res) => {
+  const data = await bookingService.updateBookingDetails(req.params.id, req.body, req.user._id);
+  res.status(200).json({
+    success: true,
+    message: 'Detail pesanan berhasil diperbarui',
+    data,
+  });
+});
+
 const recordRefund = asyncHandler(async (req, res) => {
   const data = await bookingService.recordRefund(req.params.id, req.body, req.user._id);
   res.status(201).json({
@@ -71,6 +80,7 @@ module.exports = {
   createManualBooking,
   recordSettlement,
   updateBookingTotalPrice,
+  updateBookingDetails,
   recordRefund,
 };
 

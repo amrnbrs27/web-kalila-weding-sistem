@@ -3,69 +3,43 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: BLOG & INSPIRATION -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Overlay -->
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: BLOG & INSPIRATION -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroBg"
           alt="Blog Wedding Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <!-- Dark tint overlay for text readability -->
-        <div class="absolute inset-0 bg-[#161210]/55"></div>
-        <!-- Bottom fade into page bg -->
-        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
-
-      <!-- Hero Header Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <!-- Tagline Badge with Gold Flanking Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            OUR BLOG
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
           Wedding Inspiration &amp; Articles
         </h1>
 
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-7 sm:mb-8 drop-shadow">
-          Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda bersama Kalila.
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda.
         </p>
 
-        <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
-          <button
-            v-for="tab in categories"
-            :key="tab.value"
-            type="button"
-            @click="activeCategory = tab.value"
-            class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-            :class="[
-              activeCategory === tab.value
-                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-            ]"
-          >
-            {{ tab.label }}
-          </button>
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
         </div>
       </div>
     </section>
 
-    <!-- 2. ARTICLES GRID SECTION (Matching Uploaded Mockup Exactly) -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+    <!-- 2. ARTICLES GRID SECTION -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
+      <div v-if="isLoading" class="py-20 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat artikel dari database...</p>
+      </div>
       <!-- 3-Column Responsive Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      <div v-else-if="filteredArticles.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <article
           v-for="article in filteredArticles"
           :key="article.id"
@@ -120,7 +94,7 @@
 
       <!-- Empty state if category has no articles -->
       <div
-        v-if="filteredArticles.length === 0"
+        v-else
         class="flex flex-col items-center justify-center py-20 text-stone-500 gap-3 text-center"
       >
         <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,7 +206,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
@@ -247,7 +222,7 @@ import blog4Img from "../assets/dekor/amaryllis-wedding.png";
 import blog5Img from "../assets/dekor/rose-wedding.png";
 import blog6Img from "../assets/dekor/sunflower-wedding.png";
 
-const whatsappNumber = "6281234567890";
+const whatsappNumber = ref("6281234567890");
 const activeCategory = ref("semua");
 const selectedArticle = ref(null);
 
@@ -261,104 +236,14 @@ const categories = [
   { value: "catering",    label: "Catering" },
 ];
 
-// Articles List (6 Articles matching the 3x2 grid layout of the Figma mockup)
-const articles = [
-  {
-    id: 1,
-    title: "20 Tahun Kalila Catering & Dekorasi: Perjalanan Menghadirkan Momen Spesial",
-    date: "27 / 12 / 2024",
-    category: "tradisional",
-    categoryLabel: "Cerita Kalila",
-    image: blog1Img,
-    readTime: "4 menit baca",
-    highlight: "Dua dekade mendampingi ribuan pasangan mengikat janji suci menjadi bukti komitmen kami dalam menghadirkan keindahan dan kesempurnaan di hari paling bersejarah.",
-    content: [
-      "Perjalanan Kalila Catering & Dekorasi bermula dari sebuah impian sederhana: ingin membuat momen sakral pernikahan menjadi kenangan terindah yang tak lekang oleh waktu bagi setiap pasangan.",
-      "Selama 20 tahun berkarya di industri wedding Yogyakarta dan sekitarnya, Kalila terus berinovasi mengikuti perkembangan tren, mulai dari estetika gebyok ukir tradisional Jawa yang sarat filosofi hingga konsep modern kontemporer yang elegan.",
-      "Kunci dari eksistensi kami adalah dedikasi tanpa kompromi pada kualitas bahan makanan, kerapian instalasi dekorasi bunga segar, serta ketulusan tim wedding planner yang selalu siap menjadi sahabat terbaik calon pengantin."
-    ]
-  },
-  {
-    id: 2,
-    title: "5 Tren Susunan Acara Pernikahan Modern untuk Tahun Ini",
-    date: "12 / 07 / 2025",
-    category: "rundown",
-    categoryLabel: "Susunan Acara",
-    image: blog2Img,
-    readTime: "5 menit baca",
-    highlight: "Rundown pernikahan modern kini lebih mengutamakan interaksi yang hangat, intimate, dan bebas dari kelelahan berlebih bagi pengantin maupun keluarga.",
-    content: [
-      "Pernikahan masa kini telah bergeser dari acara seremonial kaku menjadi perayaan yang penuh kehangatan emosional dan interaksi akrab dengan para tamu undangan.",
-      "Salah satu tren paling populer adalah 'Sunset Vow Exchange' atau pengucapan janji nikah menjelang sore, dilanjutkan dengan champagne toast atau sparkling toast bersama sahabat terdekat.",
-      "Selain itu, tradisi 'First Look' antara mempelai pria dan wanita sebelum akad/pemberkatan kini menjadi momen favorit fotografer untuk menangkap ekspresi haru yang paling murni dan personal."
-    ]
-  },
-  {
-    id: 3,
-    title: "Tips Memilih Dekorasi Pernikahan Impian Sesuai Anggaran",
-    date: "12 / 07 / 2025",
-    category: "tips",
-    categoryLabel: "Tips & Budget",
-    image: blog3Img,
-    readTime: "4 menit baca",
-    highlight: "Dekorasi yang memukau bukan tentang seberapa mahal biayanya, melainkan seberapa cerdas Anda menentukan focal point yang paling sering tertangkap kamera.",
-    content: [
-      "Menentukan dekorasi pernikahan sering kali menjadi hal yang membingungkan bagi calon pengantin, terutama saat harus menyeimbangkan antara inspirasi Pinterest dan batas anggaran yang ada.",
-      "Langkah pertama yang bijak adalah memprioritaskan 3 titik utama (Focal Points): pelaminan pengantin (main backdrop), area masuk & lorong jalan (aisle entrance), serta backdrop photobooth tempat tamu berfoto.",
-      "Konsultasikan kepada tim desainer Kalila mengenai pilihan bunga kombinasi segar dan artificial premium untuk mengoptimalkan anggaran tanpa mengurangi kemegahan visual sedikit pun."
-    ]
-  },
-  {
-    id: 4,
-    title: "Pesona Pernikahan Adat Jawa: Makna Filosofis Gebyok & Roncean Melati",
-    date: "15 / 08 / 2025",
-    category: "tradisional",
-    categoryLabel: "Tradisional",
-    image: blog4Img,
-    readTime: "5 menit baca",
-    highlight: "Di balik keanggunan ukiran gebyok kayu jati tersimpan doa dan restu leluhur untuk ketentraman dan kedudukan mulia bahtera rumah tangga baru.",
-    content: [
-      "Pernikahan adat Jawa senantiasa memiliki daya pikat magis yang memancarkan kewibawaan dan kesakralan mendalam. Setiap elemen dalam tata ruang pelaminan menyimpan arti simbolik yang adiluhung.",
-      "Gebyok pelaminan berukir jati melambangkan gerbang perlindungan keluarga baru, sementara untaian bunga melati tumpangsari melambangkan kesucian lahir dan batin serta keharuman budi pekerti kedua mempelai.",
-      "Kalila memadukan pakem tradisional ini dengan tata pencahayaan hangat (warm ambient lighting) modern sehingga nuansa mistis klasik tetap anggun dan memesona di era sekarang."
-    ]
-  },
-  {
-    id: 5,
-    title: "Panduan Memilih Menu Catering Prasmanan agar Tamu Berkesan",
-    date: "20 / 09 / 2025",
-    category: "catering",
-    categoryLabel: "Catering",
-    image: blog5Img,
-    readTime: "4 menit baca",
-    highlight: "Kelezatan hidangan dan kelancaran alur antrean prasmanan adalah 2 hal paling krusial yang akan terus dibicarakan oleh tamu undangan Anda.",
-    content: [
-      "Catering menyumbang lebih dari 40% kepuasan tamu dalam sebuah pesta pernikahan. Oleh karena itu, memilih kombinasi menu yang tepat adalah keputusan yang sangat strategis.",
-      "Pastikan Anda memiliki keseimbangan antara hidangan utama berkuah segar (seperti Sup Pengantin atau Tom Yum), protein gurih (Daging Rendang / Roast Beef), dan gubukan interaktif (Stall Dimsum, Zuppa Soup, atau Sate Ayam).",
-      "Tim Kalila Catering selalu memastikan rasio hidangan dan kapasitas tamu dihitung dengan margin aman 10-15% agar tidak terjadi kekurangan sajian sampai acara selesai."
-    ]
-  },
-  {
-    id: 6,
-    title: "Inspirasi Konsep Pernikahan Outdoor & Garden Party yang Romantis",
-    date: "05 / 10 / 2025",
-    category: "tren",
-    categoryLabel: "Tren Dekorasi",
-    image: blog6Img,
-    readTime: "4 menit baca",
-    highlight: "Pernikahan di ruang terbuka menghadirkan kedekatan alami dengan alam semesta, gemerlap fairy lights di malam hari, dan foto estetik berlatar panorama hijau.",
-    content: [
-      "Bagi pasangan yang menyukai suasana santai, segar, dan berbaur dengan alam, konsep Garden Party atau Glasshouse Wedding adalah pilihan yang sangat istimewa.",
-      "Kunci sukses dekorasi outdoor adalah memilih jenis bunga yang tahan terik cuaca, menyediakan flooring kayu atau karpet datar agar tamu nyaman berbusana, serta instalasi lampu gantung bohlam pijar untuk menciptakan suasana 'bintang jatuh' saat senja tiba.",
-      "Kalila memiliki tim logistik berpengalaman yang siap merancang rencana mitigasi cuaca (Plan B tent / glass enclosure) sehingga acara outdoor Anda tetap berlangsung lancar dan berkesan."
-    ]
-  }
-];
+// Articles List (Dari MongoDB API)
+const articles = ref([]);
+const isLoading = ref(true);
 
 // Filter articles by category
 const filteredArticles = computed(() => {
-  if (activeCategory.value === "semua") return articles;
-  return articles.filter(a => a.category === activeCategory.value);
+  if (activeCategory.value === "semua") return articles.value;
+  return articles.value.filter(a => a.category === activeCategory.value);
 });
 
 const openArticle = (article) => {
@@ -367,8 +252,53 @@ const openArticle = (article) => {
 
 const getConsultUrl = (article) => {
   const msg = `Halo admin Kalila Catering & Dekorasi, saya membaca artikel "${article.title}" dan tertarik berkonsultasi mengenai konsep pernikahan kami.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
+
+onMounted(async () => {
+  isLoading.value = true;
+  try {
+    const [postRes, settingsRes] = await Promise.all([
+      api.get("/posts?limit=50"),
+      fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (settingsRes?.data?.adminWhatsapp) {
+      whatsappNumber.value = settingsRes.data.adminWhatsapp;
+    }
+    const items =
+      postRes?.data?.data?.items ||
+      postRes?.data?.items ||
+      (Array.isArray(postRes?.data?.data) ? postRes.data.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      const fallbacks = [blog1Img, blog2Img, blog3Img, blog4Img, blog5Img, blog6Img];
+      articles.value = items.map((p, idx) => {
+        const dt = p.publishedAt || p.createdAt;
+        const dateStr = dt ? new Date(dt).toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+        const rawContent = Array.isArray(p.content)
+          ? p.content
+          : String(p.content || p.excerpt || "").split(/\n\n+/).filter(Boolean);
+        return {
+          id: p._id || idx + 1,
+          title: p.title,
+          date: dateStr,
+          category: (p.category || "tips").toLowerCase(),
+          categoryLabel: p.categoryLabel || p.category || "Artikel Kalila",
+          image: p.coverImage?.url || p.image || fallbacks[idx % fallbacks.length],
+          readTime: p.readTime || "4 menit baca",
+          highlight: p.excerpt || rawContent[0] || "",
+          content: rawContent.length > 0 ? rawContent : [p.excerpt || ""],
+        };
+      });
+    } else {
+      articles.value = [];
+    }
+  } catch (err) {
+    console.warn("Gagal memuat artikel blog dari server:", err.message);
+    articles.value = [];
+  } finally {
+    isLoading.value = false;
+  }
+});
 </script>
 
 <style scoped>

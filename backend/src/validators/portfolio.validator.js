@@ -5,6 +5,8 @@ const categoryEnum = z.enum(['dekor', 'catering', 'wedding'], {
   errorMap: () => ({ message: 'Kategori harus salah satu dari: dekor, catering, wedding' }),
 });
 
+const subCategoryEnum = z.enum(['resepsi', 'lamaran', '']).optional().default('');
+
 const eventDateSchema = z
   .string()
   .trim()
@@ -17,11 +19,18 @@ const eventDateSchema = z
 const createPortfolioSchema = z
   .object({
     category: categoryEnum,
+    subCategory: subCategoryEnum,
     title: z
       .string({ required_error: 'Judul portofolio wajib diisi' })
       .trim()
       .min(3, 'Judul portofolio minimal 3 karakter')
       .max(120, 'Judul portofolio maksimal 120 karakter'),
+    client: z
+      .string()
+      .trim()
+      .max(120, 'Nama klien maksimal 120 karakter')
+      .optional()
+      .default(''),
     description: z
       .string()
       .trim()
@@ -43,11 +52,17 @@ const createPortfolioSchema = z
 const updatePortfolioSchema = z
   .object({
     category: categoryEnum.optional(),
+    subCategory: z.enum(['resepsi', 'lamaran', '']).optional(),
     title: z
       .string()
       .trim()
       .min(3, 'Judul portofolio minimal 3 karakter')
       .max(120, 'Judul portofolio maksimal 120 karakter')
+      .optional(),
+    client: z
+      .string()
+      .trim()
+      .max(120, 'Nama klien maksimal 120 karakter')
       .optional(),
     description: z
       .string()

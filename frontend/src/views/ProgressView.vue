@@ -3,24 +3,23 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <main class="relative z-10 pt-28 sm:pt-32 md:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full flex-1">
+    <main class="relative z-10 pt-20 sm:pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full flex-1">
       <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Header & Breadcrumb -->
-      <div class="mb-8 sm:mb-10">
-        <div class="inline-flex items-center gap-3 mb-2.5">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
+      <!-- Compact Header & Breadcrumb -->
+      <div class="mb-5 sm:mb-6 pb-4 border-b border-[#C5A265]/20">
+        <div class="inline-flex items-center gap-2.5 mb-1.5">
+          <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+          <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C5A265]">
             CLIENT DASHBOARD
           </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
         </div>
 
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-normal tracking-tight">
+        <h1 class="font-serif text-2xl sm:text-3xl lg:text-[36px] text-white font-normal tracking-tight">
           Progress &amp; Pelacakan Pesanan
         </h1>
-        <p class="text-stone-300 text-xs sm:text-sm font-light mt-2 max-w-2xl">
+        <p class="text-stone-300 text-xs sm:text-sm font-light mt-1 max-w-2xl">
           Pantau status pemesanan, verifikasi transfer DP, jadwal acara, dan akses fitur Self Design kanvas 2D Anda secara real-time.
         </p>
       </div>
@@ -469,51 +468,6 @@
 
           </div>
 
-          <!-- ================= STATUS SIMULATOR PILL (FOR TESTING & DEMO) ================= -->
-          <div class="p-4 rounded-2xl bg-[#0E131B]/70 border border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-400">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#DFBA73]"></span>
-              <span>Uji Simulasi Status Pesanan (Preview):</span>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                @click="setDemoStatus('menunggu_dp')"
-                class="px-3 py-1 rounded-full border text-[11px] transition-colors"
-                :class="activeBooking.orderStatus === 'menunggu_dp' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'border-white/10 text-stone-400'"
-              >
-                Menunggu DP
-              </button>
-              <button
-                @click="setDemoStatus('menunggu_verifikasi')"
-                class="px-3 py-1 rounded-full border text-[11px] transition-colors"
-                :class="activeBooking.orderStatus === 'menunggu_verifikasi' ? 'bg-blue-500/20 border-blue-500 text-blue-300' : 'border-white/10 text-stone-400'"
-              >
-                Menunggu Verifikasi
-              </button>
-              <button
-                @click="setDemoStatus('terkonfirmasi')"
-                class="px-3 py-1 rounded-full border text-[11px] transition-colors"
-                :class="activeBooking.orderStatus === 'terkonfirmasi' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'border-white/10 text-stone-400'"
-              >
-                Terkonfirmasi (DP Lunas)
-              </button>
-              <button
-                @click="setDemoStatus('ditolak')"
-                class="px-3 py-1 rounded-full border text-[11px] transition-colors"
-                :class="activeBooking.orderStatus === 'ditolak' ? 'bg-red-500/20 border-red-500 text-red-300' : 'border-white/10 text-stone-400'"
-              >
-                Bukti Ditolak
-              </button>
-              <button
-                @click="setDemoStatus('selesai')"
-                class="px-3 py-1 rounded-full border text-[11px] transition-colors"
-                :class="activeBooking.orderStatus === 'selesai' ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'border-white/10 text-stone-400'"
-              >
-                Selesai
-              </button>
-            </div>
-          </div>
-
         </div>
 
         <!-- Empty State (When No Active Order) -->
@@ -688,38 +642,8 @@ const activeBooking = ref(null);
 const reuploadFile = ref(null);
 
 // Default sample booking if none in storage
-const defaultSampleBooking = {
-  orderCode: "KL-DK-20261122-482",
-  category: "dekor",
-  categoryLabel: "Dekorasi Pelaminan",
-  packageName: "Dahlia Wedding (8 Meter)",
-  eventDate: "2026-12-28",
-  venue: "Grand Pacific Ballroom, Yogyakarta",
-  totalPrice: 5500000,
-  dpAmount: 1000000,
-  paymentMethod: "Decoration BCA (8023002530)",
-  orderStatus: "menunggu_verifikasi",
-  paymentStatus: "menunggu_verifikasi",
-  proofFileName: "bukti_transfer_bca_dp.jpg",
-  rejectionReason: "",
-  rejectionCount: 0,
-  clientName: "Sarah & Reza",
-};
-
-const loadFromLocalStorage = () => {
-  try {
-    const saved = localStorage.getItem("kalila_current_booking");
-    if (saved) {
-      activeBooking.value = JSON.parse(saved);
-    } else {
-      activeBooking.value = defaultSampleBooking;
-    }
-  } catch (e) {
-    activeBooking.value = defaultSampleBooking;
-  }
-};
-
 onMounted(async () => {
+  localStorage.removeItem("kalila_current_booking");
   if (authStore.isAuthenticated) {
     isLoading.value = true;
     try {
@@ -747,10 +671,10 @@ onMounted(async () => {
             venue: active.location,
             totalPrice: active.packageSnapshot?.price || 0,
             dpAmount: active.dpAmount || 1000000,
-            paymentMethod: "Decoration BCA (8023002530)",
+            paymentMethod: active.category === "catering" ? "Catering Mandiri (8023002530)" : "Decoration BCA (8023002530)",
             orderStatus: active.status,
             paymentStatus: active.paymentStatus,
-            proofFileName: "bukti_transfer.jpg",
+            proofFileName: active.paymentProof?.url ? "bukti_transfer.jpg" : "",
             rejectionReason: active.cancelReason || "",
             rejectionCount: 0,
             clientName: active.customerSnapshot?.name || authStore.user?.name || "Klien Kalila",
@@ -760,30 +684,31 @@ onMounted(async () => {
         }
         pastBookings.value = list.filter((b) => b.status === "selesai" || b.status === "dibatalkan");
       } else {
-        loadFromLocalStorage();
+        activeBooking.value = null;
       }
     } catch (err) {
       console.warn("Could not fetch user bookings from API:", err.message);
-      loadFromLocalStorage();
+      activeBooking.value = null;
     } finally {
       isLoading.value = false;
     }
   } else {
-    loadFromLocalStorage();
+    activeBooking.value = null;
+    isLoading.value = false;
   }
 });
 
 // Client Profile Info
 const clientDisplayName = computed(() => {
-  return authStore.user?.name || activeBooking.value?.clientName || "Sarah & Reza";
+  return authStore.user?.name || activeBooking.value?.clientName || "Klien Kalila";
 });
 
 const clientEmail = computed(() => {
-  return authStore.user?.email || "sarah.reza@gmail.com";
+  return authStore.user?.email || "-";
 });
 
 const clientPhone = computed(() => {
-  return authStore.user?.phone || "0812-3456-7890";
+  return authStore.user?.phone || "-";
 });
 
 const userInitials = computed(() => {
@@ -917,11 +842,6 @@ const submitReuploadProof = async () => {
     activeBooking.value.rejectionCount = (activeBooking.value.rejectionCount || 0) + 1;
     reuploadFile.value = null;
 
-    try {
-      localStorage.setItem("kalila_current_booking", JSON.stringify(activeBooking.value));
-    } catch (e) {
-      console.warn(e);
-    }
     alert("Bukti transfer baru berhasil dikirimkan ke admin untuk diverifikasi!");
   } catch (err) {
     const errorMsg = err.response?.data?.message || err.message;
@@ -929,21 +849,6 @@ const submitReuploadProof = async () => {
     alert("Gagal mengunggah bukti transfer: " + errorMsg);
   } finally {
     isReuploading.value = false;
-  }
-};
-
-// Simulation / Testing Setter
-const setDemoStatus = (status) => {
-  if (!activeBooking.value) return;
-  activeBooking.value.orderStatus = status;
-  if (status === "ditolak") {
-    activeBooking.value.rejectionReason = "Foto struk transfer terpotong & nominal tidak jelas";
-    activeBooking.value.rejectionCount = 1;
-  }
-  try {
-    localStorage.setItem("kalila_current_booking", JSON.stringify(activeBooking.value));
-  } catch (e) {
-    console.warn(e);
   }
 };
 

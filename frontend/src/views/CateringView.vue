@@ -3,132 +3,94 @@
     <!-- Navbar (Seamless transparent header matching Figma) -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: CATERING PACKAGE (Matching Figma Design Exactly) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-14 sm:pb-20 lg:pb-24 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Seamless Dark Fade on Left & Chafing Dishes on Right -->
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: CATERING PACKAGE -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroCleanBg"
           alt="Kalila Catering Package Banner"
-          class="w-full h-full object-cover object-right md:object-center"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <!-- Top vignette so Navbar text remains super clear -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-transparent h-32"></div>
-
-        <!-- Left gradient blend matching #161210 -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210] via-[#161210]/90 md:via-[#161210]/55 to-transparent"></div>
-
-        <!-- Subtle ambient luxury tint -->
-        <div class="absolute inset-0 bg-black/15 pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          Catering Package
+        </h1>
 
-      <!-- Hero Content -->
-      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="max-w-xl">
-          <!-- Tagline with Flanking Horizontal Lines -->
-          <div class="inline-flex items-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
-              OUR CATERING PACKAGE
-            </span>
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          </div>
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Nikmati layanan catering premium dari Kalila untuk melengkapi acara spesial Anda dengan rasa terbaik.
+        </p>
 
-          <!-- Headline (Serif font matching Figma) -->
-          <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[56px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
-            Catering Package
-          </h1>
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3 mb-4">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
+        </div>
 
-          <!-- Subtitle / Description -->
-          <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed mb-6 sm:mb-8 drop-shadow">
-            Nikmati layanan catering premium dari Kalila untuk melengkapi acara spesial Anda.
-          </p>
-
-          <!-- CTA Button -->
-          <a
-            href="#pilihan-paket"
-            class="inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#700B11] hover:bg-[#881219] text-white text-xs sm:text-[13px] font-medium tracking-wide transition-all shadow-[0_4px_20px_rgba(112,11,17,0.45)] hover:scale-105 active:scale-95 group cursor-pointer border border-[#8C1B25]/60"
+        <!-- Category Filter Tabs Centered -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            @click="activeCategory = 'prasmanan'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'prasmanan'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
           >
-            <span>Lihat Semua Paket</span>
-            <span class="transition-transform group-hover:translate-x-1">→</span>
-          </a>
+            Prasmanan
+          </button>
+
+          <button
+            type="button"
+            @click="activeCategory = 'stall'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'stall'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            Stall
+          </button>
+
+          <button
+            type="button"
+            @click="activeCategory = 'nasi_box'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'nasi_box'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            Nasi Box
+          </button>
         </div>
       </div>
     </section>
 
     <!-- 2. PILIHAN PAKET CATERING SECTION -->
-    <section id="pilihan-paket" class="relative w-full py-16 sm:py-20 lg:py-24 overflow-hidden bg-[#161210]">
-      <!-- Section Container -->
+    <section id="pilihan-paket" class="relative w-full pt-4 sm:pt-6 pb-12 sm:pb-14 overflow-hidden bg-[#161210]">
       <div class="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Section Header (Centered) -->
-        <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <!-- Small Tagline Badge with Flanking Lines -->
-          <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-14 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
-              PILIHAN PAKET CATERING
-            </span>
-            <span class="w-8 sm:w-14 h-[1px] bg-[#C5A265]"></span>
-          </div>
-
-          <!-- Section Title (Serif) -->
-          <h2 class="font-serif text-3xl sm:text-4xl md:text-[44px] text-white font-normal tracking-tight mb-2.5 sm:mb-3 leading-tight drop-shadow">
-            Paket Catering Kami
-          </h2>
-
-          <!-- Subtitle -->
-          <p class="text-xs sm:text-sm text-stone-400 font-light leading-relaxed drop-shadow">
-            Berbagai pilihan paket catering dengan rasa terbaik dan pelayanan profesional.
-          </p>
-
-          <!-- Category Filter Tabs (Pill Buttons) -->
-          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 mt-6 sm:mt-7">
-            <button
-              type="button"
-              @click="activeCategory = 'prasmanan'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'prasmanan'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Prasmanan
-            </button>
-
-            <button
-              type="button"
-              @click="activeCategory = 'stall'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'stall'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Stall
-            </button>
-
-            <button
-              type="button"
-              @click="activeCategory = 'nasi_box'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'nasi_box'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Nasi Box
-            </button>
-          </div>
-        </div>
 
         <!-- 3. Packages Grid (3 Columns matching Figma) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+        <div v-if="loading" class="text-center py-14">
+          <div class="inline-block animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#C5A265]"></div>
+          <p class="mt-3 text-xs sm:text-sm text-stone-400 font-light">Memuat paket catering...</p>
+        </div>
+
+        <div v-else-if="!currentPackages.length" class="text-center py-14 bg-[#181311] border border-[#2B211C] rounded-2xl">
+          <p class="text-2xl text-[#C5A265] mb-2">🍽️</p>
+          <h3 class="font-serif text-lg text-white">Belum Ada Paket {{ activeCategory === 'stall' ? 'Stall' : activeCategory === 'nasi_box' ? 'Nasi Box' : 'Prasmanan' }}</h3>
+          <p class="text-xs text-stone-400 mt-1">Silakan hubungi tim kami atau cek kategori catering lainnya.</p>
+        </div>
+
+        <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
           <div
             v-for="pkg in currentPackages"
             :key="pkg.id"
@@ -175,8 +137,9 @@
                 <span class="transition-transform group-hover/link:translate-x-1">→</span>
               </button>
 
-              <!-- Shopping Cart Red Button -->
+              <!-- Shopping Cart Red Button (Hanya untuk Prasmanan & Nasi Box, bukan Stall) -->
               <button
+                v-if="pkg.cateringType !== 'stall'"
                 type="button"
                 @click="handleOrder(pkg)"
                 class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#700B11] hover:bg-[#881219] text-white flex items-center justify-center transition-all duration-200 shadow-md hover:scale-105 active:scale-95 cursor-pointer border border-[#8C1B25]/60"
@@ -193,7 +156,10 @@
       </div>
     </section>
 
-    <!-- 3. FOOTER (Shared Component matching Home) -->
+    <!-- 3. KALENDER KETERSEDIAAN TANGGAL -->
+    <AvailabilityCalendar category="catering" />
+
+    <!-- 4. FOOTER (Shared Component matching Home) -->
     <Footer />
 
     <!-- 4. DETAIL MODAL (Opens when clicking "Selengkapnya →") -->
@@ -259,6 +225,7 @@
             Konsultasi WhatsApp
           </a>
           <button
+            v-if="selectedPackage.cateringType !== 'stall'"
             @click="handleOrder(selectedPackage); selectedPackage = null"
             class="flex-1 py-2.5 px-4 rounded-xl bg-[#700B11] hover:bg-[#881219] text-white text-xs sm:text-sm font-medium text-center transition-colors shadow-lg cursor-pointer"
           >
@@ -271,10 +238,12 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
 import { useToastStore } from "../stores/toast.js";
 
 // Catering Hero & Package Image (User provided)
@@ -285,168 +254,64 @@ const toast = useToastStore();
 
 const activeCategory = ref("prasmanan");
 const selectedPackage = ref(null);
+const dbCateringPackages = ref([]);
+const loading = ref(true);
 
 const whatsappNumber = "6281234567890";
 const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket catering pernikahan."
 )}`;
 
-// Prasmanan Packages matching Figma Design
-const prasmananPackages = [
-  {
-    id: "prasmanan-silver",
-    name: "Paket Prasmanan Silver",
-    price: 21000,
-    description: "Menu lengkap untuk acara Anda.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Premium",
-      "Olahan Ayam (Ayam Goreng Lengkuas / Rica / Fillet Asam Manis)",
-      "Sayur Pilihan (Capcay Goreng / Cah Brokoli Bakso)",
-      "Sup Segar (Sup Kimlo / Sup Mutiara / Sup Ayam Jagung)",
-      "Sambal Goreng Kentang Krecek",
-      "Kerupuk Udang",
-      "Buah Potong Segar (Semangka & Melon)",
-      "Puding Cocktail + Vla Vanilla",
-      "Air Mineral Cup"
-    ]
-  },
-  {
-    id: "prasmanan-gold",
-    name: "Paket Prasmanan Gold",
-    price: 27000,
-    description: "Pilihan menu premium dengan rasa istimewa.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Premium & Nasi Goreng Spesial",
-      "Olahan Daging Sapi (Rendang / Daging Balado / Rolade Daging Sapi)",
-      "Olahan Ayam (Ayam Bakar Madu / Ayam Suwir Pedas Manis)",
-      "Sup Spesial (Sup Buntut / Sup Merah Sosis)",
-      "Sayur Pilihan (Cah Kailan Daging Cincang / Capcay Seafood)",
-      "Sambal Goreng Ati Ampela Kapri",
-      "Kerupuk Udang Super",
-      "Buah Potong Segar 3 Macam",
-      "Puding Coklat & Aneka Buah + Vla",
-      "Es Buah Segar & Air Mineral Cup"
-    ]
-  },
-  {
-    id: "prasmanan-deluxe",
-    name: "Paket Prasmanan Deluxe",
-    price: 35000,
-    description: "Pengalaman bersantap terbaik untuk momen spesial.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Organik & Nasi Liwet / Nasi Kebuli Berempah",
-      "Menu Utama Sapi (Beef Black Pepper / Teriyaki / Empal Gentong)",
-      "Menu Utama Ikan/Seafood (Fillet Gurame Asam Manis / Udang Crispy)",
-      "Menu Olahan Ayam (Chicken Cordon Bleu / Ayam Panggang Kalila)",
-      "Sup Signature (Zuppa Soup / Tom Yum Seafood)",
-      "Sayur Eksklusif (Baby Corn Jamur Shiitake / Asparagus Kepiting)",
-      "Sambal Goreng Hati Daging Giling",
-      "Kerupuk Udang Premium",
-      "Sweet Corner & Aneka Puding Mini Cup",
-      "Buah Potong Eksklusif & Infused Water / Es Sarang Burung"
-    ]
+const resolveCateringType = (pkg) => {
+  if (pkg.cateringType && ['prasmanan', 'stall', 'nasi_box'].includes(pkg.cateringType)) {
+    return pkg.cateringType;
   }
-];
+  const lower = (pkg.name || '').toLowerCase();
+  if (lower.includes('stall') || lower.includes('gubukan')) return 'stall';
+  if (lower.includes('box') || lower.includes('kotak')) return 'nasi_box';
+  return 'prasmanan';
+};
 
-// Stall Packages (When user switches to Stall)
-const stallPackages = [
-  {
-    id: "stall-sate-ayam",
-    name: "Stall Sate Ayam Madura",
-    price: 15000,
-    description: "Sate ayam empuk bumbu kacang khas dengan lontong.",
-    image: HeroCleanBg,
-    inclusions: [
-      "5 Tusuk Sate Ayam Daging Pilihan",
-      "Lontong Daun Pisang Lembut",
-      "Bumbu Kacang Gurih Legit Khas",
-      "Acar Timun & Sambal Rawit"
-    ]
-  },
-  {
-    id: "stall-zuppa-soup",
-    name: "Stall Zuppa Soup",
-    price: 16000,
-    description: "Cream soup lezat dengan puff pastry gurih renyah.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Cream Soup Ayam & Jamur Jagung Manis",
-      "Puff Pastry Panggang Renyah Mengembang",
-      "Saus Sambal Sachet & Lada Bubuk"
-    ]
-  },
-  {
-    id: "stall-kambing-guling",
-    name: "Stall Kambing Guling",
-    price: 25000,
-    description: "Daging kambing muda panggang empuk dengan bumbu kecap pedas.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Daging Kambing Muda Bakar Empuk Tanpa Bau",
-      "Lontong Daun",
-      "Bumbu Kecap Cabai Rawit & Tomat Segar",
-      "Kerupuk Melinjo / Emping"
-    ]
-  }
-];
+const fetchCateringPackages = async () => {
+  loading.value = true;
+  try {
+    const res = await api.get('/packages?category=catering&limit=50');
+    const items =
+      res?.data?.data?.items ||
+      res?.data?.items ||
+      (Array.isArray(res?.data?.data) ? res.data.data : []);
 
-// Nasi Box Packages (When user switches to Nasi Box)
-const nasiBoxPackages = [
-  {
-    id: "nasi-box-silver",
-    name: "Nasi Box Silver",
-    price: 22000,
-    description: "Pilihan hemat dan lezat untuk berbagai acara Anda.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih Harum",
-      "Ayam Goreng Kalasan / Kremes",
-      "Sambal Goreng Kentang",
-      "Tumis Buncis Jagung Manis",
-      "Kerupuk & Sambal Terasi",
-      "Pisang Segar & Air Mineral Cup"
-    ]
-  },
-  {
-    id: "nasi-box-gold",
-    name: "Nasi Box Gold",
-    price: 28000,
-    description: "Pilihan menu favorit dengan lauk daging istimewa.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Putih / Nasi Kuning Gurih",
-      "Rendang Daging Sapi Empuk",
-      "Telur Balado Bulat",
-      "Capcay Goreng Bakso",
-      "Kerupuk Udang & Sambal Bajak",
-      "Jeruk Manis & Air Mineral Botol 330ml"
-    ]
-  },
-  {
-    id: "nasi-box-deluxe",
-    name: "Nasi Box Deluxe",
-    price: 35000,
-    description: "Sajian kotak eksklusif lengkap dengan dessert manis.",
-    image: HeroCleanBg,
-    inclusions: [
-      "Nasi Liwet / Nasi Kebuli Beras Pilihan",
-      "Daging Sapi Lada Hitam / Empal",
-      "Ayam Suwir Rica Kemangi",
-      "Urap Sayur / Cah Brokoli Sosis",
-      "Peyek Kacang Renyah / Emping",
-      "Puding Cup Coklat & Buah Potong",
-      "Jus Buah Segar Kemasan"
-    ]
+    if (Array.isArray(items) && items.length > 0) {
+      dbCateringPackages.value = items.map((p) => ({
+        id: p.slug || p._id,
+        _id: p._id,
+        slug: p.slug || p._id,
+        cateringType: resolveCateringType(p),
+        name: p.name,
+        price: p.price || 0,
+        description: p.description || 'Menu catering istimewa dari Kalila Wedding & Catering.',
+        image: p.images && p.images.length > 0 && p.images[0].url ? p.images[0].url : HeroCleanBg,
+        inclusions: Array.isArray(p.inclusions) ? p.inclusions : [],
+      }));
+    } else {
+      dbCateringPackages.value = [];
+    }
+  } catch (err) {
+    console.warn('[CateringView] Gagal memuat paket catering dari API:', err?.message);
+    dbCateringPackages.value = [];
+  } finally {
+    loading.value = false;
   }
-];
+};
+
+onMounted(() => {
+  fetchCateringPackages();
+});
 
 const currentPackages = computed(() => {
-  if (activeCategory.value === "stall") return stallPackages;
-  if (activeCategory.value === "nasi_box") return nasiBoxPackages;
-  return prasmananPackages;
+  return dbCateringPackages.value.filter(
+    (p) => p.cateringType === activeCategory.value
+  );
 });
 
 const formatPrice = (val) => {
@@ -471,8 +336,11 @@ const handleOrder = (pkg) => {
     "Paket Dipilih",
     `${pkg.name} (${formatPrice(pkg.price)}) siap untuk dipesan.`
   );
-  // Navigate to booking page if exists or consultation
-  router.push(`/booking/${pkg.id}`);
+  // Navigate to booking page with explicit category & cateringType
+  router.push({
+    path: `/booking/${pkg.slug || pkg.id}`,
+    query: { category: "catering", type: pkg.cateringType || "prasmanan" },
+  });
 };
 </script>
 

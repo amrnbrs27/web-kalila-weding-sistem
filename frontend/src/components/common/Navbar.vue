@@ -79,12 +79,6 @@
               >
                 Catering
               </router-link>
-              <router-link
-                to="/portofolio/wedding"
-                class="block px-4 py-2 text-xs text-gray-300 hover:bg-[#1E2026] hover:text-[#D4AF37] transition-colors"
-              >
-                Wedding
-              </router-link>
             </div>
           </div>
 

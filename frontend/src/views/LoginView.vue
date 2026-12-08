@@ -319,7 +319,11 @@ const handleLogin = async () => {
     );
 
     setTimeout(() => {
-      router.push("/");
+      if (res.data?.user?.role === "admin") {
+        router.push("/admin");
+      } else {
+        router.push("/");
+      }
     }, 600);
   } catch (err) {
     const errMsg =

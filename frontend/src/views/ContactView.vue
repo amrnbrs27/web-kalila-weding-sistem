@@ -3,49 +3,37 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: CONNECT WITH US (Redesigned with Kalila Luxury Theme) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Dark Luxury Overlay -->
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: CONNECT WITH US -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroFloralBg"
           alt="Contact Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <!-- Dark tint overlay -->
-        <div class="absolute inset-0 bg-[#161210]/60"></div>
-        <!-- Bottom fade into page bg -->
-        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
-
-      <!-- Hero Header Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <!-- Tagline Badge with Gold Flanking Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            CONTACT US
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Headline: Menggunakan "Connect With Us" dari desain lama -->
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
           Connect With Us
         </h1>
 
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed max-w-xl mx-auto drop-shadow">
-          Konsultasikan konsep pernikahan impian Anda bersama tim Kalila Catering &amp; Dekorasi. Kami siap melayani dengan sepenuh hati.
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Konsultasikan konsep pernikahan impian Anda bersama tim Kalila Catering &amp; Dekorasi.
         </p>
+
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
+        </div>
       </div>
     </section>
 
     <!-- 2. MAIN CONTENT: CONTACT CHANNELS & FORM SECTION -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
 
         <!-- LEFT COLUMN (7 Cols): DIRECT CONTACT CHANNELS (From Old Design Elevated to Luxury) -->
@@ -431,19 +419,31 @@
 </template>
 
 <script setup>
-import { reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
 // Background Assets
 import HeroFloralBg from "../assets/portofolio-bg.png";
 
-// Nomor resmi dari desain lama
-const phoneOfficial = "628156870982"; // 0815-6870-982
+// Nomor WhatsApp resmi dari Settings MongoDB
+const phoneOfficial = ref("628156870982");
+
+onMounted(async () => {
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) phoneOfficial.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default bila gagal
+  }
+});
 
 // Direct WhatsApp URLs
-const cateringWaUrl = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`;
-const dekorWaUrl = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`;
+const cateringWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`);
+const dekorWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`);
 
 // Form State
 const form = reactive({
@@ -474,7 +474,7 @@ const submitToWhatsApp = () => {
     `Mohon informasi ketersediaan tanggal dan saran paket terbaik. Terima kasih!`
   ].join("\n");
 
-  const url = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent(message)}`;
+  const url = `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent(message)}`;
   window.open(url, "_blank");
 };
 </script>

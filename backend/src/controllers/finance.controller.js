@@ -6,6 +6,10 @@ const {
   getFinanceTransactions,
   getFinanceRecap,
   getFinanceOutstanding,
+  getFinanceLedger,
+  recordEventExpense,
+  closeMonthlyBook,
+  reopenMonthlyBook,
 } = require('../services/financeService');
 const {
   prepareFinanceExport,
@@ -110,5 +114,53 @@ exports.exportReport = asyncHandler(async (req, res, next) => {
       res.destroy();
     }
   }
+});
+
+/**
+ * GET /api/admin/finance/ledger
+ */
+exports.getLedger = asyncHandler(async (req, res) => {
+  const data = await getFinanceLedger(req.query);
+  res.json({
+    success: true,
+    message: 'Buku besar keuangan berhasil diambil',
+    data,
+  });
+});
+
+/**
+ * PATCH /api/admin/finance/events/:bookingId/expense
+ */
+exports.updateEventExpense = asyncHandler(async (req, res) => {
+  const data = await recordEventExpense(req.params.bookingId, req.body, req.user._id);
+  res.json({
+    success: true,
+    message: 'Pengeluaran hari-H event berhasil disimpan',
+    data,
+  });
+});
+
+/**
+ * POST /api/admin/finance/closing
+ */
+exports.closeMonth = asyncHandler(async (req, res) => {
+  const data = await closeMonthlyBook(req.body, req.user._id);
+  res.json({
+    success: true,
+    message: 'Tutup buku bulanan berhasil dicatat',
+    data,
+  });
+});
+
+/**
+ * POST /api/admin/finance/reopen
+ */
+exports.reopenMonth = asyncHandler(async (req, res) => {
+  const data = await reopenMonthlyBook(req.body);
+  res.json({
+    success: true,
+    message: 'Buku bulanan dibuka kembali untuk revisi',
+    data,
+  });
 });
 

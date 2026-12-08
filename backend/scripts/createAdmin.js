@@ -19,9 +19,9 @@ function validatePasswordPolicy(password, email) {
 }
 
 async function run() {
-  const name = process.env.ADMIN_NAME ? process.env.ADMIN_NAME.trim() : '';
-  const email = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim().toLowerCase() : '';
-  const password = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD : '';
+  const name = (process.env.ADMIN_NAME || 'Admin').trim();
+  const email = (process.env.ADMIN_EMAIL || 'admin@gmail.com').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || 'kalila123';
 
   if (!name || !email || !password) {
     console.error('ERROR: Variabel lingkungan ADMIN_NAME, ADMIN_EMAIL, dan ADMIN_PASSWORD wajib diisi.');
@@ -51,9 +51,13 @@ async function run() {
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      console.log(`Akun dengan email ${email} sudah terdaftar. Tidak ada perubahan yang dilakukan.`);
+      existingUser.password = password;
+      existingUser.role = 'admin';
+      existingUser.isActive = true;
+      await existingUser.save();
+      console.log(`Akun admin (${email}) sudah ada. Password berhasil diperbarui/di-reset ke "${password}".`);
       await mongoose.disconnect();
-      process.exit(0);
+      return;
     }
 
     await User.create({
@@ -64,7 +68,7 @@ async function run() {
       isActive: true,
     });
 
-    console.log(`Akun admin (${email}) berhasil dibuat.`);
+    console.log(`Akun admin (${email}) berhasil dibuat dengan password "${password}".`);
   } catch (err) {
     console.error('ERROR saat membuat admin:', err.message);
     process.exit(1);

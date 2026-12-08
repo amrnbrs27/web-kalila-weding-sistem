@@ -10,7 +10,10 @@ const api = axios.create({
 // Interceptor untuk menambahkan JWT token pada header
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("kalila_token");
+    const token =
+      localStorage.getItem("kalila_token") ||
+      localStorage.getItem("admin_token") ||
+      localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -28,8 +31,14 @@ export const authApi = {
   login: async (email, password) => {
     const response = await api.post("/auth/login", { email, password });
     if (response.data?.data?.token) {
-      localStorage.setItem("kalila_token", response.data.data.token);
-      localStorage.setItem("kalila_user", JSON.stringify(response.data.data.user));
+      const token = response.data.data.token;
+      const user = response.data.data.user;
+      localStorage.setItem("kalila_token", token);
+      localStorage.setItem("kalila_user", JSON.stringify(user));
+      if (user?.role === 'admin') {
+        localStorage.setItem("admin_token", token);
+        localStorage.setItem("admin_user", JSON.stringify(user));
+      }
     }
     return response.data;
   },
@@ -66,6 +75,8 @@ export const authApi = {
   logout: () => {
     localStorage.removeItem("kalila_token");
     localStorage.removeItem("kalila_user");
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_user");
   },
 
   /**

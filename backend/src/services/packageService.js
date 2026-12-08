@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const slugify = require('slugify');
 const Package = require('../models/Package');
 const cloudinary = require('../config/cloudinary');
@@ -148,7 +149,10 @@ async function getPublicPackages(query = {}) {
  * Mengambil detail paket aktif berdasarkan slug
  */
 async function getPublicPackageBySlug(slug) {
-  const pkg = await Package.findOne({ slug, isActive: true });
+  const query = mongoose.Types.ObjectId.isValid(slug)
+    ? { $or: [{ slug }, { _id: slug }], isActive: true }
+    : { slug, isActive: true };
+  const pkg = await Package.findOne(query);
   if (!pkg) {
     throw new AppError('Paket tidak ditemukan atau sudah tidak aktif', 404);
   }
@@ -292,9 +296,17 @@ async function updatePackage(id, data) {
   }
 
   if (data.category) pkg.category = data.category;
+  if (data.cateringType !== undefined) {
+    pkg.cateringType = (data.category || pkg.category) === 'catering' ? data.cateringType : '';
+  }
   if (data.price !== undefined) pkg.price = data.price;
   if (data.description !== undefined) pkg.description = data.description;
   if (data.inclusions !== undefined) pkg.inclusions = data.inclusions;
+  if (data.tagline !== undefined) pkg.tagline = data.tagline;
+  if (data.badge !== undefined) pkg.badge = data.badge;
+  if (data.floralComposition !== undefined) pkg.floralComposition = data.floralComposition;
+  if (data.lightingAmbiance !== undefined) pkg.lightingAmbiance = data.lightingAmbiance;
+  if (data.servingTypeOrCapacity !== undefined) pkg.servingTypeOrCapacity = data.servingTypeOrCapacity;
   if (data.isActive !== undefined) pkg.isActive = data.isActive;
 
   // Simpan dengan penanganan bentrok slug
