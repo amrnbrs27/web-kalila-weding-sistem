@@ -336,8 +336,11 @@ const handleOrder = (pkg) => {
     "Paket Dipilih",
     `${pkg.name} (${formatPrice(pkg.price)}) siap untuk dipesan.`
   );
-  // Navigate to booking page if exists or consultation
-  router.push(`/booking/${pkg.id}`);
+  // Navigate to booking page with explicit category & cateringType
+  router.push({
+    path: `/booking/${pkg.slug || pkg.id}`,
+    query: { category: "catering", type: pkg.cateringType || "prasmanan" },
+  });
 };
 </script>
 

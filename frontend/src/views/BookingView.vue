@@ -1623,6 +1623,7 @@ const currentStep = ref(1);
 const activeCategory = ref("dekor");
 
 const extractPackageList = (res) =>
+  res?.data?.data?.items ||
   res?.data?.items ||
   res?.data?.packages ||
   res?.items ||
@@ -1637,9 +1638,17 @@ const adminPhone = ref("628156870982");
 const loadDbPackages = async () => {
   isPackagesLoading.value = true;
   try {
-    const res = await packageApi.getPackages({ limit: 100 });
-    const items = extractPackageList(res);
-    dbPackages.value = Array.isArray(items) ? items : [];
+    const [dekorRes, cateringRes, weddingRes] = await Promise.all([
+      packageApi.getPackages({ category: "dekor", limit: 50 }),
+      packageApi.getPackages({ category: "catering", limit: 50 }),
+      packageApi.getPackages({ category: "wedding", limit: 50 }),
+    ]);
+    const combined = [
+      ...extractPackageList(dekorRes),
+      ...extractPackageList(cateringRes),
+      ...extractPackageList(weddingRes),
+    ];
+    dbPackages.value = combined;
   } catch (err) {
     console.warn("Could not fetch packages from API:", err.message);
     dbPackages.value = [];
@@ -2170,9 +2179,15 @@ onMounted(async () => {
   // Pre-fill from route parameters or queries
   const pkgParam = route.params.packageId || route.query.paket || route.query.package;
   const catParam = route.query.category;
+  const typeParam = route.query.type;
 
   if (catParam === "catering") {
     activeCategory.value = "catering";
+    if (typeParam === "nasi_box") {
+      cateringSubType.value = "nasi_box";
+    } else if (typeParam === "prasmanan") {
+      cateringSubType.value = "prasmanan";
+    }
   } else if (catParam === "wedding") {
     activeCategory.value = "wedding";
   } else if (catParam === "dekor") {
