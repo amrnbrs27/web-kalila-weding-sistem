@@ -54,39 +54,29 @@
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
       <div v-if="filteredItems.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <article
-          v-for="(item, idx) in filteredItems"
+          v-for="item in filteredItems"
           :key="item.id"
           @click="openLightbox(item)"
-          class="rounded-2xl overflow-hidden bg-[#211A16] border border-white/10 hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.75)] hover:-translate-y-1 flex flex-col cursor-pointer group"
+          class="relative h-[380px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/10 hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.75)] hover:-translate-y-1 cursor-pointer group bg-stone-900"
         >
-          <!-- Top Photo -->
-          <div class="relative h-[225px] sm:h-[240px] w-full overflow-hidden bg-stone-900">
-            <img
-              :src="item.image"
-              :alt="item.title"
-              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              loading="lazy"
-            />
-            <div class="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-[#211A16] to-transparent"></div>
-            <span class="absolute bottom-2.5 left-4 inline-block px-3 py-0.5 rounded-full bg-[#D9B675] text-[#161210] text-[10px] font-bold uppercase tracking-wider shadow">
-              {{ item.category }}{{ idx === 0 && activeFilterTab === 'semua' ? ' • FEATURED' : '' }}
-            </span>
-          </div>
+          <!-- Full-Bleed Photo -->
+          <img
+            :src="item.image"
+            :alt="item.title"
+            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            loading="lazy"
+          />
 
-          <!-- Card Body -->
-          <div class="p-4 sm:p-5 pt-2 flex-1 flex flex-col justify-between gap-4">
-            <div>
-              <h3 class="font-serif text-lg text-white font-normal leading-snug mb-2 group-hover:text-[#DFBA73] transition-colors">
-                {{ item.title }}
-              </h3>
-              <p class="text-xs text-stone-400 font-light leading-relaxed line-clamp-3">
-                {{ item.description }}
-              </p>
-            </div>
+          <!-- Transparent Bottom Gradient Overlay -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent transition-opacity duration-300"></div>
 
-            <span class="inline-flex items-center gap-1.5 self-start px-4 py-1.5 rounded-full border border-white/15 bg-white/5 group-hover:bg-[#C5A265] group-hover:text-[#161210] group-hover:border-[#C5A265] text-stone-200 text-[11px] font-medium transition-all">
-              <span>View Project</span>
-              <span class="transition-transform group-hover:translate-x-0.5">→</span>
+          <!-- Centered Bottom Title -> Swaps to "+ READ MORE" on Hover -->
+          <div class="absolute bottom-0 left-0 right-0 p-5 flex items-center justify-center text-center">
+            <h3 class="text-white text-sm sm:text-base font-bold uppercase tracking-[0.18em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] transition-all duration-300 opacity-100 translate-y-0 group-hover:opacity-0 group-hover:-translate-y-1">
+              {{ item.title }}
+            </h3>
+            <span class="absolute text-white text-sm sm:text-base font-bold uppercase tracking-[0.22em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] transition-all duration-300 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0">
+              + READ MORE
             </span>
           </div>
         </article>
