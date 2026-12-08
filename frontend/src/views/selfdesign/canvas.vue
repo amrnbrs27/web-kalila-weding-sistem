@@ -131,9 +131,6 @@
               <small v-if="totalDesignHeightCm > 0">({{ (totalDesignHeightCm / 100).toFixed(2) }} m)</small>
             </strong>
           </div>
-          <p class="size-card-note">
-            Khusus komponen Backdrop ({{ backdropElements.length }} item). Bunga &amp; properti tidak dihitung.
-          </p>
         </div>
 
         <!-- Decorative Bottom Gold Ornament -->
