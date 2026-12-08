@@ -3,26 +3,7 @@ const SelfDesignComponent = require('../models/SelfDesignComponent');
 const SelfDesign = require('../models/SelfDesign');
 const AppError = require('../utils/AppError');
 
-const DEFAULT_COMPONENTS = [
-  { type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, defaultColor: '#D4AF6B', isActive: true },
-  { type: 'backdrop_panel', name: 'Panel Backdrop Klasik', category: 'Backdrop', width: 240, height: 140, defaultColor: '#EAE4D7', isActive: true },
-  { type: 'tirai_emerald', name: 'Tirai Drapery Emerald', category: 'Backdrop', width: 150, height: 130, defaultColor: '#166534', isActive: true },
-  { type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', category: 'Bunga', width: 200, height: 95, defaultColor: '#FBCFE8', isActive: true },
-  { type: 'standing_flower', name: 'Standing Flower Pilar', category: 'Bunga', width: 85, height: 135, defaultColor: '#F9A8D4', isActive: true },
-  { type: 'sofa_pengantin', name: 'Sofa Pengantin Royal', category: 'Properti', width: 145, height: 75, defaultColor: '#FFFFFF', isActive: true },
-  { type: 'kursi_vip', name: 'Kursi Orang Tua VIP', category: 'Properti', width: 70, height: 70, defaultColor: '#F8FAFC', isActive: true },
-  { type: 'lighting_spot', name: 'Lampu Sorot Warm', category: 'Properti', width: 75, height: 75, defaultColor: '#FDE68A', isActive: true },
-];
-
-async function ensureDefaultComponents() {
-  const count = await SelfDesignComponent.countDocuments();
-  if (count === 0) {
-    await SelfDesignComponent.insertMany(DEFAULT_COMPONENTS);
-  }
-}
-
 async function getComponents({ includeInactive = false, category, q } = {}) {
-  await ensureDefaultComponents();
   const filter = {};
   if (!includeInactive) filter.isActive = true;
   if (category && category !== 'Semua') filter.category = category;

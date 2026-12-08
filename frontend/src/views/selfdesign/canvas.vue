@@ -446,17 +446,7 @@ const ensureDesignAccess = () => {
   return false;
 };
 
-const defaultCatalogComponents = [
-  { type: 'gunungan', name: 'Gebyok Gunungan Emas', category: 'Backdrop', width: 220, height: 150, price: 2500000, defaultColor: '#D4AF6B' },
-  { type: 'backdrop_panel', name: 'Panel Backdrop Klasik', category: 'Backdrop', width: 240, height: 140, price: 1500000, defaultColor: '#EAE4D7' },
-  { type: 'tirai_emerald', name: 'Tirai Drapery Emerald', category: 'Backdrop', width: 150, height: 130, price: 850000, defaultColor: '#166534' },
-  { type: 'bunga_tengah', name: 'Rangkaian Bunga Utama', category: 'Bunga', width: 200, height: 95, price: 1200000, defaultColor: '#FBCFE8' },
-  { type: 'standing_flower', name: 'Standing Flower Pilar', category: 'Bunga', width: 85, height: 135, price: 450000, defaultColor: '#F9A8D4' },
-  { type: 'sofa_pengantin', name: 'Sofa Pengantin Royal', category: 'Properti', width: 145, height: 75, price: 750000, defaultColor: '#FFFFFF' },
-  { type: 'kursi_vip', name: 'Kursi Orang Tua VIP', category: 'Properti', width: 70, height: 70, price: 250000, defaultColor: '#F8FAFC' },
-  { type: 'lighting_spot', name: 'Lampu Sorot Warm', category: 'Properti', width: 75, height: 75, price: 350000, defaultColor: '#FDE68A' },
-];
-const catalogComponents = ref(defaultCatalogComponents);
+const catalogComponents = ref([]);
 
 const filteredComponents = computed(() => {
   const activeOnly = catalogComponents.value.filter((c) => c.isActive !== false);
