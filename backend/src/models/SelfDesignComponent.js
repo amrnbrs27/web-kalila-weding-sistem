@@ -36,6 +36,11 @@ const selfDesignComponentSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    maxParts: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
     isActive: {
       type: Boolean,
       default: true,

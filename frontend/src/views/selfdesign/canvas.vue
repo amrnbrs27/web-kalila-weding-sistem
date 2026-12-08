@@ -268,9 +268,9 @@
           <div class="components-grid">
             <div
               v-for="comp in filteredComponents"
-              :key="comp.type"
-              class="comp-card"
-              draggable="true"
+              :key="comp._id || comp.id || comp.type"
+              :class="['comp-card', { 'limit-reached': isComponentLimitReached(comp) }]"
+              :draggable="!isComponentLimitReached(comp)"
               @dragstart="handleDragStart($event, comp)"
               @click="addComponentToCanvas(comp)"
             >
@@ -278,6 +278,9 @@
               <div v-else class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
               <div class="comp-meta">
                 <span class="comp-name">{{ comp.name }}</span>
+                <span :class="['comp-part-count', { full: isComponentLimitReached(comp) }]">
+                  {{ getComponentUsageCount(comp) }}/{{ getComponentMaxParts(comp) }} part
+                </span>
               </div>
             </div>
           </div>
@@ -489,12 +492,37 @@ const adjustZoom = (delta) => {
   zoomLevel.value = Math.min(150, Math.max(50, zoomLevel.value + delta));
 };
 
+const getComponentId = (comp) => String(comp?._id || comp?.id || '');
+const getComponentMaxParts = (comp) => Math.max(1, Number(comp?.maxParts) || 1);
+
+const getComponentUsageCount = (comp) => {
+  const targetId = getComponentId(comp);
+  return elements.value.filter((el) => {
+    if (el.componentId && targetId) {
+      return String(el.componentId) === targetId;
+    }
+    return el.type === comp.type && el.name === comp.name;
+  }).length;
+};
+
+const isComponentLimitReached = (comp) => {
+  return getComponentUsageCount(comp) >= getComponentMaxParts(comp);
+};
+
 const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
   if (!ensureDesignAccess()) return;
+  if (isComponentLimitReached(comp)) {
+    showToast(
+      `Batas maksimal "${comp.name}" (${getComponentMaxParts(comp)} part) sudah tercapai dalam project ini.`,
+      'warning'
+    );
+    return;
+  }
   const uid = `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const offset = (elements.value.length % 5) * 18;
   const newEl = {
     uid,
+    componentId: getComponentId(comp),
     type: comp.type,
     name: comp.name,
     price: comp.price,
@@ -514,6 +542,14 @@ const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
 
 let draggedCatalogItem = null;
 const handleDragStart = (event, comp) => {
+  if (isComponentLimitReached(comp)) {
+    event.preventDefault();
+    showToast(
+      `Batas maksimal "${comp.name}" (${getComponentMaxParts(comp)} part) sudah tercapai dalam project ini.`,
+      'warning'
+    );
+    return;
+  }
   draggedCatalogItem = comp;
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy';
@@ -598,6 +634,20 @@ const changeLayer = (delta) => {
 
 const duplicateSelected = () => {
   if (!selectedElement.value) return;
+  const matchedComp = catalogComponents.value.find((c) => {
+    const cid = getComponentId(c);
+    if (selectedElement.value.componentId && cid) {
+      return cid === String(selectedElement.value.componentId);
+    }
+    return c.type === selectedElement.value.type && c.name === selectedElement.value.name;
+  });
+  if (matchedComp && isComponentLimitReached(matchedComp)) {
+    showToast(
+      `Tidak dapat menduplikat "${matchedComp.name}". Batas maksimal (${getComponentMaxParts(matchedComp)} part) sudah tercapai.`,
+      'warning'
+    );
+    return;
+  }
   const copy = {
     ...selectedElement.value,
     uid: `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -630,6 +680,7 @@ const saveDesign = async () => {
     title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
     elements: elements.value.map((el) => ({
       uid: el.uid,
+      componentId: el.componentId || '',
       type: el.type,
       name: el.name || '',
       width: Number(el.width) || 120,
@@ -1081,9 +1132,20 @@ onUnmounted(() => {
   transition: all 0.18s;
 }
 .comp-card:hover { border-color: #dfba73; transform: translateY(-2px); background: #29252e; }
+.comp-card.limit-reached {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.comp-card.limit-reached:hover {
+  border-color: rgba(239, 68, 68, 0.45);
+  transform: none;
+  background: #221f26;
+}
 .comp-thumb { height: 64px; display: flex; align-items: center; justify-content: center; }
-.comp-meta { display: flex; flex-direction: column; gap: 2px; }
+.comp-meta { display: flex; flex-direction: column; gap: 3px; }
 .comp-name { font-size: 11px; font-weight: 600; color: #f5f5f4; line-height: 1.25; }
+.comp-part-count { font-size: 10px; color: #dfba73; font-weight: 600; }
+.comp-part-count.full { color: #fca5a5; }
 .comp-price { font-size: 10px; color: #dfba73; font-weight: 600; }
 
 /* PROPERTIES */

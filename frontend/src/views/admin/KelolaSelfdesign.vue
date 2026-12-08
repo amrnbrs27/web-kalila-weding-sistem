@@ -123,12 +123,15 @@
             <span :class="['comp-cat-badge', comp.category.toLowerCase()]">
               {{ comp.category }}
             </span>
+            <span v-if="comp.isActive === false" class="comp-blocked-badge">
+              Diblokir
+            </span>
           </div>
 
           <div class="comp-card-body">
             <div class="comp-title-row">
               <h3>{{ comp.name }}</h3>
-              <label class="mini-switch" title="Aktif / Nonaktifkan di Kanvas">
+              <label class="mini-switch" :title="comp.isActive === false ? 'Buka Blokir di Kanvas' : 'Blokir dari Kanvas'">
                 <input
                   type="checkbox"
                   :checked="comp.isActive !== false"
@@ -140,11 +143,19 @@
 
             <div class="comp-meta-row">
               <span>Ukuran: {{ comp.width }}×{{ comp.height }}px</span>
+              <span class="comp-part-badge">Maks: {{ comp.maxParts || 1 }} part</span>
             </div>
 
-            <div class="comp-card-actions">
+            <div class="comp-card-actions comp-card-actions-3">
               <button type="button" class="btn-card-edit" @click="openEditComponent(comp)">
                 Edit
+              </button>
+              <button
+                type="button"
+                :class="comp.isActive === false ? 'btn-card-unblock' : 'btn-card-block'"
+                @click="toggleComponentActive(comp)"
+              >
+                {{ comp.isActive === false ? 'Aktifkan' : 'Blokir' }}
               </button>
               <button type="button" class="btn-card-del" @click="deleteComponent(comp)">
                 Hapus
@@ -286,6 +297,23 @@
               <label>Tinggi Default (px)</label>
               <input v-model.number="compForm.height" type="number" min="40" max="400" class="ksd-input" />
             </div>
+          </div>
+
+          <div class="form-group">
+            <label>Jumlah Part (Maks. per Project) <span class="req">*</span></label>
+            <input v-model.number="compForm.maxParts" type="number" min="1" max="999" class="ksd-input" required />
+            <small class="field-hint">Batasan berapa banyak komponen ini dapat dimasukkan ke dalam satu project.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="block-check-row">
+              <input
+                type="checkbox"
+                :checked="compForm.isActive === false"
+                @change="compForm.isActive = !$event.target.checked"
+              />
+              <span>Blokir komponen ini agar tidak tampil di canvas website</span>
+            </label>
           </div>
 
           <div class="form-group">
@@ -447,6 +475,8 @@ const compForm = ref({
   type: 'bunga_tengah',
   width: 160,
   height: 100,
+  maxParts: 1,
+  isActive: true,
   price: 500000,
   defaultColor: '#FBCFE8',
   customImage: '',
@@ -460,6 +490,8 @@ const openCreateComponent = () => {
     type: 'bunga_tengah',
     width: 160,
     height: 100,
+    maxParts: 1,
+    isActive: true,
     price: 500000,
     defaultColor: '#FBCFE8',
     customImage: '',
@@ -469,7 +501,11 @@ const openCreateComponent = () => {
 
 const openEditComponent = (comp) => {
   editingCompId.value = comp.id;
-  compForm.value = { ...comp };
+  compForm.value = {
+    ...comp,
+    maxParts: Math.max(1, Number(comp.maxParts) || 1),
+    isActive: comp.isActive !== false,
+  };
   showCompModal.value = true;
 };
 
@@ -492,6 +528,8 @@ const saveComponent = async () => {
       type: compForm.value.type,
       width: Number(compForm.value.width) || 160,
       height: Number(compForm.value.height) || 100,
+      maxParts: Math.max(1, parseInt(compForm.value.maxParts, 10) || 1),
+      isActive: compForm.value.isActive !== false,
       defaultColor: compForm.value.defaultColor || '#D4AF6B',
       customImage: compForm.value.customImage || '',
     };
@@ -514,7 +552,10 @@ const toggleComponentActive = async (comp) => {
   try {
     await selfDesignService.adminUpdateComponent(comp.id, { isActive: nextActive });
     comp.isActive = nextActive;
-    showToast(`Komponen "${comp.name}" ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`);
+    showToast(
+      `Komponen "${comp.name}" ${nextActive ? 'diaktifkan kembali ke canvas website' : 'diblokir dari canvas website'}.`,
+      nextActive ? 'success' : 'warning'
+    );
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal mengubah status komponen.', 'warning');
   }
@@ -782,6 +823,10 @@ onMounted(async () => {
 .comp-cat-badge.bunga { background: #db2777; }
 .comp-cat-badge.backdrop { background: #b45309; }
 .comp-cat-badge.properti { background: #4f46e5; }
+.comp-blocked-badge {
+  position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; color: #ffffff; background: #dc2626;
+}
 
 .comp-card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .comp-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -799,9 +844,28 @@ onMounted(async () => {
 input:checked + .slider { background-color: #10b981; }
 input:checked + .slider:before { transform: translateX(16px); }
 
-.comp-meta-row { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; }
+.comp-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #64748b; }
+.comp-part-badge {
+  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
 .comp-price { color: #b45309; font-weight: 700; }
 .comp-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.comp-card-actions-3 { grid-template-columns: 1fr 1fr 1fr; }
+.btn-card-block {
+  padding: 7px 10px; border-radius: 8px; border: 1px solid #fed7aa; background: #fff7ed;
+  color: #c2410c; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.btn-card-block:hover { background: #ffedd5; }
+.btn-card-unblock {
+  padding: 7px 10px; border-radius: 8px; border: 1px solid #bbf7d0; background: #f0fdf4;
+  color: #15803d; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.btn-card-unblock:hover { background: #dcfce7; }
+.field-hint { font-size: 11px; color: #64748b; margin-top: 2px; display: block; }
+.block-check-row {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer;
+}
 
 /* DESIGNS GRID */
 .designs-grid {

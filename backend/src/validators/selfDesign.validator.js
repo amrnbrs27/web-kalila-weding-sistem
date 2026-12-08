@@ -8,6 +8,7 @@ const createComponentSchema = z.object({
   height: z.number().min(20).max(800).optional().default(100),
   defaultColor: z.string().trim().optional().default('#D4AF6B'),
   customImage: z.string().optional().default(''),
+  maxParts: z.number().int().min(1, 'Jumlah part minimal 1').max(999).optional().default(1),
   isActive: z.boolean().optional().default(true),
 });
 
@@ -15,6 +16,7 @@ const updateComponentSchema = createComponentSchema.partial();
 
 const designElementSchema = z.object({
   uid: z.string(),
+  componentId: z.string().optional().default(''),
   type: z.string(),
   name: z.string().optional().default(''),
   width: z.number().optional().default(120),
