@@ -156,7 +156,21 @@ async function createCustomerBooking(data, user) {
   // 5. Ambil pengaturan untuk DP dan batas waktu pembayaran
   const settings = await Setting.getSettings();
   const dpAmount = settings.dpAmount ?? 1000000;
-  const determinedTotal = data.totalPrice !== undefined ? data.totalPrice : pkg.price;
+  let computedTotalPrice = data.totalPrice !== undefined ? data.totalPrice : pkg.price;
+  if (pkg.category === 'catering') {
+    const pPrice = Number(data.formData?.prasmananPrice) || Number(pkg.price) || 0;
+    const pPortions = Number(data.formData?.prasmananPortions) || Number(data.guestCount) || 0;
+    const prasmananTotal = pPrice * pPortions;
+    const stallsTotal = Array.isArray(data.formData?.stallItems)
+      ? data.formData.stallItems.reduce(
+          (sum, s) => sum + (Number(s.pricePerPortion) || 0) * (Number(s.portions) || 0),
+          0
+        )
+      : 0;
+    if (prasmananTotal + stallsTotal > 0) {
+      computedTotalPrice = prasmananTotal + stallsTotal;
+    }
+  }
   const deadlineHours = settings.paymentDeadlineHours ?? 24;
   const expiresAt = new Date(Date.now() + deadlineHours * 60 * 60 * 1000);
 
@@ -185,7 +199,7 @@ async function createCustomerBooking(data, user) {
     status: 'menunggu_dp',
     paymentStatus: 'belum_dp',
     dpAmount,
-    totalPrice: pkg.price,
+    totalPrice: computedTotalPrice,
     expiresAt,
     statusHistory: [
       {

@@ -2079,7 +2079,23 @@ const submitProofAndComplete = async () => {
           : activeCategory.value === "catering"
           ? {
               servingTime: "11:00",
-              stalls: activeStallsList.value.map((s) => `${s.name} (${s.pax} Pax)`),
+              prasmananPackageName: cateringSubType.value === "nasi_box"
+                ? (selectedNasiBox.value?.name || targetPkg.name)
+                : (selectedPrasmanan.value?.name || targetPkg.name),
+              prasmananPrice: cateringSubType.value === "nasi_box"
+                ? Number(selectedNasiBox.value?.price ?? targetPkg.price ?? 0)
+                : Number(selectedPrasmanan.value?.price ?? targetPkg.price ?? 0),
+              prasmananPortions: cateringSubType.value === "nasi_box"
+                ? Number(formCatering.nasiBoxPax || 50)
+                : Number(formCatering.prasmananPax || 500),
+              stallItems: cateringSubType.value === "nasi_box"
+                ? []
+                : activeStallsList.value.map((s) => ({
+                    packageId: s._id || s.slug || "",
+                    packageName: s.name,
+                    pricePerPortion: Number(s.price) || 0,
+                    portions: Number(s.pax) || 0,
+                  })),
             }
           : { additionalNeeds: formWedding.notes || formWedding.theme || "All-in-One Package" },
       };
@@ -2105,7 +2121,11 @@ const submitProofAndComplete = async () => {
     await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
     showSuccessModal.value = true;
   } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
+    const apiErrors = err.response?.data?.errors;
+    const detailText = Array.isArray(apiErrors) && apiErrors.length > 0
+      ? `\n${apiErrors.map((e) => `• ${e.message}`).join("\n")}`
+      : "";
+    const errorMsg = (err.response?.data?.message || err.message) + detailText;
     console.error("Submit booking/proof failed:", errorMsg);
     alert("Gagal memproses pesanan & bukti transfer: " + errorMsg);
   } finally {
