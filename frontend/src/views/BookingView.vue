@@ -150,12 +150,10 @@
                     required
                     class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
                   >
-                    <option value="Pastel Soft &amp; Romantic Florals" class="bg-[#18202C]">Pastel Soft &amp; Romantic Florals</option>
-                    <option value="Traditional Jawa Modern (Geber Kayu &amp; Melati)" class="bg-[#18202C]">Traditional Jawa Modern (Geber Kayu &amp; Melati)</option>
-                    <option value="Sunda Siger White Elegance" class="bg-[#18202C]">Sunda Siger White Elegance</option>
-                    <option value="Modern Rustic Bohemian Dried Flowers" class="bg-[#18202C]">Modern Rustic Bohemian Dried Flowers</option>
-                    <option value="Grand Royal Glamour Gold &amp; Maroon" class="bg-[#18202C]">Grand Royal Glamour Gold &amp; Maroon</option>
-                    <option value="Minimalist Botanical Greenery" class="bg-[#18202C]">Minimalist Botanical Greenery</option>
+                    <option value="Bunga Biru" class="bg-[#18202C]">Bunga Biru</option>
+                    <option value="Bunga Merah" class="bg-[#18202C]">Bunga Merah</option>
+                    <option value="Bunga putih" class="bg-[#18202C]">Bunga putih</option>
+                    <option value="Bunga Pastel Pink" class="bg-[#18202C]">Bunga Pastel Pink</option>
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -230,31 +228,7 @@
                 />
               </div>
 
-              <!-- Row 4 Left: Lebar Area Pelaminan -->
-              <div>
-                <label for="stageWidthDecor" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
-                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                  <span>Lebar Area Pelaminan</span>
-                </label>
-                <div class="relative">
-                  <input
-                    id="stageWidthDecor"
-                    v-model="formDecor.stageWidth"
-                    type="number"
-                    min="4"
-                    max="20"
-                    placeholder="Contoh: 8"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
-                  />
-                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
-                    Meter
-                  </span>
-                </div>
-              </div>
-
-              <!-- Row 4 Right: Tanggal Event * -->
+              <!-- Row 4: Tanggal Event * -->
               <div>
                 <label for="eventDateDecor" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1692,10 +1666,9 @@ const formDecor = reactive({
   name: "",
   phone: "",
   email: "",
-  theme: "Pastel Soft & Romantic Florals",
+  theme: "Bunga Biru",
   venueType: "Gedung / Ballroom",
   venue: "",
-  stageWidth: 8,
   eventDate: "",
   notes: "",
   instagram: "",
@@ -1705,14 +1678,7 @@ const selectedDecorPackage = computed(() => {
   return decorPackages.find(p => p.slug === formDecor.packageSlug) || decorPackages[0];
 });
 
-const onDecorPackageChange = () => {
-  if (selectedDecorPackage.value) {
-    const match = selectedDecorPackage.value.stageWidth.match(/\d+/);
-    if (match) {
-      formDecor.stageWidth = parseInt(match[0], 10);
-    }
-  }
-};
+const onDecorPackageChange = () => {};
 
 // =========================================================================
 // 2. DATA PAKET CATERING (Prasmanan, Stall, Nasi Box)
