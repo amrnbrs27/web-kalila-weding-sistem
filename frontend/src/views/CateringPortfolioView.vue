@@ -53,33 +53,38 @@
     <!-- 2. 4-COLUMN EDITORIAL GALLERY GRID -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
       <div v-if="filteredItems.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <article
+        <div
           v-for="item in filteredItems"
           :key="item.id"
           @click="openLightbox(item)"
-          class="relative h-[380px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/10 hover:border-[#C5A265]/60 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.75)] hover:-translate-y-1 cursor-pointer group bg-stone-900"
+          class="relative group cursor-pointer transition-transform duration-300 hover:-translate-y-1"
         >
-          <!-- Full-Bleed Photo -->
-          <img
-            :src="item.image"
-            :alt="item.title"
-            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            loading="lazy"
-          />
+          <!-- Siluet Cahaya Emas di Belakang Card -->
+          <div class="pointer-events-none absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-[#C5A265]/45 via-[#DFBA73]/25 to-[#C5A265]/45 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
-          <!-- Transparent Bottom Gradient Overlay -->
-          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent transition-opacity duration-300"></div>
+          <article class="relative z-10 h-[380px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/10 group-hover:border-[#DFBA73]/70 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] group-hover:shadow-[0_0_32px_rgba(223,186,115,0.25)] bg-stone-900">
+            <!-- Full-Bleed Photo -->
+            <img
+              :src="item.image"
+              :alt="item.title"
+              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              loading="lazy"
+            />
 
-          <!-- Centered Bottom Title -> Swaps to "+ READ MORE" on Hover -->
-          <div class="absolute bottom-0 left-0 right-0 p-5 flex items-center justify-center text-center">
-            <h3 class="text-white text-sm sm:text-base font-bold uppercase tracking-[0.18em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] transition-all duration-300 opacity-100 translate-y-0 group-hover:opacity-0 group-hover:-translate-y-1">
-              {{ item.title }}
-            </h3>
-            <span class="absolute text-white text-sm sm:text-base font-bold uppercase tracking-[0.22em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] transition-all duration-300 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0">
-              + READ MORE
-            </span>
-          </div>
-        </article>
+            <!-- Transparent Bottom Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent transition-opacity duration-300"></div>
+
+            <!-- Centered Bottom Title -> Swaps to "+ READ MORE" on Hover -->
+            <div class="absolute bottom-0 left-0 right-0 p-5 flex items-center justify-center text-center">
+              <h3 class="text-white text-sm sm:text-base font-bold uppercase tracking-[0.18em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] transition-all duration-300 opacity-100 translate-y-0 group-hover:opacity-0 group-hover:-translate-y-1">
+                {{ item.title }}
+              </h3>
+              <span class="absolute text-white text-sm sm:text-base font-bold uppercase tracking-[0.22em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] transition-all duration-300 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0">
+                + READ MORE
+              </span>
+            </div>
+          </article>
+        </div>
       </div>
 
       <!-- Empty state -->
