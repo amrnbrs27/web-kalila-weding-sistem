@@ -202,13 +202,11 @@ import imgPremium from "../assets/dekor/dahlia-wedding.png";
 import imgLuxury from "../assets/dekor/amaryllis-wedding.png";
 import imgCustom from "../assets/dekor/custom-package.png";
 
-// Filter tabs for Wedding: 4 paket sesuai paket wedding
+// Filter tabs for Wedding
 const tabs = [
   { value: "semua",   label: "Semua" },
-  { value: "economy", label: "Economy" },
-  { value: "premium", label: "Premium" },
-  { value: "luxury",  label: "Luxury" },
-  { value: "custom",  label: "Custom" },
+  { value: "resepsi", label: "Resepsi" },
+  { value: "lamaran", label: "Lamaran" },
 ];
 
 const activeFilterTab = ref("semua");
@@ -266,7 +264,17 @@ const row2Item = computed(() => weddingItems.value[3] ?? null);
 // Filtered items when a specific tab is active
 const filteredItems = computed(() => {
   if (activeFilterTab.value === "semua") return weddingItems.value;
-  return weddingItems.value.filter(item => item.category === activeFilterTab.value);
+  if (activeFilterTab.value === "resepsi") {
+    return weddingItems.value.filter((item) =>
+      ["resepsi", "premium", "luxury", "custom"].includes((item.category || "").toLowerCase())
+    );
+  }
+  if (activeFilterTab.value === "lamaran") {
+    return weddingItems.value.filter((item) =>
+      ["lamaran", "economy"].includes((item.category || "").toLowerCase())
+    );
+  }
+  return weddingItems.value.filter((item) => item.category === activeFilterTab.value);
 });
 
 const openLightbox = (item) => {

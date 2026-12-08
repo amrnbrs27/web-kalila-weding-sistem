@@ -209,10 +209,9 @@ const router = useRouter();
 
 // Filter tabs for Dekorasi
 const tabs = [
-  { value: "semua",       label: "Semua" },
-  { value: "modern",      label: "Modern" },
-  { value: "traditional", label: "Traditional" },
-  { value: "minimalis",   label: "Minimalis" },
+  { value: "semua",   label: "Semua" },
+  { value: "resepsi", label: "Resepsi" },
+  { value: "lamaran", label: "Lamaran" },
 ];
 
 // Active filter tab: selalu 'semua' secara default
@@ -273,10 +272,20 @@ const dekorItems = ref([
 const row1Items = computed(() => dekorItems.value.slice(0, 3));
 const row2Items = computed(() => dekorItems.value.slice(3));
 
-// Filtered items when a specific style tab is active
+// Filtered items when a specific tab is active
 const filteredItems = computed(() => {
   if (activeFilterTab.value === "semua") return dekorItems.value;
-  return dekorItems.value.filter(item => item.category === activeFilterTab.value);
+  if (activeFilterTab.value === "resepsi") {
+    return dekorItems.value.filter((item) =>
+      ["resepsi", "modern", "traditional"].includes((item.category || "").toLowerCase())
+    );
+  }
+  if (activeFilterTab.value === "lamaran") {
+    return dekorItems.value.filter((item) =>
+      ["lamaran", "minimalis"].includes((item.category || "").toLowerCase())
+    );
+  }
+  return dekorItems.value.filter((item) => item.category === activeFilterTab.value);
 });
 
 const openLightbox = (item) => {
@@ -299,7 +308,7 @@ const handleQueryParams = () => {
     router.replace("/portofolio/wedding");
     return;
   }
-  if (["modern", "traditional", "minimalis"].includes(q)) {
+  if (["resepsi", "lamaran"].includes(q)) {
     activeFilterTab.value = q;
   } else {
     activeFilterTab.value = "semua";

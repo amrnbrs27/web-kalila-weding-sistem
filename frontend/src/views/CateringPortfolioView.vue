@@ -206,10 +206,9 @@ const whatsappNumber = "6281234567890";
 
 // Filter tabs
 const tabs = [
-  { value: "semua",     label: "Semua" },
-  { value: "wedding",   label: "Wedding" },
-  { value: "event",     label: "Event" },
-  { value: "corporate", label: "Corporate" },
+  { value: "semua",   label: "Semua" },
+  { value: "resepsi", label: "Resepsi" },
+  { value: "lamaran", label: "Lamaran" },
 ];
 
 // Portfolio items
@@ -286,6 +285,16 @@ const row2Item  = computed(() => portfolioItems.value[3] ?? null);
 // Filtered items
 const filteredItems = computed(() => {
   if (activeCategory.value === "semua") return portfolioItems.value;
+  if (activeCategory.value === "resepsi") {
+    return portfolioItems.value.filter((item) =>
+      ["resepsi", "wedding", "corporate"].includes((item.category || "").toLowerCase())
+    );
+  }
+  if (activeCategory.value === "lamaran") {
+    return portfolioItems.value.filter((item) =>
+      ["lamaran", "event"].includes((item.category || "").toLowerCase())
+    );
+  }
   return portfolioItems.value.filter((item) => item.category === activeCategory.value);
 });
 
@@ -301,7 +310,7 @@ const getConsultUrl = (item) => {
 // Sync filter from URL query ?kategori=...
 const syncFromQuery = () => {
   const q = route.query.kategori;
-  const valid = ["wedding", "event", "corporate"];
+  const valid = ["resepsi", "lamaran"];
   if (q && valid.includes(q.toLowerCase())) {
     activeCategory.value = q.toLowerCase();
   } else {
