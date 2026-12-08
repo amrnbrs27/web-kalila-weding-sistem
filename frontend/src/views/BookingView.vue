@@ -236,16 +236,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateDecor"
-                    v-model="formDecor.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateDecor"
+                  v-model="formDecor.eventDate"
+                  category="dekor"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal event dekorasi"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Email Pemesan (PRD 4.5) * -->
@@ -488,13 +486,13 @@
                   </svg>
                   <span>Tanggal Kirim <span class="text-[#E63946]">*</span></span>
                 </label>
-                <input
-                  id="nasiBoxDate"
+                <BookingDatePicker
+                  input-id="nasiBoxDate"
                   v-model="formCatering.eventDate"
-                  :min="minDate"
-                  type="date"
-                  required
-                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
+                  category="catering"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal kirim nasi box"
+                  @availability-change="onDateAvailabilityChange"
                 />
               </div>
 
@@ -771,16 +769,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateCatering"
-                    v-model="formCatering.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateCatering"
+                  v-model="formCatering.eventDate"
+                  category="catering"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal event catering"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Jumlah Porsi Prasmanan (People Icon + Pax) -->
@@ -1106,16 +1102,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateWedding"
-                    v-model="formWedding.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateWedding"
+                  v-model="formWedding.eventDate"
+                  category="wedding"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal acara wedding"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Email Pemesan * -->
@@ -1608,6 +1602,7 @@ import { bookingApi } from "../api/booking.js";
 import { packageApi } from "../api/packages.js";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import BookingDatePicker from "../components/common/BookingDatePicker.vue";
 
 // Background Assets
 import HeroFloralBg from "../assets/portofolio-bg.png";
@@ -1929,8 +1924,20 @@ const paymentProofFile = ref(null);
 const paymentProofPreview = ref("");
 const isPdf = ref(false);
 
+const isSelectedDateAvailable = ref(true);
+const selectedDateErrorMsg = ref("");
+
+const onDateAvailabilityChange = (info) => {
+  isSelectedDateAvailable.value = info?.available !== false;
+  selectedDateErrorMsg.value = info?.message || "";
+};
+
 // Step 1 -> Step 2 (Transition to "Booking Tanggal" page)
 const goToPaymentStep = async () => {
+  if (!isSelectedDateAvailable.value) {
+    alert(selectedDateErrorMsg.value || "Tanggal acara yang dipilih tidak tersedia (diblokir/penuh). Silakan pilih tanggal lain.");
+    return;
+  }
   const summary = currentOrderSummary.value;
 
   if (activeCategory.value === "catering") {
