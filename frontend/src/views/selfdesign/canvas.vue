@@ -170,12 +170,12 @@
 
             <div class="toolbar-divider"></div>
 
-            <div class="align-btn-group" title="Rata Posisi Elemen Terpilih">
+            <div class="align-btn-group" title="Rata Posisi ke Objek Kedua (Tahan Shift + Klik 2 objek)">
               <button
                 type="button"
                 class="icon-ctrl-btn align-btn"
-                :disabled="!selectedElement"
-                title="Rata Kiri"
+                :disabled="selectedElements.length < 2"
+                title="Rata Kiri ke Objek Kedua (Shift+Klik)"
                 @click="alignSelectedElement('left')"
               >
                 ◧
@@ -183,8 +183,8 @@
               <button
                 type="button"
                 class="icon-ctrl-btn align-btn"
-                :disabled="!selectedElement"
-                title="Rata Atas"
+                :disabled="selectedElements.length < 2"
+                title="Rata Atas ke Objek Kedua (Shift+Klik)"
                 @click="alignSelectedElement('top')"
               >
                 ⬒
@@ -192,8 +192,17 @@
               <button
                 type="button"
                 class="icon-ctrl-btn align-btn"
-                :disabled="!selectedElement"
-                title="Rata Bawah"
+                :disabled="selectedElements.length < 2"
+                title="Central / Tengah ke Objek Kedua (Shift+Klik)"
+                @click="alignSelectedElement('center')"
+              >
+                ⊞
+              </button>
+              <button
+                type="button"
+                class="icon-ctrl-btn align-btn"
+                :disabled="selectedElements.length < 2"
+                title="Rata Bawah ke Objek Kedua (Shift+Klik)"
                 @click="alignSelectedElement('bottom')"
               >
                 ⬓
@@ -201,8 +210,8 @@
               <button
                 type="button"
                 class="icon-ctrl-btn align-btn"
-                :disabled="!selectedElement"
-                title="Rata Kanan"
+                :disabled="selectedElements.length < 2"
+                title="Rata Kanan ke Objek Kedua (Shift+Klik)"
                 @click="alignSelectedElement('right')"
               >
                 ◨
@@ -263,7 +272,7 @@
             <div
               v-for="el in elements"
               :key="el.uid"
-              :class="['canvas-el', { selected: selectedId === el.uid }]"
+              :class="['canvas-el', { selected: isElementSelected(el.uid), anchor: isAnchorElement(el.uid) }]"
               :style="{
                 left: `${el.x}px`,
                 top: `${el.y}px`,
@@ -279,12 +288,16 @@
               <div v-else class="el-svg-wrap" v-html="getComponentSvg(el.type, el.color)"></div>
 
               <!-- Selection Handles -->
-              <template v-if="selectedId === el.uid">
-                <span class="el-label-tag">{{ el.name }}</span>
-                <span class="handle tl" @mousedown.stop="startResize($event, el, 'tl')"></span>
-                <span class="handle tr" @mousedown.stop="startResize($event, el, 'tr')"></span>
-                <span class="handle bl" @mousedown.stop="startResize($event, el, 'bl')"></span>
-                <span class="handle br" @mousedown.stop="startResize($event, el, 'br')"></span>
+              <template v-if="isElementSelected(el.uid)">
+                <span :class="['el-label-tag', { 'anchor-tag': isAnchorElement(el.uid) }]">
+                  {{ el.name }}{{ isAnchorElement(el.uid) ? ' (Acuan)' : '' }}
+                </span>
+                <template v-if="selectedIds.length === 1">
+                  <span class="handle tl" @mousedown.stop="startResize($event, el, 'tl')"></span>
+                  <span class="handle tr" @mousedown.stop="startResize($event, el, 'tr')"></span>
+                  <span class="handle bl" @mousedown.stop="startResize($event, el, 'bl')"></span>
+                  <span class="handle br" @mousedown.stop="startResize($event, el, 'br')"></span>
+                </template>
               </template>
             </div>
           </div>
@@ -403,13 +416,30 @@
             </div>
 
             <div class="prop-field">
-              <label>Perataan Posisi di Kanvas</label>
+              <label>Perataan ke Objek Kedua (Shift + Klik)</label>
+              <p class="prop-align-hint">
+                {{
+                  selectedElements.length >= 2
+                    ? `${selectedElements.length} objek terhubung (Acuan: ${anchorElement?.name})`
+                    : 'Tahan Shift lalu klik objek kedua di kanvas untuk meratakan posisi'
+                }}
+              </p>
               <div class="prop-align-grid">
-                <button type="button" class="prop-act-btn" @click="alignSelectedElement('left')">◧ Rata Kiri</button>
-                <button type="button" class="prop-act-btn" @click="alignSelectedElement('right')">◨ Rata Kanan</button>
-                <button type="button" class="prop-act-btn" @click="alignSelectedElement('top')">⬒ Rata Atas</button>
-                <button type="button" class="prop-act-btn" @click="alignSelectedElement('bottom')">⬓ Rata Bawah</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('left')">◧ Rata Kiri</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('right')">◨ Rata Kanan</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('top')">⬒ Rata Atas</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('bottom')">⬓ Rata Bawah</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('centerX')">↔ Central H</button>
+                <button type="button" class="prop-act-btn" :disabled="selectedElements.length < 2" @click="alignSelectedElement('centerY')">↕ Central V</button>
               </div>
+              <button
+                type="button"
+                class="prop-act-btn prop-align-center-btn"
+                :disabled="selectedElements.length < 2"
+                @click="alignSelectedElement('center')"
+              >
+                ⊞ Central (Tengah-Tengah)
+              </button>
             </div>
 
             <div class="prop-actions-grid">
@@ -554,7 +584,21 @@ const filteredComponents = computed(() => {
 });
 
 const elements = ref([]);
-const selectedId = ref(null);
+const selectedIds = ref([]);
+const selectedId = computed({
+  get: () => selectedIds.value[selectedIds.value.length - 1] || null,
+  set: (val) => {
+    selectedIds.value = val ? [val] : [];
+  },
+});
+const selectedElements = computed(() =>
+  selectedIds.value.map((id) => elements.value.find((e) => e.uid === id)).filter(Boolean)
+);
+const anchorElement = computed(() =>
+  selectedElements.value.length >= 2 ? selectedElements.value[selectedElements.value.length - 1] : null
+);
+const isElementSelected = (uid) => selectedIds.value.includes(uid);
+const isAnchorElement = (uid) => anchorElement.value?.uid === uid;
 const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
 const estimatedTotal = computed(() => elements.value.reduce((sum, el) => sum + (Number(el.price) || 0), 0));
 
@@ -641,22 +685,38 @@ const handleViewportWheel = (event) => {
 };
 
 const alignSelectedElement = (direction) => {
-  if (!selectedElement.value) return;
-  const boardW = canvasBoardRef.value?.clientWidth || 820;
-  const boardH = canvasBoardRef.value?.clientHeight || 460;
-  const el = selectedElement.value;
-  const elW = Number(el.width) || 120;
-  const elH = Number(el.height) || 100;
-
-  if (direction === 'left') {
-    el.x = 0;
-  } else if (direction === 'right') {
-    el.x = Math.max(0, Math.round(boardW - elW));
-  } else if (direction === 'top') {
-    el.y = 0;
-  } else if (direction === 'bottom') {
-    el.y = Math.max(0, Math.round(boardH - elH));
+  if (selectedElements.value.length < 2) {
+    showToast('Tahan Shift lalu klik objek kedua untuk meratakan posisi antar objek.', 'warning');
+    return;
   }
+  const anchor = selectedElements.value[selectedElements.value.length - 1];
+  const targets = selectedElements.value.slice(0, -1);
+  const anchorX = Number(anchor.x) || 0;
+  const anchorY = Number(anchor.y) || 0;
+  const anchorW = Number(anchor.width) || 120;
+  const anchorH = Number(anchor.height) || 100;
+
+  targets.forEach((el) => {
+    const elW = Number(el.width) || 120;
+    const elH = Number(el.height) || 100;
+
+    if (direction === 'left') {
+      el.x = Math.round(anchorX);
+    } else if (direction === 'right') {
+      el.x = Math.round(anchorX + anchorW - elW);
+    } else if (direction === 'top') {
+      el.y = Math.round(anchorY);
+    } else if (direction === 'bottom') {
+      el.y = Math.round(anchorY + anchorH - elH);
+    } else if (direction === 'centerX') {
+      el.x = Math.round(anchorX + (anchorW - elW) / 2);
+    } else if (direction === 'centerY') {
+      el.y = Math.round(anchorY + (anchorH - elH) / 2);
+    } else if (direction === 'center') {
+      el.x = Math.round(anchorX + (anchorW - elW) / 2);
+      el.y = Math.round(anchorY + (anchorH - elH) / 2);
+    }
+  });
   commitHistory();
 };
 
@@ -777,16 +837,32 @@ const startDrag = (event, el) => {
     startPanDrag(event);
     return;
   }
-  selectedId.value = el.uid;
+  if (event.shiftKey) {
+    if (selectedIds.value.includes(el.uid)) {
+      selectedIds.value = selectedIds.value.filter((id) => id !== el.uid);
+      return;
+    }
+    selectedIds.value = [...selectedIds.value, el.uid];
+  } else if (!selectedIds.value.includes(el.uid)) {
+    selectedIds.value = [el.uid];
+  }
+
   const startX = event.clientX;
   const startY = event.clientY;
-  const origX = el.x;
-  const origY = el.y;
+  const movingItems = selectedElements.value.map((item) => ({
+    item,
+    origX: item.x,
+    origY: item.y,
+  }));
   const scale = zoomLevel.value / 100;
 
   const onMove = (moveEvent) => {
-    el.x = Math.round(origX + (moveEvent.clientX - startX) / scale);
-    el.y = Math.round(origY + (moveEvent.clientY - startY) / scale);
+    const dx = (moveEvent.clientX - startX) / scale;
+    const dy = (moveEvent.clientY - startY) / scale;
+    movingItems.forEach(({ item, origX, origY }) => {
+      item.x = Math.round(origX + dx);
+      item.y = Math.round(origY + dy);
+    });
   };
   const onUp = () => {
     window.removeEventListener('mousemove', onMove);
@@ -866,9 +942,9 @@ const duplicateSelected = () => {
 };
 
 const deleteSelected = () => {
-  if (!selectedId.value) return;
-  elements.value = elements.value.filter((e) => e.uid !== selectedId.value);
-  selectedId.value = null;
+  if (selectedIds.value.length === 0) return;
+  elements.value = elements.value.filter((e) => !selectedIds.value.includes(e.uid));
+  selectedIds.value = [];
   commitHistory();
 };
 
@@ -1282,11 +1358,18 @@ onUnmounted(() => {
   outline: 1.5px solid #dfba73;
   outline-offset: 2px;
 }
+.canvas-el.anchor {
+  outline: 2px dashed #38bdf8;
+  outline-offset: 3px;
+}
 .el-svg-wrap { width: 100%; height: 100%; pointer-events: none; }
 .el-label-tag {
   position: absolute; top: -22px; left: 0;
   background: #dfba73; color: #111; font-size: 10px; font-weight: 700;
   padding: 2px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none;
+}
+.el-label-tag.anchor-tag {
+  background: #38bdf8; color: #082f49;
 }
 .handle {
   position: absolute; width: 9px; height: 9px; background: #ffffff; border: 1.5px solid #dfba73; border-radius: 2px;
@@ -1400,7 +1483,10 @@ onUnmounted(() => {
 .prop-color-input { width: 38px; height: 30px; border: none; background: transparent; cursor: pointer; }
 .color-hex { font-size: 12px; font-family: monospace; color: #d6d3d1; }
 
+.prop-align-hint { font-size: 10px; color: #a8a29e; margin: 0 0 4px; line-height: 1.35; }
 .prop-align-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.prop-align-center-btn { width: 100%; margin-top: 6px; }
+.prop-act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .prop-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .prop-act-btn {
   padding: 8px; border-radius: 8px; background: #242128;
