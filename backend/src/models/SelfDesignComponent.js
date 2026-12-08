@@ -20,12 +20,12 @@ const selfDesignComponentSchema = new mongoose.Schema(
     width: {
       type: Number,
       default: 160,
-      min: 20,
+      min: 1,
     },
     height: {
       type: Number,
       default: 100,
-      min: 20,
+      min: 1,
     },
     defaultColor: {
       type: String,

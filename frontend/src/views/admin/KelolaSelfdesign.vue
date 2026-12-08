@@ -142,7 +142,7 @@
             </div>
 
             <div class="comp-meta-row">
-              <span>Ukuran: {{ comp.width }}×{{ comp.height }}px</span>
+              <span>Ukuran: {{ comp.width }}×{{ comp.height }} cm</span>
               <span class="comp-part-badge">Maks: {{ comp.maxParts || 1 }} part</span>
             </div>
 
@@ -242,6 +242,7 @@
 
             <div class="design-stats-row">
               <span>{{ (design.elements || []).length }} Elemen</span>
+              <span>Panjang: <strong>{{ getDesignTotalLength(design.elements) }} cm</strong></span>
             </div>
 
             <div class="design-card-actions">
@@ -291,12 +292,12 @@
 
           <div class="form-row-2">
             <div class="form-group">
-              <label>Lebar Default (px)</label>
-              <input v-model.number="compForm.width" type="number" min="40" max="500" class="ksd-input" />
+              <label>Lebar Default (cm)</label>
+              <input v-model.number="compForm.width" type="number" min="1" max="2000" class="ksd-input" />
             </div>
             <div class="form-group">
-              <label>Tinggi Default (px)</label>
-              <input v-model.number="compForm.height" type="number" min="40" max="400" class="ksd-input" />
+              <label>Tinggi Default (cm)</label>
+              <input v-model.number="compForm.height" type="number" min="1" max="2000" class="ksd-input" />
             </div>
           </div>
 
@@ -400,7 +401,10 @@
 
         <div class="preview-footer-bar">
           <div>
-            <span>Total {{ (previewDesign.elements || []).length }} elemen</span>
+            <span>
+              Total {{ (previewDesign.elements || []).length }} elemen • Panjang Total:
+              <strong>{{ getDesignTotalLength(previewDesign.elements) }} cm</strong>
+            </span>
           </div>
           <div class="flex gap-2">
             <button type="button" class="btn-secondary-light" @click="previewDesign = null">Tutup</button>
@@ -590,6 +594,20 @@ const openAdminCanvas = (designId = null) => {
 
 const openPreviewDesign = (design) => {
   previewDesign.value = design;
+};
+
+const getDesignTotalLength = (elementsList = []) => {
+  const list = Array.isArray(elementsList) ? elementsList : [];
+  if (!list.length) return 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  list.forEach((el) => {
+    const x = Number(el.x) || 0;
+    const w = Number(el.width) || 0;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x + w);
+  });
+  return Math.max(0, Math.round(maxX - minX));
 };
 
 const getPreviewScaleStyle = (elementsList = [], targetW = 820, targetH = 460) => {

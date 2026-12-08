@@ -309,6 +309,13 @@
             <span class="info-title">Detail Desain</span>
             <span class="info-sep">|</span>
             <span class="info-meta">Jumlah Elemen : <strong>{{ elements.length }}</strong></span>
+            <span class="info-sep">|</span>
+            <span class="info-meta">
+              Panjang Total : <strong class="price-gold">{{ totalDesignLengthCm }} cm</strong>
+              <span v-if="totalDesignLengthCm > 0">({{ (totalDesignLengthCm / 100).toFixed(2) }} m)</span>
+            </span>
+            <span class="info-sep">|</span>
+            <span class="info-meta">Tinggi Total : <strong>{{ totalDesignHeightCm }} cm</strong></span>
           </div>
 
           <div class="bottom-cta-group">
@@ -362,6 +369,7 @@
               <div v-else class="comp-thumb" v-html="getComponentSvg(comp.type, comp.defaultColor)"></div>
               <div class="comp-meta">
                 <span class="comp-name">{{ comp.name }}</span>
+                <span class="comp-size-cm">{{ comp.width }} × {{ comp.height }} cm</span>
                 <span :class="['comp-part-count', { full: isComponentLimitReached(comp) }]">
                   {{ getComponentUsageCount(comp) }}/{{ getComponentMaxParts(comp) }} part
                 </span>
@@ -393,22 +401,24 @@
 
             <div class="prop-row-2">
               <div class="prop-field">
-                <label>Lebar (px)</label>
+                <label>Lebar (cm)</label>
                 <input
                   v-model.number="selectedElement.width"
                   type="number"
-                  min="40"
+                  min="1"
+                  max="2000"
                   class="prop-input"
                   :disabled="!isElementResizable(selectedElement)"
                   @change="commitHistory"
                 />
               </div>
               <div class="prop-field">
-                <label>Tinggi (px)</label>
+                <label>Tinggi (cm)</label>
                 <input
                   v-model.number="selectedElement.height"
                   type="number"
-                  min="40"
+                  min="1"
+                  max="2000"
                   class="prop-input"
                   :disabled="!isElementResizable(selectedElement)"
                   @change="commitHistory"
@@ -500,7 +510,10 @@
         <div class="sd-modal-header">
           <div>
             <h3>{{ currentDesignTitle || 'Preview Desain Pelaminan 2D' }}</h3>
-            <p>{{ elements.length }} elemen dekorasi terpasang</p>
+            <p>
+              {{ elements.length }} elemen • Panjang Total: {{ totalDesignLengthCm }} cm
+              ({{ (totalDesignLengthCm / 100).toFixed(2) }} m) • Tinggi Total: {{ totalDesignHeightCm }} cm
+            </p>
           </div>
           <button type="button" class="modal-close-btn" @click="showPreviewModal = false">✕</button>
         </div>
@@ -617,6 +630,32 @@ const anchorElement = computed(() =>
 const isElementSelected = (uid) => selectedIds.value.includes(uid);
 const isAnchorElement = (uid) => anchorElement.value?.uid === uid;
 const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
+
+const totalDesignLengthCm = computed(() => {
+  if (!elements.value.length) return 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  elements.value.forEach((el) => {
+    const x = Number(el.x) || 0;
+    const w = Number(el.width) || 0;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x + w);
+  });
+  return Math.max(0, Math.round(maxX - minX));
+});
+
+const totalDesignHeightCm = computed(() => {
+  if (!elements.value.length) return 0;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  elements.value.forEach((el) => {
+    const y = Number(el.y) || 0;
+    const h = Number(el.height) || 0;
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y + h);
+  });
+  return Math.max(0, Math.round(maxY - minY));
+});
 
 const isElementResizable = (el) => {
   if (!el) return false;
@@ -1497,6 +1536,7 @@ onUnmounted(() => {
 .comp-thumb { height: 64px; display: flex; align-items: center; justify-content: center; }
 .comp-meta { display: flex; flex-direction: column; gap: 3px; }
 .comp-name { font-size: 11px; font-weight: 600; color: #f5f5f4; line-height: 1.25; }
+.comp-size-cm { font-size: 10px; color: #a8a29e; font-weight: 500; }
 .comp-part-count { font-size: 10px; color: #dfba73; font-weight: 600; }
 .comp-part-count.full { color: #fca5a5; }
 .comp-price { font-size: 10px; color: #dfba73; font-weight: 600; }
