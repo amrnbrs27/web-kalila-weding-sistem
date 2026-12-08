@@ -33,7 +33,7 @@
     </section>
 
     <!-- 2. GRID OF PACKAGES -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
           v-for="pkg in packages"
@@ -123,61 +123,8 @@
       </div>
     </section>
 
-    <!-- 3. BOTTOM CTA SECTION ("SIAP MEWUJUDKAN Pernikahan Impian Anda?") - Matching Dekor Package Style -->
-    <section class="relative w-full py-14 sm:py-16 md:py-20 lg:py-24 overflow-hidden border-t border-b border-[#C5A265]/35">
-      <!-- Background Banner with Real Asset (dekor-package-bg-2.png) -->
-      <div class="absolute inset-0 z-0">
-        <img
-          :src="DecorPackageBg2"
-          alt="Kalila Wedding Banner"
-          class="w-full h-full object-cover object-center filter brightness-95"
-        />
-        <!-- Center Vignette Dark Overlay to keep text crisp while allowing floral edges to shine -->
-        <div class="absolute inset-0 bg-gradient-to-r from-black/55 via-black/75 to-black/55"></div>
-        <div class="absolute inset-0 bg-[#161210]/35"></div>
-      </div>
-
-      <!-- Top and Bottom Thin Golden Divider Lines -->
-      <div class="absolute top-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/40 z-20 pointer-events-none"></div>
-
-      <!-- CTA Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 text-center">
-        <!-- Small Gold Tagline with Horizontal Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            SIAP MEWUJUDKAN
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-        </div>
-
-        <!-- Main Title -->
-        <h2 class="font-serif text-3xl sm:text-4xl md:text-[42px] text-white font-normal tracking-tight mb-2.5 sm:mb-3 leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          Pernikahan Impian Anda?
-        </h2>
-
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm text-stone-300 font-light max-w-lg mx-auto mb-6 sm:mb-7 leading-relaxed drop-shadow">
-          Konsultasikan kebutuhan dekorasi, catering, dan paket pernikahan lengkap bersama tim profesional kami.
-        </p>
-
-        <!-- WhatsApp Button -->
-        <a
-          :href="whatsappUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#700B11] hover:bg-[#851019] text-white border border-[#941A29]/60 text-xs sm:text-[13px] font-medium tracking-wide transition-all shadow-[0_4px_20px_rgba(112,11,17,0.45)] hover:scale-105 active:scale-95 group cursor-pointer"
-        >
-          <!-- WhatsApp Icon -->
-          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.53 7.62C9.36 7.62 9.09 7.68 8.87 7.92C8.64 8.16 8.03 8.73 8.03 9.9C8.03 11.07 8.89 12.2 9.01 12.36C9.13 12.52 10.7 14.94 13.1 15.97C13.67 16.22 14.12 16.37 14.46 16.48C15.03 16.66 15.55 16.63 15.97 16.57C16.43 16.5 17.39 15.99 17.59 15.42C17.79 14.86 17.79 14.37 17.73 14.27C17.67 14.18 17.51 14.12 17.27 14C17.03 13.89 15.84 13.3 15.62 13.22C15.4 13.14 15.24 13.1 15.08 13.34C14.92 13.58 14.46 14.12 14.32 14.27C14.18 14.43 14.04 14.45 13.8 14.33C13.56 14.22 12.78 13.96 11.86 13.14C11.14 12.5 10.66 11.71 10.52 11.47C10.38 11.23 10.5 11.1 10.62 10.98C10.73 10.87 10.87 10.69 11 10.54C11.12 10.38 11.16 10.27 11.24 10.11C11.32 9.95 11.28 9.81 11.22 9.69C11.16 9.57 10.7 8.44 10.51 7.98C10.32 7.53 10.13 7.59 9.98 7.58C9.84 7.58 9.68 7.62 9.53 7.62Z"/>
-          </svg>
-          <span>Hubungi Kami</span>
-          <span class="transition-transform group-hover:translate-x-0.5">→</span>
-        </a>
-      </div>
-    </section>
+    <!-- 3. KALENDER KETERSEDIAAN TANGGAL -->
+    <AvailabilityCalendar category="wedding" />
 
     <!-- 4. FOOTER (Shared Component matching Home & Catering) -->
     <Footer />
@@ -279,8 +226,8 @@ import Footer from "../components/common/Footer.vue";
 import { useToastStore } from "../stores/toast.js";
 
 // Banner & Ornament Images
+import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
 import WeddingHeroBg from "../assets/wedding-hero-clean.png";
-import DecorPackageBg2 from "../assets/dekor-package-bg-2.png";
 
 // Real Package Card Images
 import imgEconomy from "../assets/dekor/economy-wedding.png";

@@ -138,7 +138,7 @@
               <p class="text-[11px] sm:text-xs text-stone-300">
                 <template v-if="selectedDay.isPast">Tanggal ini sudah lewat.</template>
                 <template v-else-if="selectedDay.available">
-                  Tanggal tersedia untuk pemesanan paket dekorasi.
+                  Tanggal tersedia untuk pemesanan paket {{ categoryLabel }}.
                 </template>
                 <template v-else>
                   Tanggal ini tidak tersedia ({{ selectedDay.status === 'blocked' ? 'Diblokir oleh Admin' : 'Slot Acara Penuh' }}).
@@ -170,6 +170,12 @@ const props = defineProps({
     type: String,
     default: "dekor",
   },
+});
+
+const categoryLabel = computed(() => {
+  if (props.category === "catering") return "catering";
+  if (props.category === "wedding") return "wedding";
+  return "dekorasi";
 });
 
 const now = new Date();

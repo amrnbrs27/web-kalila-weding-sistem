@@ -75,7 +75,7 @@
     </section>
 
     <!-- 2. PILIHAN PAKET CATERING SECTION -->
-    <section id="pilihan-paket" class="relative w-full pt-4 sm:pt-6 pb-16 sm:pb-20 overflow-hidden bg-[#161210]">
+    <section id="pilihan-paket" class="relative w-full pt-4 sm:pt-6 pb-12 sm:pb-14 overflow-hidden bg-[#161210]">
       <div class="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- 3. Packages Grid (3 Columns matching Figma) -->
@@ -155,7 +155,10 @@
       </div>
     </section>
 
-    <!-- 3. FOOTER (Shared Component matching Home) -->
+    <!-- 3. KALENDER KETERSEDIAAN TANGGAL -->
+    <AvailabilityCalendar category="catering" />
+
+    <!-- 4. FOOTER (Shared Component matching Home) -->
     <Footer />
 
     <!-- 4. DETAIL MODAL (Opens when clicking "Selengkapnya →") -->
@@ -238,6 +241,7 @@ import { useRouter } from "vue-router";
 import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
 import { useToastStore } from "../stores/toast.js";
 
 // Catering Hero & Package Image (User provided)
