@@ -34,7 +34,15 @@
 
     <!-- 2. GRID OF PACKAGES -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+      <div v-if="isLoading" class="py-16 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat paket wedding dari database...</p>
+      </div>
+      <div v-else-if="packages.length === 0" class="py-16 text-center rounded-2xl bg-[#0F0D0C] border border-[#2B231D]">
+        <p class="text-white font-serif text-lg mb-1">Belum ada paket wedding tersedia</p>
+        <p class="text-xs text-stone-400 font-light">Silakan tambahkan paket kategori Wedding melalui Admin Dashboard.</p>
+      </div>
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
           v-for="pkg in packages"
           :key="pkg.id"
@@ -244,131 +252,9 @@ const whatsappUrl = `https://wa.me/${whatsappNumber.value}?text=${encodeURICompo
   "Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai paket wedding lengkap."
 )}`;
 
-// 4 Wedding Packages (Economy, Premium, Luxury, Custom)
-const packages = ref([
-  {
-    id: 1,
-    tagline: "ECONOMY WEDDING",
-    name: "Economy Package",
-    slug: "economy-wedding-package",
-    price: 28500000,
-    badge: "Hemat & Lengkap",
-    description: "Paket pernikahan all-in-one praktis dan terjangkau, cocok untuk konsep intimate wedding yang hangat dan bermakna.",
-    image: imgEconomy,
-    highlights: [
-      "Dekorasi Pelaminan Modern (6-8 meter)",
-      "Catering Prasmanan 200 Porsi Pilihan",
-      "Rias & Busana Pengantin (Akad & Resepsi)",
-      "Dokumentasi Foto & Video Liputan Hari H",
-      "Sound System & Master of Ceremony (MC)"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Minimalis Modern (6-8 Meter) + Bunga Segar",
-      "Dekorasi Meja Akad Nikah + Karpet Jalan",
-      "Catering Prasmanan 200 Porsi (Menu Olahan Ayam, Daging, Sayur, Sup, Dessert)",
-      "Rias Pengantin Akad & Resepsi (MUA Profesional)",
-      "Busana Pengantin Lengkap Akad & Resepsi (2 Kali Ganti)",
-      "Rias & Busana 2 Pasang Orang Tua (Ibu & Bapak)",
-      "Dokumentasi Foto & Video Liputan Liputan Hari H",
-      "1 Flashdisk Eksklusif Semua File + Cetak Foto Kolase 20 Halaman",
-      "Sound System Standar Resepsi + 2 Mic Wireless",
-      "Master of Ceremony (MC) Akad & Resepsi",
-      "1 Pasang Buku Tamu & Spidol Eksklusif"
-    ]
-  },
-  {
-    id: 2,
-    tagline: "PREMIUM WEDDING",
-    name: "Premium Package",
-    slug: "premium-wedding-package",
-    price: 45000000,
-    badge: "Paling Diminati",
-    description: "Solusi pernikahan komplit idaman dengan dekorasi mewah, catering variatif, dokumentasi cinematic, dan pendampingan tim WO profesional.",
-    image: imgPremium,
-    highlights: [
-      "Dekorasi Pelaminan Full Bunga Segar (8-10 meter)",
-      "Catering Prasmanan 400 Porsi + 2 Stall Gubukan",
-      "Rias Pengantin Signature & Busana Desainer",
-      "Dokumentasi Cinematic Video Teaser 1 Menit",
-      "Tim Wedding Organizer (WO) Hari H (5 Crew)"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Megah Modern/Tradisional (8-10 Meter) Full Bunga Segar",
-      "Dekorasi Gate Masuk Floral + Lorong Bunga Karpet Merah",
-      "Photobooth 3D Eksklusif + Kotak Angpau Dekoratif",
-      "Catering Prasmanan 400 Porsi + 2 Menu Gubukan/Stall Pilihan (Zuppa/Sate)",
-      "Rias Pengantin Signature (Akad & Resepsi)",
-      "Busana Pengantin Premium Akad & Resepsi + Melati Segar / Ronce",
-      "Rias & Busana 2 Pasang Orang Tua + 4 Pagar Ayu / Buku Tamu",
-      "Dokumentasi Foto All Files + Cinematic Video Teaser 1 Menit + Full 15 Menit",
-      "Album Kolase Magnetik Hardcover 20 Halaman",
-      "Tim Wedding Organizer (WO) Hari H (5 Crew Profesional)",
-      "Master of Ceremony (MC) Akad & Resepsi Berpengalaman",
-      "Sound System 3000 Watt + Hiburan Musik Akustik",
-      "Buku Tamu Eksklusif + Spidol Emas"
-    ]
-  },
-  {
-    id: 3,
-    tagline: "LUXURY WEDDING",
-    name: "Luxury Package",
-    slug: "luxury-wedding-package",
-    price: 75000000,
-    badge: "Kemewahan Megah",
-    description: "Kemewahan spektakuler untuk momen sekali seumur hidup dengan dekorasi megah grand ballroom, live band, drone shot, dan full-service WO.",
-    image: imgLuxury,
-    highlights: [
-      "Dekorasi Grand Ballroom (12-16 meter)",
-      "Catering Prasmanan 600 Porsi + 4 Stall Premium",
-      "Rias Busana Pengantin & Keluarga Besar Lengkap",
-      "Dokumentasi Multi-Kamera + Drone + Same Day Edit",
-      "Full Team WO Hari H (8 Crew) & Live Band Musik"
-    ],
-    inclusions: [
-      "Dekorasi Pelaminan Grand Ballroom Megah (12-16 Meter) Full Fresh Flower Impor & Lokal",
-      "Gate Masuk Floral Eksklusif, Lorong Karpet Bunga, Gazebo & Meja VIP",
-      "Photobooth 3D Mewah + Galeri Foto Pernikahan",
-      "Catering Prasmanan 600 Porsi + 4 Aneka Gubukan/Stall Premium (Kambing Guling, Zuppa, dll.)",
-      "Rias Pengantin Luxury MUA Top Rekanan + Busana Kebaya / Gaun Gaun Desainer",
-      "Rias & Busana Lengkap 2 Pasang Orang Tua + 6 Among Tamu / Pagar Ayu",
-      "Tim Dokumentasi Multi-Kamera (2 Fotografer + 2 Videografer) + Drone Aerial Coverage",
-      "Cinematic Same Day Edit (SDE) + Teaser 1 Menit + Full Video Cinematic 4K",
-      "2 Album Kolase Premium Hardcover Box Kayu Eksklusif",
-      "Full Team Wedding Organizer (WO) Hari H (8 Crew Profesional Kalila)",
-      "Master of Ceremony (MC) Senior Profesional",
-      "Live Band Music Entertainment (Vokal, Keyboard, Bass, Saksofon/Biola)",
-      "Sound System 5000 Watt + Lighting Panggung Resepsi",
-      "Free Menginap 1 Malam di Hotel Berbintang Rekanan (Bridal Suite)"
-    ]
-  },
-  {
-    id: 4,
-    tagline: "CUSTOM WEDDING",
-    name: "Custom Package",
-    slug: "custom-wedding-package",
-    price: 0,
-    badge: "Fleksibel Budget",
-    description: "Fleksibel tanpa batas. Rancang konsep, jumlah porsi catering, tema dekorasi, dan kebutuhan acara pernikahan Anda sesuai anggaran yang diinginkan.",
-    image: imgCustom,
-    highlights: [
-      "Custom Konsep Tema & Warna Sesuai Keinginan",
-      "Penyesuaian Porsi Catering & Pilihan Vendor",
-      "Bebas Pilih Venue: Gedung, Hotel, Rumah, Outdoor",
-      "Konsultasi Budgeting & Venue Survey Gratis",
-      "Dedicated Wedding Consultant Pendamping"
-    ],
-    inclusions: [
-      "Konseptualisasi Tema & Desain Visual Pernikahan Bebas Sesuai Keinginan",
-      "Penyesuaian Dimensi Pelaminan (Indoor / Semi-Outdoor / Garden Party)",
-      "Pilihan Menu Catering Prasmanan & Stall Disesuaikan dengan Budget",
-      "Pilihan Vendor Rias (Modern, Tradisional Sunda, Jawa Paes Ageng, Muslimah)",
-      "Opsi Pilihan Paket Dokumentasi & Entertainment Fleksibel",
-      "Konsultasi Perencanaan Anggaran (Budget Planning) Gratis",
-      "Pendampingan Survey Lokasi / Venue Bersama Tim Kalila",
-      "Dedicated Wedding Consultant Mendampingi dari H-6 Bulan Hingga Hari H"
-    ]
-  }
-]);
+// Paket Wedding dari MongoDB API
+const packages = ref([]);
+const isLoading = ref(true);
 
 const formatPrice = (val) => {
   if (val === 0) return "Rp 0.000.000";
@@ -390,6 +276,7 @@ const getConsultUrl = (pkg) => {
 };
 
 const fetchWeddingPackages = async () => {
+  isLoading.value = true;
   try {
     const res = await api.get("/packages?category=wedding&limit=50");
     const items =
@@ -411,9 +298,14 @@ const fetchWeddingPackages = async () => {
         highlights: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions.slice(0, 5) : ["Dekorasi Pelaminan Eksklusif", "Catering Prasmanan Pilihan", "Tim WO Profesional"],
         inclusions: Array.isArray(p.inclusions) && p.inclusions.length > 0 ? p.inclusions : [p.description || "Layanan Wedding Lengkap"],
       }));
+    } else {
+      packages.value = [];
     }
   } catch (err) {
     console.warn("Gagal memuat paket wedding dari server:", err.message);
+    packages.value = [];
+  } finally {
+    isLoading.value = false;
   }
 };
 

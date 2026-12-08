@@ -419,19 +419,31 @@
 </template>
 
 <script setup>
-import { reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
 
 // Background Assets
 import HeroFloralBg from "../assets/portofolio-bg.png";
 
-// Nomor resmi dari desain lama
-const phoneOfficial = "628156870982"; // 0815-6870-982
+// Nomor WhatsApp resmi dari Settings MongoDB
+const phoneOfficial = ref("628156870982");
+
+onMounted(async () => {
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) phoneOfficial.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default bila gagal
+  }
+});
 
 // Direct WhatsApp URLs
-const cateringWaUrl = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`;
-const dekorWaUrl = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`;
+const cateringWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`);
+const dekorWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`);
 
 // Form State
 const form = reactive({
@@ -462,7 +474,7 @@ const submitToWhatsApp = () => {
     `Mohon informasi ketersediaan tanggal dan saran paket terbaik. Terima kasih!`
   ].join("\n");
 
-  const url = `https://wa.me/${phoneOfficial}?text=${encodeURIComponent(message)}`;
+  const url = `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent(message)}`;
   window.open(url, "_blank");
 };
 </script>

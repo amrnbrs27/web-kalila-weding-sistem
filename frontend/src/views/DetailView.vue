@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="min-h-screen bg-[#161210] text-gray-200 font-sans selection:bg-[#C5A265] selection:text-black">
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
@@ -44,7 +44,21 @@
 
     <!-- 2. MAIN DETAIL CONTENT -->
     <section class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-14 sm:pb-16">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <div v-if="loading" class="py-20 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat detail paket dari database...</p>
+      </div>
+      <div v-else-if="!dbPackage" class="py-20 text-center max-w-md mx-auto space-y-4">
+        <p class="text-lg font-serif text-white">Paket Tidak Ditemukan</p>
+        <p class="text-xs text-stone-400 font-light">Paket yang Anda cari tidak tersedia atau telah dinonaktifkan oleh admin.</p>
+        <router-link
+          to="/katalog"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#8C1826] to-[#700B11] text-white text-xs font-medium"
+        >
+          â† Kembali ke Katalog
+        </router-link>
+      </div>
+      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
         <!-- ================= LEFT COLUMN (5 Cols): IMAGE & TECHNICAL SPECS ================= -->
         <div class="lg:col-span-5 space-y-6">
@@ -85,7 +99,7 @@
                 {{ currentPackage.category === 'catering' ? 'Tipe Penyajian' : currentPackage.category === 'wedding' ? 'Kapasitas Tamu' : 'Dimensi / Lebar' }}
               </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '🍱' : currentPackage.category === 'wedding' ? '🏛️' : '📏' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? 'ðŸ±' : currentPackage.category === 'wedding' ? 'ðŸ›ï¸' : 'ðŸ“' }}</span>
                 <span>{{ currentPackage.stageWidth || (currentPackage.category === 'catering' ? 'Prasmanan / Pax' : 'Fleksibel Venue') }}</span>
               </p>
             </div>
@@ -96,7 +110,7 @@
                 {{ currentPackage.category === 'catering' ? 'Standar Menu' : currentPackage.category === 'wedding' ? 'Cakupan Layanan' : 'Komposisi Bunga' }}
               </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '🍽️' : currentPackage.category === 'wedding' ? '💍' : '🌸' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? 'ðŸ½ï¸' : currentPackage.category === 'wedding' ? 'ðŸ’' : 'ðŸŒ¸' }}</span>
                 <span>{{ currentPackage.floralComposition || (currentPackage.category === 'catering' ? 'Halal &amp; Higienis' : currentPackage.category === 'wedding' ? 'Full All-in Service' : 'Fresh &amp; Artificial') }}</span>
               </p>
             </div>
@@ -107,7 +121,7 @@
                 {{ currentPackage.category === 'catering' ? 'Peralatan & Layanan' : currentPackage.category === 'wedding' ? 'Dokumentasi & Tim' : 'Pencahayaan' }}
               </p>
               <p class="text-sm font-semibold text-white flex items-center gap-1.5">
-                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? '👨‍🍳' : currentPackage.category === 'wedding' ? '📸' : '💡' }}</span>
+                <span class="text-[#C5A265]">{{ currentPackage.category === 'catering' ? 'ðŸ‘¨â€ðŸ³' : currentPackage.category === 'wedding' ? 'ðŸ“¸' : 'ðŸ’¡' }}</span>
                 <span>{{ currentPackage.lightingAmbiance || (currentPackage.category === 'catering' ? 'Chafing Dish &amp; Waiter' : currentPackage.category === 'wedding' ? 'Foto, Video &amp; Tim WO' : 'Full Spot &amp; Warm Ambiance') }}</span>
               </p>
             </div>
@@ -116,7 +130,7 @@
             <div class="p-4 rounded-2xl bg-[#0E131B]/90 border border-white/10 space-y-1 shadow-sm">
               <p class="text-[10px] uppercase tracking-wider text-stone-400 font-medium">Ketentuan DP</p>
               <p class="text-sm font-semibold text-[#DFBA73] flex items-center gap-1.5">
-                <span>🏷️</span>
+                <span>ðŸ·ï¸</span>
                 <span>Flat Rp 1.000.000</span>
               </p>
             </div>
@@ -129,7 +143,7 @@
           >
             <div class="flex items-start gap-3.5">
               <div class="w-9 h-9 rounded-xl bg-[#C5A265]/20 border border-[#C5A265]/50 flex items-center justify-center shrink-0 text-[#C5A265] text-lg">
-                ✨
+                âœ¨
               </div>
               <div class="space-y-1">
                 <h4 class="text-xs sm:text-sm font-semibold text-white">
@@ -246,7 +260,7 @@
                 :to="catalogBackUrl"
                 class="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-[#C5A265] transition-colors"
               >
-                <span>← Kembali ke Katalog {{ catalogBackTitle }}</span>
+                <span>â† Kembali ke Katalog {{ catalogBackTitle }}</span>
               </router-link>
             </div>
           </div>
@@ -257,7 +271,7 @@
     </section>
 
     <!-- 3. RELATED PACKAGES SECTION (Rekomendasi Paket Lainnya) -->
-    <section class="relative w-full py-16 sm:py-20 border-t border-white/10 bg-[#120E0D]/60">
+    <section v-if="relatedPackages.length > 0" class="relative w-full py-16 sm:py-20 border-t border-white/10 bg-[#120E0D]/60">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Section Header -->
         <div class="text-center mb-10 sm:mb-12">
@@ -318,7 +332,7 @@
                   class="flex-1 py-2 px-3 rounded-full border border-white/20 hover:border-[#C5A265] text-stone-200 hover:text-white text-xs font-medium text-center transition-all flex items-center justify-center gap-1"
                 >
                   <span>Lihat Detail</span>
-                  <span>→</span>
+                  <span>â†’</span>
                 </router-link>
 
                 <router-link
@@ -343,7 +357,7 @@
         <!-- Feature 1 -->
         <div class="p-6 rounded-2xl bg-[#0E131B]/90 border border-white/10 text-center space-y-3">
           <div class="w-12 h-12 rounded-full bg-[#700B11]/30 border border-[#C5A265]/40 text-[#C5A265] flex items-center justify-center mx-auto text-xl">
-            🌸
+            ðŸŒ¸
           </div>
           <h3 class="font-serif text-lg text-white font-medium">Bunga Segar &amp; Ornamen Premium</h3>
           <p class="text-xs text-stone-400 font-light leading-relaxed">
@@ -354,7 +368,7 @@
         <!-- Feature 2 -->
         <div class="p-6 rounded-2xl bg-[#0E131B]/90 border border-white/10 text-center space-y-3">
           <div class="w-12 h-12 rounded-full bg-[#700B11]/30 border border-[#C5A265]/40 text-[#C5A265] flex items-center justify-center mx-auto text-xl">
-            ⏰
+            â°
           </div>
           <h3 class="font-serif text-lg text-white font-medium">Ketepatan Waktu &amp; Tim Profesional</h3>
           <p class="text-xs text-stone-400 font-light leading-relaxed">
@@ -365,7 +379,7 @@
         <!-- Feature 3 -->
         <div class="p-6 rounded-2xl bg-[#0E131B]/90 border border-white/10 text-center space-y-3">
           <div class="w-12 h-12 rounded-full bg-[#700B11]/30 border border-[#C5A265]/40 text-[#C5A265] flex items-center justify-center mx-auto text-xl">
-            🎨
+            ðŸŽ¨
           </div>
           <h3 class="font-serif text-lg text-white font-medium">Fleksibilitas Konsep Adat &amp; Modern</h3>
           <p class="text-xs text-stone-400 font-light leading-relaxed">
@@ -405,326 +419,12 @@ import HeroCateringBg from "../assets/catering/catering-hero-clean.png";
 import WeddingHeroBg from "../assets/wedding-hero-clean.png";
 
 const route = useRoute();
-const adminPhone = "628156870982";
+const adminPhone = ref("628156870982");
 
-// Comprehensive Catalog Data
-const allPackages = [
-  // ================= 1. DEKORASI PACKAGES =================
-  {
-    category: "dekor",
-    id: 1,
-    tagline: "DEKORASI HEMAT",
-    name: "Economy Wedding",
-    slug: "economy-wedding",
-    price: 3000000,
-    stageWidth: "6 Meter",
-    badge: "Hemat Budget",
-    image: imgEconomy,
-    description: "Dekorasi pelaminan minimalis modern yang anggun dan hemat budget, dirancang khusus untuk konsep intimate wedding yang hangat dan khidmat.",
-    inclusions: [
-      "Backdrop Pelaminan 6 Meter (Pilihan Warna Soft / Putih)",
-      "Standing Flowers 2 Titik Fresh Florals",
-      "Mini Garden Pelaminan Depan Segar",
-      "Karpet Panggung & Karpet Jalan",
-      "Lighting Sorot Panggung Warm White 4 Titik",
-      "1 Pasang Kursi Mempelai & 2 Pasang Kursi Orang Tua",
-      "Meja Akad Nikah + Bunga Meja Segar",
-      "Kotak Angpao 2 Buah + Gembok",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 2,
-    tagline: "FAVORITE CHOICE",
-    name: "Dahlia Wedding",
-    slug: "dahlia-wedding",
-    price: 5500000,
-    stageWidth: "8 Meter",
-    badge: "Paling Diminati",
-    image: imgDahlia,
-    description: "Konsep pelaminan modern romantis dengan kombinasi bunga segar pilihan dan tata ruang yang elegan untuk momen sakral yang tak terlupakan.",
-    inclusions: [
-      "Backdrop Pelaminan 8 Meter Konsep Minimalis Modern",
-      "Standing Flowers 4 Titik Full Fresh Florals",
-      "Mini Garden Rimbun dengan Rumput & Bunga Segar Pilihan",
-      "Gazebo / Pergola Pintu Masuk Elegan",
-      "Karpet Jalan Rose Petal Sepanjang Pintu Masuk",
-      "Lighting Warm White Ambience & Spotlight Panggung",
-      "Set Kursi Pelaminan Eksklusif Ukir Modern",
-      "Meja Akad Nikah Lengkap dengan Bunga Segar",
-      "Kotak Angpao Eksklusif 2 Buah",
-      "Stand Foto Prewedding 2 Titik",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 3,
-    tagline: "ROMANTIC FLORAL",
-    name: "Rose Wedding",
-    slug: "rose-wedding",
-    price: 6500000,
-    stageWidth: "8 Meter",
-    badge: "Romantic Rose",
-    image: imgRose,
-    description: "Dekorasi bertema nuansa bunga mawar pastel yang lembut dan mewah, menciptakan atmosfer romantis, hangat, dan sangat berkesan bagi para tamu.",
-    inclusions: [
-      "Backdrop Pelaminan 8 Meter Rose Floral Concept",
-      "Flower Arch Lengkung Bunga Mawar Segar Pilihan",
-      "Standing Flowers 6 Titik di Area Panggung",
-      "Mini Garden 2 Trap Mewah Bertingkat",
-      "Photobooth Backdrop 3x2.5 Meter + Lighting Studio",
-      "Kotak Angpao Eksklusif 2 Buah + Gembok",
-      "Karpet Panggung Velvet Premium",
-      "Full Warm White Lighting & Hidden LED Strips",
-      "Set Meja & Kursi Akad Nikah VIP",
-      "Standing Welcome Signage Custom Nama Mempelai",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 4,
-    tagline: "ELEGANT CONTEMPORARY",
-    name: "Amaryllis Wedding",
-    slug: "amaryllis-wedding",
-    price: 7500000,
-    stageWidth: "10 Meter",
-    badge: "Megah 10M",
-    image: imgAmaryllis,
-    description: "Desain megah kontemporer berpadu dengan aksen lengkungan modern dan bunga segar melimpah, sangat cocok untuk gedung pertemuan dan ballroom luas.",
-    inclusions: [
-      "Backdrop Pelaminan 10 Meter Konsep Modern Luxury",
-      "Standing Flowers 6 Titik Bunga Segar Premium",
-      "Mini Garden 3 Trap Bunga Segar & Tanaman Hias Hijau",
-      "Gate / Pergola Masuk Mewah dengan Lampu Gantung Kristal",
-      "Backdrop Photobooth Custom 3D dengan Nama Mempelai",
-      "Meja & Kursi Akad Nikah VIP Lengkap",
-      "Kotak Uang 2 Unit dengan Gembok Pengaman",
-      "Lighting Par LED & Moving Beam Panggung",
-      "Gate Lorong Masuk Pengantin (Entrance Arch)",
-      "Welcome Board Akrilik Eksklusif dengan Bunga Meja",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 5,
-    tagline: "WARM & JOYFUL",
-    name: "Sunflower Wedding",
-    slug: "sunflower-wedding",
-    price: 8500000,
-    stageWidth: "10 Meter",
-    badge: "Gold Ambiance",
-    image: imgSunflower,
-    description: "Atmosfer pesta pernikahan ceria dan hangat dengan sentuhan warna keemasan dan bunga segar premium yang memikat setiap pandangan.",
-    inclusions: [
-      "Backdrop Pelaminan 10 Meter Nuansa Gold Champagne & Fresh Florals",
-      "Standing Flowers 8 Titik Bunga Segar Pilihan",
-      "Taman Panggung Depan 3 Trap Bertingkat Ekstra Rimbun",
-      "Tunnel / Lorong Masuk Bunga Lampu Gantung Elegan",
-      "Photobooth 3D Tematik Eksklusif dengan Properti Foto",
-      "Set Meja Penerima Tamu VIP & 2 Kotak Angpao",
-      "Lighting Lengkap (Moving Head, Par LED, Spotlight)",
-      "Set Kursi Pelaminan Klasik Modern",
-      "Karpet Jalan Sepanjang 15 Meter",
-      "Dekorasi Meja Akad Nikah + Kursi Tiffany",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 6,
-    tagline: "TIMELESS PURITY",
-    name: "Edelweiss Wedding",
-    slug: "edelweiss-wedding",
-    price: 9500000,
-    stageWidth: "12 Meter",
-    badge: "Grand White",
-    image: imgEdelweiss,
-    description: "Kemewahan abadi bernuansa putih salju dan kristal, memberikan kesan sakral, anggun, dan sangat megah untuk panggung gedung besar.",
-    inclusions: [
-      "Backdrop Pelaminan 12 Meter Megah White & Crystal Concept",
-      "Hanging Crystal Chandeliers & Glass Ornaments Mewah",
-      "Standing Flowers 8 Titik Full Imported & Local Fresh Florals",
-      "Mini Garden Rimbun Extra Luas Depan Panggung",
-      "Lorong Bunga (Flower Tunnel) 6 Meter di Area Masuk",
-      "Backdrop Photobooth VIP + Aksesoris Properti Foto",
-      "Area Meja Akad Nikah Luxury + Karpet Bulu Tebal",
-      "Tata Lampu Teater & Efek Kabut Asap (Dry Ice)",
-      "Set Kursi Pelaminan Grand King & Queen",
-      "Kotak Uang Eksklusif 3 Unit",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 7,
-    tagline: "ROYAL LUXURY",
-    name: "Bougainvillea Wedding",
-    slug: "bougainvillea-wedding",
-    price: 11000000,
-    stageWidth: "12 Meter",
-    badge: "Royal Luxury",
-    image: imgBougainvillea,
-    description: "Paket dekorasi pelaminan termewah untuk gedung besar dan ballroom dengan bunga segar impor melimpah serta arsitektur backdrop kerajaan.",
-    inclusions: [
-      "Backdrop Pelaminan 12-14 Meter Grand Ballroom Luxury",
-      "Full Fresh Flower Installation (Bunga Segar Lokal & Impor Pilihan)",
-      "Standing Flowers 10 Titik di Seluruh Area Panggung & Karpet Jalan",
-      "Pergola Masuk Grand Dome dengan Lampu Kristal Mewah",
-      "Photobooth 3D Grand Visual & Lighting Studio",
-      "Dekorasi Area Penerima Tamu & Buku Tamu VIP",
-      "Dekorasi Meja Akad Nikah Klasik Eropa / Adat Pilihan",
-      "Lighting Show Lengkap oleh Lighting Engineer Khusus",
-      "Dry Ice Effect untuk Momen Kirab Pengantin",
-      "Set Meja & Kursi VIP Keluarga",
-    ]
-  },
-  {
-    category: "dekor",
-    id: 8,
-    tagline: "TAILORED MASTERPIECE",
-    name: "Custom Package",
-    slug: "custom-package",
-    price: 15000000,
-    stageWidth: "Custom Sesuka Anda",
-    badge: "Custom Tailored",
-    image: imgCustom,
-    description: "Desain dekorasi pernikahan yang sepenuhnya dirancang khusus (tailor-made) sesuai visi, konsep budaya, dan impian Anda bersama tim desainer Kalila.",
-    inclusions: [
-      "Konsultasi 3D Desain & Mockup Visual dari Desainer Kalila",
-      "Ukuran Panggung Bebas Disesuaikan Dimensi Venue (Indoor / Outdoor)",
-      "Bebas Memilih Jenis Bunga Segar, Palet Warna, & Ornamen Kustom",
-      "Backdrop Photobooth & Gate Masuk Dirancang Khusus",
-      "Tata Cahaya & Lighting Engineer Khusus Selama Acara",
-      "Pendampingan Tim Kreatif Kalila dari Konsep hingga Hari H",
-      "Dekorasi Lengkap Meja Akad, Buku Tamu, & Meja VIP",
-      "Efek Panggung Spesial (Dry Ice, Cold Fireworks)",
-    ]
-  },
-
-  // ================= 2. WEDDING PACKAGES =================
-  {
-    category: "wedding",
-    id: 9,
-    tagline: "ALL-IN-ONE WEDDING",
-    name: "Economy Wedding Package",
-    slug: "economy-wedding-package",
-    price: 28500000,
-    stageWidth: "6-8 Meter",
-    badge: "Hemat & Lengkap",
-    image: WeddingHeroBg,
-    description: "Paket pernikahan all-in-one praktis dan terjangkau, mencakup dekorasi pelaminan, catering prasmanan 200 porsi, rias pengantin, dokumentasi, hingga MC.",
-    inclusions: [
-      "Dekorasi Pelaminan Minimalis Modern (6-8 Meter) + Bunga Segar",
-      "Dekorasi Meja Akad Nikah + Karpet Jalan",
-      "Catering Prasmanan 200 Porsi (Menu Lengkap Ayam, Daging, Sayur, Dessert)",
-      "Rias Pengantin Akad & Resepsi (MUA Profesional)",
-      "Busana Pengantin Lengkap Akad & Resepsi (2 Kali Ganti)",
-      "Rias & Busana 2 Pasang Orang Tua (Ibu & Bapak)",
-      "Dokumentasi Foto & Video Liputan Hari H",
-      "1 Flashdisk Eksklusif Semua File + Cetak Foto Kolase 20 Halaman",
-      "Sound System Standar Resepsi + 2 Mic Wireless",
-      "Master of Ceremony (MC) Akad & Resepsi",
-    ]
-  },
-  {
-    category: "wedding",
-    id: 10,
-    tagline: "ALL-IN-ONE WEDDING",
-    name: "Premium Wedding Package",
-    slug: "premium-wedding-package",
-    price: 45000000,
-    stageWidth: "8-10 Meter",
-    badge: "Paling Populer",
-    image: WeddingHeroBg,
-    description: "Paket wedding lengkap dengan catering prasmanan 400 porsi, menu stall istimewa, tim wedding organizer profesional, dan dokumentasi sinematik.",
-    inclusions: [
-      "Dekorasi Pelaminan Modern Romantic 8-10 Meter + Photobooth",
-      "Catering Prasmanan 400 Porsi + 2 Menu Stall Pilihan (200 Porsi)",
-      "Rias Pengantin MUA Top + Busana 3 Kali Ganti",
-      "Rias & Busana Orang Tua serta 4 Pagar Ayu / Pagar Bagus",
-      "Dokumentasi Foto, Video Teaser Sinematik, & Drone Aerial",
-      "Tim Wedding Organizer (WO) 6 Personil On the Day",
-      "Live Acoustic Band / Mini Entertainment + Sound System 3000W",
-      "Master of Ceremony (MC) Profesional Akad & Resepsi",
-      "Dry Ice Effect saat Wedding Entrance",
-    ]
-  },
-
-  // ================= 3. CATERING PACKAGES =================
-  {
-    category: "catering",
-    id: 11,
-    tagline: "CATERING PRASMANAN",
-    name: "Paket Prasmanan Silver",
-    slug: "prasmanan-silver",
-    price: 21000,
-    stageWidth: "Prasmanan / Pax",
-    badge: "Hemat Lezat",
-    image: HeroCateringBg,
-    description: "Pilihan menu prasmanan lengkap dan higienis dengan olahan ayam pilihan, aneka sayur segar, sup istimewa, puding buah, dan kerupuk udang.",
-    inclusions: [
-      "Nasi Putih Premium Harum",
-      "Olahan Ayam (Ayam Goreng Lengkuas / Rica / Asam Manis)",
-      "Sayur Pilihan (Capcay Goreng / Cah Brokoli Bakso)",
-      "Sup Segar (Sup Kimlo / Sup Mutiara / Sup Jagung)",
-      "Sambal Goreng Kentang Krecek",
-      "Kerupuk Udang Gurih",
-      "Buah Potong Segar (Semangka & Melon)",
-      "Puding Cocktail + Vla Vanilla",
-      "Air Mineral Cup",
-    ]
-  },
-  {
-    category: "catering",
-    id: 12,
-    tagline: "CATERING PRASMANAN",
-    name: "Paket Prasmanan Gold",
-    slug: "prasmanan-gold",
-    price: 27000,
-    stageWidth: "Prasmanan / Pax",
-    badge: "Best Value",
-    image: HeroCateringBg,
-    description: "Menu prasmanan favorit dengan tambahan hidangan utama daging sapi empuk, olahan ayam istimewa, sup buntut segar, dan aneka es buah manis.",
-    inclusions: [
-      "Nasi Putih Premium & Nasi Goreng Spesial",
-      "Olahan Daging Sapi (Rendang / Daging Balado / Rolade Daging)",
-      "Olahan Ayam (Ayam Bakar Madu / Ayam Suwir Pedas Manis)",
-      "Sup Spesial (Sup Buntut / Sup Merah Sosis)",
-      "Sayur Pilihan (Cah Kailan Daging Cincang / Capcay Seafood)",
-      "Sambal Goreng Ati Ampela Kapri",
-      "Kerupuk Udang Super",
-      "Buah Potong Segar 3 Macam",
-      "Puding Coklat & Aneka Buah + Vla",
-      "Es Buah Segar & Air Mineral Cup",
-    ]
-  },
-  {
-    category: "catering",
-    id: 13,
-    tagline: "CATERING PRASMANAN",
-    name: "Paket Prasmanan Deluxe",
-    slug: "prasmanan-deluxe",
-    price: 35000,
-    stageWidth: "Prasmanan / Pax",
-    badge: "Premium VIP",
-    image: HeroCateringBg,
-    description: "Pengalaman bersantap VIP terbaik dengan olahan daging sapi lada hitam, seafood istimewa, zuppa soup hangat, dan dessert corner eksklusif.",
-    inclusions: [
-      "Nasi Putih Organik & Nasi Liwet / Nasi Kebuli Berempah",
-      "Menu Utama Sapi (Beef Black Pepper / Teriyaki / Empal Gentong)",
-      "Menu Utama Ikan/Seafood (Fillet Gurame Asam Manis / Udang Crispy)",
-      "Menu Olahan Ayam (Chicken Cordon Bleu / Ayam Panggang Kalila)",
-      "Sup Signature (Zuppa Soup / Tom Yum Seafood)",
-      "Sayur Eksklusif (Baby Corn Jamur Shiitake / Asparagus Kepiting)",
-      "Sweet Corner & Aneka Puding Mini Cup",
-      "Buah Potong Eksklusif & Infused Water / Es Sarang Burung",
-      "Peralatan Chafing Dish Roll Top Mewah + Waiter Standby",
-    ]
-  }
-];
-
-// State Database API
+// State Database API (MongoDB)
 const dbPackage = ref(null);
 const dbRelated = ref([]);
-const loading = ref(false);
+const loading = ref(true);
 
 const resolvePackageImage = (pkg) => {
   if (pkg.images && pkg.images.length > 0 && pkg.images[0].url) {
@@ -808,8 +508,17 @@ const fetchPackageDetail = async () => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   fetchPackageDetail();
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) adminPhone.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default bila gagal
+  }
 });
 
 watch(
@@ -821,7 +530,7 @@ watch(
   }
 );
 
-// Determine Current Package from API with Fallback
+// Determine Current Package purely from MongoDB API
 const currentPackage = computed(() => {
   if (dbPackage.value) {
     const p = dbPackage.value;
@@ -830,7 +539,7 @@ const currentPackage = computed(() => {
       name: p.name,
       slug: p.slug || p._id,
       category: p.category || 'dekor',
-      tagline: p.tagline || (p.category === 'dekor' ? 'DEKORASI WEDDING' : `${p.category.toUpperCase()} PACKAGE`),
+      tagline: p.tagline || (p.category === 'dekor' ? 'DEKORASI WEDDING' : `${(p.category || 'PAKET').toUpperCase()} PACKAGE`),
       badge: p.badge || '',
       price: p.price || 0,
       stageWidth: formatStageWidth(p),
@@ -841,30 +550,26 @@ const currentPackage = computed(() => {
       image: resolvePackageImage(p),
     };
   }
-
-  const param = route.params.id;
-  if (!param) return allPackages[1]; // Default Dahlia Wedding
-
-  // Try exact slug or id match
-  const found = allPackages.find(p => p.slug === param || String(p.id) === String(param));
-  if (found) return found;
-
-  // Try partial slug match
-  const partial = allPackages.find(p => p.slug.includes(param) || param.includes(p.slug));
-  if (partial) return partial;
-
-  // Default fallback
-  return allPackages[1];
+  return {
+    id: '',
+    name: loading.value ? 'Memuat Paket...' : 'Paket Tidak Ditemukan',
+    slug: '',
+    category: 'dekor',
+    tagline: 'DETAIL PAKET',
+    badge: '',
+    price: 0,
+    stageWidth: '-',
+    floralComposition: '-',
+    lightingAmbiance: '-',
+    description: '',
+    inclusions: [],
+    image: imgCustom,
+  };
 });
 
-// Related packages in the same category (excluding current)
+// Related packages purely from MongoDB API
 const relatedPackages = computed(() => {
-  if (dbRelated.value && dbRelated.value.length > 0) {
-    return dbRelated.value;
-  }
-  return allPackages
-    .filter(p => p.category === currentPackage.value.category && p.slug !== currentPackage.value.slug)
-    .slice(0, 3);
+  return dbRelated.value || [];
 });
 
 // Currency Formatter
@@ -887,7 +592,7 @@ const bookingUrl = computed(() => {
 const whatsappConsultUrl = computed(() => {
   const priceStr = currentPackage.value.price > 0 ? ` (${formatPrice(currentPackage.value.price)})` : "";
   const msg = `Halo admin Kalila Catering & Dekorasi, saya ingin berkonsultasi mengenai ${currentPackage.value.name}${priceStr}.`;
-  return `https://wa.me/${adminPhone}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${adminPhone.value}?text=${encodeURIComponent(msg)}`;
 });
 
 // Breadcrumb back links

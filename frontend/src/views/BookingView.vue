@@ -1629,40 +1629,48 @@ const extractPackageList = (res) =>
   res?.packages ||
   (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
 
+const dbPackages = ref([]);
+const isPackagesLoading = ref(true);
+const currentBookingId = ref("");
+const adminPhone = ref("628156870982");
+
 const loadDbPackages = async () => {
+  isPackagesLoading.value = true;
   try {
-    const res = await packageApi.getPackages({ limit: 50 });
+    const res = await packageApi.getPackages({ limit: 100 });
     const items = extractPackageList(res);
-    if (Array.isArray(items) && items.length > 0) {
-      dbPackages.value = items;
-    }
+    dbPackages.value = Array.isArray(items) ? items : [];
   } catch (err) {
     console.warn("Could not fetch packages from API:", err.message);
+    dbPackages.value = [];
+  } finally {
+    isPackagesLoading.value = false;
   }
 };
-const dbPackages = ref([]);
-const currentBookingId = ref("");
 
 const switchCategory = (cat) => {
   activeCategory.value = cat;
 };
 
 // =========================================================================
-// 1. DATA PAKET DEKORASI
+// 1. DATA PAKET DEKORASI (Dari MongoDB)
 // =========================================================================
-const decorPackages = [
-  { slug: "economy-wedding",   name: "Economy Wedding",   price: 3000000, stageWidth: "6 Meter" },
-  { slug: "dahlia-wedding",    name: "Dahlia Wedding",    price: 5500000, stageWidth: "8 Meter" },
-  { slug: "rose-wedding",      name: "Rose Wedding",      price: 6500000, stageWidth: "8 Meter" },
-  { slug: "amaryllis-wedding", name: "Amaryllis Wedding", price: 7500000, stageWidth: "10 Meter" },
-  { slug: "sunflower-wedding", name: "Sunflower Wedding", price: 8500000, stageWidth: "10 Meter" },
-  { slug: "edelweiss-wedding", name: "Edelweiss Wedding", price: 9500000, stageWidth: "12 Meter" },
-  { slug: "bougainvillea-wedding", name: "Bougainvillea Wedding", price: 11000000, stageWidth: "12 Meter" },
-  { slug: "custom-package",    name: "Custom Package",    price: 15000000, stageWidth: "Custom" },
-];
+const decorPackages = computed(() => {
+  return dbPackages.value
+    .filter((p) => p.category === "dekor")
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+      stageWidth: p.decorWidthCm
+        ? `${Math.round(p.decorWidthCm / 100)} Meter`
+        : p.servingTypeOrCapacity || "",
+    }));
+});
 
 const formDecor = reactive({
-  packageSlug: "dahlia-wedding",
+  packageSlug: "",
   name: "",
   phone: "",
   email: "",
@@ -1675,31 +1683,60 @@ const formDecor = reactive({
 });
 
 const selectedDecorPackage = computed(() => {
-  return decorPackages.find(p => p.slug === formDecor.packageSlug) || decorPackages[0];
+  return decorPackages.value.find(p => p.slug === formDecor.packageSlug || p._id === formDecor.packageSlug) || decorPackages.value[0] || null;
 });
 
 const onDecorPackageChange = () => {};
 
 // =========================================================================
-// 2. DATA PAKET CATERING (Prasmanan, Stall, Nasi Box)
+// 2. DATA PAKET CATERING (Dari MongoDB: Prasmanan, Stall, Nasi Box)
 // =========================================================================
-const prasmananOptions = [
-  { slug: "prasmanan-silver", name: "Paket Prasmanan Silver", price: 21000 },
-  { slug: "prasmanan-gold",   name: "Paket Prasmanan Gold",   price: 27000 },
-  { slug: "prasmanan-deluxe", name: "Paket Prasmanan Deluxe", price: 35000 },
-];
+const prasmananOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "prasmanan";
+      const lower = (p.name || "").toLowerCase();
+      return !lower.includes("stall") && !lower.includes("box") && !lower.includes("kotak");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
 
-const stallOptions = [
-  { slug: "stall-sate-ayam",      name: "Stall Sate Ayam Madura", price: 15000 },
-  { slug: "stall-zuppa-soup",     name: "Stall Zuppa Soup",     price: 16000 },
-  { slug: "stall-kambing-guling", name: "Stall Kambing Guling", price: 25000 },
-];
+const stallOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "stall";
+      return (p.name || "").toLowerCase().includes("stall");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
 
-const nasiBoxOptions = [
-  { slug: "nasi-box-silver", name: "Nasi Box Silver", price: 22000 },
-  { slug: "nasi-box-gold",   name: "Nasi Box Gold",   price: 28000 },
-  { slug: "nasi-box-deluxe", name: "Nasi Box Deluxe", price: 35000 },
-];
+const nasiBoxOptions = computed(() => {
+  return dbPackages.value
+    .filter((p) => {
+      if (p.category !== "catering") return false;
+      if (p.cateringType) return p.cateringType === "nasi_box";
+      const lower = (p.name || "").toLowerCase();
+      return lower.includes("box") || lower.includes("kotak");
+    })
+    .map((p) => ({
+      _id: p._id,
+      slug: p.slug || p._id,
+      name: p.name,
+      price: Number(p.price) || 0,
+    }));
+});
 
 const cateringSubType = ref("prasmanan"); // 'prasmanan' | 'nasi_box'
 const lockedDecorPackage = ref(false);
@@ -1708,11 +1745,11 @@ const lockedNasiBoxPackage = ref(false);
 const lockedWeddingPackage = ref(false);
 
 const formCatering = reactive({
-  prasmananSlug: "prasmanan-silver",
-  stalls: [{ slug: "stall-sate-ayam", pax: 200 }],
+  prasmananSlug: "none",
+  stalls: [{ slug: "none", pax: 100 }],
   nasiBoxSlug: "none",
   prasmananPax: 500,
-  nasiBoxPax: 0,
+  nasiBoxPax: 50,
   name: "",
   phone: "",
   email: "",
@@ -1735,7 +1772,7 @@ const activeStallsList = computed(() => {
   return formCatering.stalls
     .map((row) => {
       if (!row.slug || row.slug === "none") return null;
-      const found = stallOptions.find((s) => s.slug === row.slug);
+      const found = stallOptions.value.find((s) => s.slug === row.slug || s._id === row.slug);
       if (!found) return null;
       return { ...found, pax: Number(row.pax) || 0 };
     })
@@ -1747,11 +1784,11 @@ const totalStallPax = computed(() => {
 });
 
 const selectedPrasmanan = computed(() => {
-  return prasmananOptions.find(p => p.slug === formCatering.prasmananSlug);
+  return prasmananOptions.value.find(p => p.slug === formCatering.prasmananSlug || p._id === formCatering.prasmananSlug) || null;
 });
 
 const selectedNasiBox = computed(() => {
-  return nasiBoxOptions.find(n => n.slug === formCatering.nasiBoxSlug);
+  return nasiBoxOptions.value.find(n => n.slug === formCatering.nasiBoxSlug || n._id === formCatering.nasiBoxSlug) || null;
 });
 
 // Real-time calculation for Catering Total
@@ -1768,41 +1805,27 @@ const cateringTotal = computed(() => {
 });
 
 // =========================================================================
-// 3. DATA PAKET WEDDING (All-in-One: Dekorasi + Catering + MUA + WO)
+// 3. DATA PAKET WEDDING (Dari MongoDB)
 // =========================================================================
-const weddingPackages = [
-  {
-    slug: "economy-wedding-package",
-    name: "Economy Package",
-    price: 28500000,
-    guestPill: "200 Pax",
-    guestCount: 200
-  },
-  {
-    slug: "premium-wedding-package",
-    name: "Premium Package",
-    price: 45000000,
-    guestPill: "400 Pax",
-    guestCount: 400
-  },
-  {
-    slug: "luxury-wedding-package",
-    name: "Luxury Package",
-    price: 68000000,
-    guestPill: "600 Pax",
-    guestCount: 600
-  },
-  {
-    slug: "custom-wedding-package",
-    name: "Custom Package",
-    price: 85000000,
-    guestPill: "Custom Tailored",
-    guestCount: 500
-  },
-];
+const weddingPackages = computed(() => {
+  return dbPackages.value
+    .filter((p) => p.category === "wedding")
+    .map((p) => {
+      const capText = p.servingTypeOrCapacity || "";
+      const match = capText.match(/\d+/);
+      return {
+        _id: p._id,
+        slug: p.slug || p._id,
+        name: p.name,
+        price: Number(p.price) || 0,
+        guestPill: capText || "All-in-One",
+        guestCount: match ? parseInt(match[0], 10) : 200,
+      };
+    });
+});
 
 const formWedding = reactive({
-  packageSlug: "economy-wedding-package",
+  packageSlug: "",
   name: "",
   phone: "",
   email: "",
@@ -1816,7 +1839,7 @@ const formWedding = reactive({
 });
 
 const selectedWeddingPackage = computed(() => {
-  return weddingPackages.find(w => w.slug === formWedding.packageSlug) || weddingPackages[0];
+  return weddingPackages.value.find(w => w.slug === formWedding.packageSlug || w._id === formWedding.packageSlug) || weddingPackages.value[0] || null;
 });
 
 // =========================================================================
@@ -1897,8 +1920,6 @@ const paymentProofFile = ref(null);
 const paymentProofPreview = ref("");
 const isPdf = ref(false);
 
-const adminPhone = "628156870982";
-
 // Step 1 -> Step 2 (Transition to "Booking Tanggal" page)
 const goToPaymentStep = async () => {
   const summary = currentOrderSummary.value;
@@ -1953,7 +1974,9 @@ const goToPaymentStep = async () => {
       const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
       const wantedSlug =
         activeCategory.value === "catering"
-          ? formCatering.prasmananSlug
+          ? cateringSubType.value === "nasi_box"
+            ? formCatering.nasiBoxSlug
+            : formCatering.prasmananSlug
           : activeCategory.value === "wedding"
           ? formWedding.packageSlug
           : formDecor.packageSlug;
@@ -2019,34 +2042,9 @@ const goToPaymentStep = async () => {
       if (res?.data) {
         orderCode.value = res.data.bookingNumber;
         currentBookingId.value = res.data._id;
-
-        const bookingData = {
-          _id: res.data._id,
-          orderCode: res.data.bookingNumber,
-          category: activeCategory.value,
-          categoryLabel: currentOrderSummary.value.categoryLabel,
-          packageName: currentOrderSummary.value.packageName,
-          eventDate: currentOrderSummary.value.eventDate,
-          venue: currentOrderSummary.value.venue,
-          totalPrice: currentOrderSummary.value.totalPrice,
-          dpAmount: res.data.dpAmount || 1000000,
-          paymentMethod: selectedPaymentMethod.value === 'bca' ? 'Decoration BCA (8023002530)' : 'Catering Mandiri (8023002530)',
-          orderStatus: 'menunggu_dp',
-          paymentStatus: 'belum_dp',
-          createdAt: new Date().toISOString(),
-          proofFileName: '',
-          rejectionReason: '',
-          rejectionCount: 0,
-          clientName: currentOrderSummary.value.name,
-        };
-        localStorage.setItem('kalila_current_booking', JSON.stringify(bookingData));
+      } else {
+        throw new Error("Respon server tidak valid saat membuat pesanan.");
       }
-    } else {
-      // Local fallback jika paket belum di-seed di backend database
-      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      const randomSuffix = Math.floor(100 + Math.random() * 900);
-      const prefix = activeCategory.value === "catering" ? "KL-CT" : activeCategory.value === "wedding" ? "KL-WD" : "KL-DK";
-      orderCode.value = `${prefix}-${dateStr}-${randomSuffix}`;
     }
 
     // Pindah ke Step 2 (Booking Tanggal & Pembayaran)
@@ -2102,31 +2100,8 @@ const submitProofAndComplete = async () => {
   try {
     if (currentBookingId.value) {
       await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
-    }
-
-    const bookingData = {
-      _id: currentBookingId.value || undefined,
-      orderCode: orderCode.value,
-      category: activeCategory.value,
-      categoryLabel: currentOrderSummary.value.categoryLabel,
-      packageName: currentOrderSummary.value.packageName,
-      eventDate: currentOrderSummary.value.eventDate,
-      venue: currentOrderSummary.value.venue,
-      totalPrice: currentOrderSummary.value.totalPrice,
-      dpAmount: 1000000,
-      paymentMethod: selectedPaymentMethod.value === 'bca' ? 'Decoration BCA (8023002530)' : 'Catering Mandiri (8023002530)',
-      orderStatus: 'menunggu_verifikasi',
-      paymentStatus: 'menunggu_verifikasi',
-      createdAt: new Date().toISOString(),
-      proofFileName: paymentProofFile.value?.name || 'bukti_transfer.jpg',
-      rejectionReason: '',
-      rejectionCount: 0,
-      clientName: currentOrderSummary.value.name,
-    };
-    try {
-      localStorage.setItem('kalila_current_booking', JSON.stringify(bookingData));
-    } catch (e) {
-      console.warn('Storage failed:', e);
+    } else {
+      throw new Error("ID pesanan tidak ditemukan.");
     }
     showSuccessModal.value = true;
   } catch (err) {
@@ -2142,11 +2117,22 @@ const submitProofAndComplete = async () => {
 const whatsappConfirmationUrl = computed(() => {
   const pkgName = currentOrderSummary.value.packageName;
   const msg = `Halo admin, saya sudah mengunggah bukti transfer DP untuk pesanan *${orderCode.value}* paket *${pkgName}*.`;
-  return `https://wa.me/${adminPhone}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${adminPhone.value}?text=${encodeURIComponent(msg)}`;
 });
 
 // Auto-fill logged-in user profile & pre-fill package parameter from URL
 onMounted(async () => {
+  // Ambil WhatsApp admin dari Settings MongoDB
+  try {
+    const sRes = await fetch("/api/settings");
+    if (sRes.ok) {
+      const sJson = await sRes.json();
+      if (sJson?.data?.adminWhatsapp) adminPhone.value = sJson.data.adminWhatsapp;
+    }
+  } catch {
+    // Gunakan nomor default bila gagal
+  }
+
   // Pre-fill user data if logged in
   if (authStore.user) {
     const uName = authStore.user.name || "";
@@ -2166,8 +2152,20 @@ onMounted(async () => {
     formWedding.email = uEmail;
   }
 
-  // Ambil paket real dari backend database
+  // Ambil paket real dari backend MongoDB
   await loadDbPackages();
+
+  // Set default pilihan paket dari MongoDB
+  if (decorPackages.value.length > 0) {
+    formDecor.packageSlug = decorPackages.value[0].slug;
+  }
+  if (prasmananOptions.value.length > 0) {
+    formCatering.prasmananSlug = prasmananOptions.value[0].slug;
+  }
+  if (weddingPackages.value.length > 0) {
+    formWedding.packageSlug = weddingPackages.value[0].slug;
+    formWedding.guestCount = weddingPackages.value[0].guestCount;
+  }
 
   // Pre-fill from route parameters or queries
   const pkgParam = route.params.packageId || route.query.paket || route.query.package;
@@ -2182,10 +2180,8 @@ onMounted(async () => {
   }
 
   if (pkgParam) {
-    // Check if it matches catering packages
-    const foundPrasmanan = prasmananOptions.find(p => p.slug === pkgParam || p.slug.includes(pkgParam));
-    const foundStall = stallOptions.find(s => s.slug === pkgParam || s.slug.includes(pkgParam));
-    const foundNasiBox = nasiBoxOptions.find(n => n.slug === pkgParam || n.slug.includes(pkgParam));
+    const foundPrasmanan = prasmananOptions.value.find(p => p.slug === pkgParam || p._id === pkgParam);
+    const foundNasiBox = nasiBoxOptions.value.find(n => n.slug === pkgParam || n._id === pkgParam);
 
     if (foundPrasmanan || foundNasiBox) {
       activeCategory.value = "catering";
@@ -2202,8 +2198,7 @@ onMounted(async () => {
       return;
     }
 
-    // Check if it matches wedding packages
-    const foundWedding = weddingPackages.find(w => w.slug === pkgParam || w.slug.includes(pkgParam));
+    const foundWedding = weddingPackages.value.find(w => w.slug === pkgParam || w._id === pkgParam);
     if (foundWedding) {
       activeCategory.value = "wedding";
       formWedding.packageSlug = foundWedding.slug;
@@ -2212,60 +2207,12 @@ onMounted(async () => {
       return;
     }
 
-    // Check if it matches decor packages
-    const foundDecor = decorPackages.find(p => p.slug === pkgParam || p.slug.includes(pkgParam));
+    const foundDecor = decorPackages.value.find(p => p.slug === pkgParam || p._id === pkgParam);
     if (foundDecor) {
       activeCategory.value = "dekor";
       formDecor.packageSlug = foundDecor.slug;
       lockedDecorPackage.value = true;
       onDecorPackageChange();
-      return;
-    }
-
-    // Fallback: match package directly from MongoDB dbPackages
-    const foundDb = dbPackages.value.find(
-      (p) => p._id === pkgParam || p.slug === pkgParam
-    );
-    if (foundDb) {
-      if (foundDb.category === "catering") {
-        activeCategory.value = "catering";
-        const slugVal = foundDb.slug || foundDb._id;
-        const lowerName = (foundDb.name || "").toLowerCase();
-        const isBox = foundDb.cateringType === "nasi_box" || lowerName.includes("box") || lowerName.includes("kotak");
-        if (isBox) {
-          cateringSubType.value = "nasi_box";
-          if (!nasiBoxOptions.some((n) => n.slug === slugVal)) {
-            nasiBoxOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
-          }
-          formCatering.nasiBoxSlug = slugVal;
-          if (!formCatering.nasiBoxPax) formCatering.nasiBoxPax = 50;
-          lockedNasiBoxPackage.value = true;
-        } else {
-          cateringSubType.value = "prasmanan";
-          if (!prasmananOptions.some((p) => p.slug === slugVal)) {
-            prasmananOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
-          }
-          formCatering.prasmananSlug = slugVal;
-          lockedPrasmananPackage.value = true;
-        }
-      } else if (foundDb.category === "wedding") {
-        activeCategory.value = "wedding";
-        const slugVal = foundDb.slug || foundDb._id;
-        if (!weddingPackages.some((w) => w.slug === slugVal)) {
-          weddingPackages.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0, guestPill: "All-in-One", guestCount: 200 });
-        }
-        formWedding.packageSlug = slugVal;
-        lockedWeddingPackage.value = true;
-      } else {
-        activeCategory.value = "dekor";
-        const slugVal = foundDb.slug || foundDb._id;
-        if (!decorPackages.some((d) => d.slug === slugVal)) {
-          decorPackages.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0, stageWidth: "Custom" });
-        }
-        formDecor.packageSlug = slugVal;
-        lockedDecorPackage.value = true;
-        onDecorPackageChange();
-      }
     }
   }
 });
