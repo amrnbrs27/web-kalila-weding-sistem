@@ -81,80 +81,12 @@
       </div>
     </section>
 
-    <!-- 3. LIGHTBOX MODAL -->
-    <div
-      v-if="selectedItem"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md transition-all"
-      @click.self="selectedItem = null"
-    >
-      <div class="relative w-full max-w-3xl bg-[#1C1614] border border-[#C5A265]/40 rounded-2xl overflow-hidden shadow-2xl animate-fade-in flex flex-col max-h-[90vh]">
-        <!-- Close Button -->
-        <button
-          @click="selectedItem = null"
-          class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-gray-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer z-20 border border-white/10"
-        >
-          ✕
-        </button>
-
-        <!-- Big Image -->
-        <div class="relative w-full h-64 sm:h-80 md:h-96 bg-stone-950 overflow-hidden">
-          <img
-            :src="selectedItem.image"
-            :alt="selectedItem.title"
-            class="w-full h-full object-cover object-center"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-[#1C1614] via-transparent to-transparent"></div>
-        </div>
-
-        <!-- Content Details -->
-        <div class="p-6 sm:p-7 space-y-4 overflow-y-auto">
-          <div class="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A265]">
-                {{ selectedItem.category.toUpperCase() }} CATERING
-              </span>
-              <h2 class="font-serif text-2xl sm:text-3xl text-white font-normal mt-1">
-                {{ selectedItem.title }}
-              </h2>
-            </div>
-            <!-- Tags -->
-            <div class="flex flex-wrap gap-2">
-              <span
-                v-for="(tag, tIdx) in selectedItem.tags"
-                :key="tIdx"
-                class="px-2.5 py-1 rounded-full text-[11px] bg-white/5 border border-white/10 text-stone-300"
-              >
-                #{{ tag }}
-              </span>
-            </div>
-          </div>
-
-          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
-            {{ selectedItem.description }}
-          </p>
-
-          <!-- Action Buttons -->
-          <div class="flex flex-col sm:flex-row items-center gap-3 pt-3 border-t border-white/10">
-            <a
-              :href="getConsultUrl(selectedItem)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="w-full sm:flex-1 py-3 px-5 rounded-full bg-[#700B11] hover:bg-[#851019] text-white text-xs sm:text-sm font-medium text-center transition-all shadow-md flex items-center justify-center gap-2 group cursor-pointer border border-[#941A29]/60"
-            >
-              <span>Konsultasikan via WhatsApp</span>
-              <span class="transition-transform group-hover:translate-x-1">→</span>
-            </a>
-
-            <router-link
-              to="/katalog/catering"
-              class="w-full sm:w-auto py-3 px-6 rounded-full border border-[#C5A265] text-[#C5A265] hover:bg-[#C5A265]/10 text-xs sm:text-sm font-medium text-center transition-colors"
-            >
-              Lihat Paket Catering
-            </router-link>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- 3. FULL MASONRY GALLERY MODAL -->
+    <PortfolioGalleryModal
+      :item="selectedItem"
+      :consult-url="selectedItem ? getConsultUrl(selectedItem) : ''"
+      @close="selectedItem = null"
+    />
 
     <!-- 4. FOOTER -->
     <Footer />
@@ -167,6 +99,7 @@ import { useRoute } from "vue-router";
 import api from "../services/api";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import PortfolioGalleryModal from "../components/common/PortfolioGalleryModal.vue";
 
 // Background (sama dengan portofolio dekorasi)
 import HeroFloralBg from "../assets/portofolio-bg.png";
@@ -309,15 +242,21 @@ const fetchCateringPortfolios = async () => {
       (Array.isArray(res?.data?.data) ? res.data.data : []);
     if (Array.isArray(items) && items.length > 0) {
       const fallbacks = [imgWedding1, imgWedding2, imgWedding3, imgOutdoor, imgEvent1, imgEvent2, imgCorporate];
-      portfolioItems.value = items.map((p, idx) => ({
-        id: p._id || idx + 1,
-        title: p.title,
-        category: (p.subCategory || "wedding").toLowerCase(),
-        image: p.images?.[0]?.url || p.coverImage?.url || fallbacks[idx % fallbacks.length],
-        venue: p.venue || p.location || "Venue & Ballroom",
-        description: p.description || "",
-        tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Catering", "Kalila"],
-      }));
+      portfolioItems.value = items.map((p, idx) => {
+        const imgs = Array.isArray(p.images) && p.images.length > 0
+          ? p.images.map((img) => img.url).filter(Boolean)
+          : [p.coverImage?.url || fallbacks[idx % fallbacks.length]];
+        return {
+          id: p._id || idx + 1,
+          title: p.title,
+          category: (p.subCategory || "wedding").toLowerCase(),
+          image: imgs[0] || fallbacks[idx % fallbacks.length],
+          images: imgs,
+          venue: p.venue || p.location || "Venue & Ballroom",
+          description: p.description || "",
+          tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Catering", "Kalila"],
+        };
+      });
     }
   } catch (err) {
     console.warn("Gagal memuat portofolio catering:", err.message);
