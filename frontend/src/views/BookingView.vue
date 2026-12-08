@@ -85,7 +85,19 @@
                   </svg>
                   <span>Paket Dekorasi <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when package was preselected -->
+                <div
+                  v-if="lockedDecorPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedDecorPackage?.name }} — {{ formatCurrency(selectedDecorPackage?.price || 0) }} ({{ selectedDecorPackage?.stageWidth || 'Custom' }})
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="packageSelect"
                     v-model="formDecor.packageSlug"
@@ -381,7 +393,19 @@
                   </svg>
                   <span>Paket Prasmanan <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when prasmanan was preselected -->
+                <div
+                  v-if="lockedPrasmananPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedPrasmanan?.name }} — {{ formatCurrency(selectedPrasmanan?.price || 0) }} / pax
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="cateringPrasmanan"
                     v-model="formCatering.prasmananSlug"
@@ -423,34 +447,76 @@
                 />
               </div>
 
-              <!-- Row 2 Left: Paket Stall * (Storefront Icon) -->
+              <!-- Row 2 Left: Multi-Paket Stall + Porsi -->
               <div>
-                <label for="cateringStall" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
-                  <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                  </svg>
-                  <span>Paket Stall <span class="text-[#E63946]">*</span></span>
-                </label>
-                <div class="relative">
-                  <select
-                    id="cateringStall"
-                    v-model="formCatering.stallSlug"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer"
-                  >
-                    <option value="none" class="bg-[#18202C]">-- Tanpa Paket Stall --</option>
-                    <option
-                      v-for="pkg in stallOptions"
-                      :key="pkg.slug"
-                      :value="pkg.slug"
-                      class="bg-[#18202C] text-white"
-                    >
-                      {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / porsi
-                    </option>
-                  </select>
-                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#C5A265]">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300">
+                    <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
+                    <span>Paket Stall (Bisa lebih dari 1)</span>
+                  </label>
+                  <button
+                    type="button"
+                    @click="addStallRow"
+                    class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C5A265]/15 hover:bg-[#C5A265]/25 border border-[#C5A265]/40 text-[#DFBA73] text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>+ Tambah Stall</span>
+                  </button>
+                </div>
+
+                <div class="space-y-2.5">
+                  <div
+                    v-for="(stallRow, sIdx) in formCatering.stalls"
+                    :key="sIdx"
+                    class="flex items-center gap-2"
+                  >
+                    <div class="relative flex-1 min-w-0">
+                      <select
+                        v-model="stallRow.slug"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors appearance-none cursor-pointer pr-8"
+                      >
+                        <option value="none" class="bg-[#18202C]">-- Tanpa Paket Stall --</option>
+                        <option
+                          v-for="pkg in stallOptions"
+                          :key="pkg.slug"
+                          :value="pkg.slug"
+                          class="bg-[#18202C] text-white"
+                        >
+                          {{ pkg.name }} — {{ formatCurrency(pkg.price) }} / porsi
+                        </option>
+                      </select>
+                      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#C5A265]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="relative w-24 sm:w-28 shrink-0">
+                      <input
+                        v-model.number="stallRow.pax"
+                        type="number"
+                        min="0"
+                        step="50"
+                        :disabled="stallRow.slug === 'none'"
+                        placeholder="200"
+                        class="w-full px-3 py-2.5 rounded-xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-9 disabled:opacity-45"
+                      />
+                      <span class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[11px] font-medium text-stone-400 pointer-events-none">
+                        Pax
+                      </span>
+                    </div>
+
+                    <button
+                      v-if="formCatering.stalls.length > 1"
+                      type="button"
+                      @click="removeStallRow(sIdx)"
+                      class="w-9 h-9 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      title="Hapus stall ini"
+                    >
+                      ✕
+                    </button>
                   </div>
                 </div>
               </div>
@@ -524,27 +590,17 @@
                 />
               </div>
 
-              <!-- Row 4 Left: Jumlah Porsi Stall (People Icon + Pax) -->
+              <!-- Row 4 Left: Total Porsi Stall (Ringkasan) -->
               <div>
-                <label for="stallPaxInput" class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
+                <label class="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-300 mb-2">
                   <svg class="w-4 h-4 text-[#C5A265]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                   </svg>
-                  <span>Jumlah Porsi Stall</span>
+                  <span>Total Porsi Semua Stall</span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="stallPaxInput"
-                    v-model.number="formCatering.stallPax"
-                    type="number"
-                    min="0"
-                    step="50"
-                    placeholder="Contoh: 500"
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white placeholder-stone-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors pr-14"
-                  />
-                  <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-stone-400 pointer-events-none">
-                    Pax
-                  </span>
+                <div class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C]/70 border border-white/10 text-stone-200 text-xs sm:text-sm flex items-center justify-between">
+                  <span>{{ activeStallsList.length }} Menu Stall Dipilih</span>
+                  <strong class="text-[#DFBA73]">{{ totalStallPax }} Pax</strong>
                 </div>
               </div>
 
@@ -716,7 +772,19 @@
                   </svg>
                   <span>Paket Wedding All-in-One <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
+                <!-- Locked / Auto-filled when wedding package was preselected -->
+                <div
+                  v-if="lockedWeddingPackage"
+                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-[#C5A265]/45 text-white text-xs sm:text-sm flex items-center justify-between gap-2"
+                >
+                  <span class="truncate font-medium">
+                    {{ selectedWeddingPackage?.name }} — {{ formatCurrency(selectedWeddingPackage?.price || 0) }} ({{ selectedWeddingPackage?.guestPill }})
+                  </span>
+                  <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/35 shrink-0 font-semibold">
+                    Terpilih
+                  </span>
+                </div>
+                <div v-else class="relative">
                   <select
                     id="packageSelectWedding"
                     v-model="formWedding.packageSlug"
@@ -1482,12 +1550,15 @@ const nasiBoxOptions = [
   { slug: "nasi-box-deluxe", name: "Nasi Box Deluxe", price: 35000 },
 ];
 
+const lockedDecorPackage = ref(false);
+const lockedPrasmananPackage = ref(false);
+const lockedWeddingPackage = ref(false);
+
 const formCatering = reactive({
   prasmananSlug: "prasmanan-silver",
-  stallSlug: "stall-sate-ayam",
+  stalls: [{ slug: "stall-sate-ayam", pax: 200 }],
   nasiBoxSlug: "none",
   prasmananPax: 500,
-  stallPax: 200,
   nasiBoxPax: 0,
   name: "",
   phone: "",
@@ -1498,12 +1569,32 @@ const formCatering = reactive({
   notes: "",
 });
 
-const selectedPrasmanan = computed(() => {
-  return prasmananOptions.find(p => p.slug === formCatering.prasmananSlug);
+const addStallRow = () => {
+  formCatering.stalls.push({ slug: "none", pax: 100 });
+};
+
+const removeStallRow = (idx) => {
+  if (formCatering.stalls.length <= 1) return;
+  formCatering.stalls.splice(idx, 1);
+};
+
+const activeStallsList = computed(() => {
+  return formCatering.stalls
+    .map((row) => {
+      if (!row.slug || row.slug === "none") return null;
+      const found = stallOptions.find((s) => s.slug === row.slug);
+      if (!found) return null;
+      return { ...found, pax: Number(row.pax) || 0 };
+    })
+    .filter(Boolean);
 });
 
-const selectedStall = computed(() => {
-  return stallOptions.find(s => s.slug === formCatering.stallSlug);
+const totalStallPax = computed(() => {
+  return activeStallsList.value.reduce((sum, s) => sum + s.pax, 0);
+});
+
+const selectedPrasmanan = computed(() => {
+  return prasmananOptions.find(p => p.slug === formCatering.prasmananSlug);
 });
 
 const selectedNasiBox = computed(() => {
@@ -1513,11 +1604,10 @@ const selectedNasiBox = computed(() => {
 // Real-time calculation for Catering Total
 const cateringTotal = computed(() => {
   const pPrice = selectedPrasmanan.value ? selectedPrasmanan.value.price : 0;
-  const sPrice = selectedStall.value ? selectedStall.value.price : 0;
   const nPrice = selectedNasiBox.value ? selectedNasiBox.value.price : 0;
 
   const pTotal = formCatering.prasmananSlug !== "none" ? pPrice * (formCatering.prasmananPax || 0) : 0;
-  const sTotal = formCatering.stallSlug !== "none" ? sPrice * (formCatering.stallPax || 0) : 0;
+  const sTotal = activeStallsList.value.reduce((sum, s) => sum + s.price * s.pax, 0);
   const nTotal = formCatering.nasiBoxSlug !== "none" ? nPrice * (formCatering.nasiBoxPax || 0) : 0;
 
   return pTotal + sTotal + nTotal;
@@ -1594,8 +1684,10 @@ const currentOrderSummary = computed(() => {
     if (selectedPrasmanan.value && formCatering.prasmananSlug !== "none") {
       parts.push(`${selectedPrasmanan.value.name} (${formCatering.prasmananPax} Pax)`);
     }
-    if (selectedStall.value && formCatering.stallSlug !== "none") {
-      parts.push(`${selectedStall.value.name} (${formCatering.stallPax} Pax)`);
+    if (activeStallsList.value.length > 0) {
+      activeStallsList.value.forEach((st) => {
+        parts.push(`${st.name} (${st.pax} Pax)`);
+      });
     }
     if (selectedNasiBox.value && formCatering.nasiBoxSlug !== "none") {
       parts.push(`${selectedNasiBox.value.name} (${formCatering.nasiBoxPax} Box)`);
@@ -1750,7 +1842,10 @@ const goToPaymentStep = async () => {
         formData: activeCategory.value === "dekor"
           ? { decorArea: formDecor.decorArea || `${selectedDecorPackage.value?.stageWidth || '8 Meter'}` }
           : activeCategory.value === "catering"
-          ? { servingTime: "11:00" }
+          ? {
+              servingTime: "11:00",
+              stalls: activeStallsList.value.map((s) => `${s.name} (${s.pax} Pax)`),
+            }
           : { additionalNeeds: formWedding.notes || formWedding.theme || "All-in-One Package" },
       };
 
@@ -1934,8 +2029,13 @@ onMounted(async () => {
 
     if (foundPrasmanan || foundStall || foundNasiBox) {
       activeCategory.value = "catering";
-      if (foundPrasmanan) formCatering.prasmananSlug = foundPrasmanan.slug;
-      if (foundStall) formCatering.stallSlug = foundStall.slug;
+      if (foundPrasmanan) {
+        formCatering.prasmananSlug = foundPrasmanan.slug;
+        lockedPrasmananPackage.value = true;
+      }
+      if (foundStall) {
+        formCatering.stalls = [{ slug: foundStall.slug, pax: 200 }];
+      }
       if (foundNasiBox) formCatering.nasiBoxSlug = foundNasiBox.slug;
       return;
     }
@@ -1946,6 +2046,7 @@ onMounted(async () => {
       activeCategory.value = "wedding";
       formWedding.packageSlug = foundWedding.slug;
       formWedding.guestCount = foundWedding.guestCount;
+      lockedWeddingPackage.value = true;
       return;
     }
 
@@ -1954,8 +2055,42 @@ onMounted(async () => {
     if (foundDecor) {
       activeCategory.value = "dekor";
       formDecor.packageSlug = foundDecor.slug;
+      lockedDecorPackage.value = true;
       onDecorPackageChange();
       return;
+    }
+
+    // Fallback: match package directly from MongoDB dbPackages
+    const foundDb = dbPackages.value.find(
+      (p) => p._id === pkgParam || p.slug === pkgParam
+    );
+    if (foundDb) {
+      if (foundDb.category === "catering") {
+        activeCategory.value = "catering";
+        const slugVal = foundDb.slug || foundDb._id;
+        if (!prasmananOptions.some((p) => p.slug === slugVal)) {
+          prasmananOptions.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0 });
+        }
+        formCatering.prasmananSlug = slugVal;
+        lockedPrasmananPackage.value = true;
+      } else if (foundDb.category === "wedding") {
+        activeCategory.value = "wedding";
+        const slugVal = foundDb.slug || foundDb._id;
+        if (!weddingPackages.some((w) => w.slug === slugVal)) {
+          weddingPackages.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0, guestPill: "All-in-One", guestCount: 200 });
+        }
+        formWedding.packageSlug = slugVal;
+        lockedWeddingPackage.value = true;
+      } else {
+        activeCategory.value = "dekor";
+        const slugVal = foundDb.slug || foundDb._id;
+        if (!decorPackages.some((d) => d.slug === slugVal)) {
+          decorPackages.push({ slug: slugVal, name: foundDb.name, price: foundDb.price || 0, stageWidth: "Custom" });
+        }
+        formDecor.packageSlug = slugVal;
+        lockedDecorPackage.value = true;
+        onDecorPackageChange();
+      }
     }
   }
 });
