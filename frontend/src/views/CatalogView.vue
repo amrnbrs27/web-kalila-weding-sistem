@@ -161,17 +161,15 @@ import imgBougainvillea from "../assets/dekor/bougainvillea-wedding.png";
 import imgCustom from "../assets/dekor/custom-package.png";
 
 const tabs = [
-  { value: "semua", label: "Semua" },
   { value: "resepsi", label: "Resepsi" },
   { value: "lamaran", label: "Lamaran" },
 ];
-const activeFilter = ref("semua");
+const activeFilter = ref("resepsi");
 
 const packages = ref([]);
 const loading = ref(true);
 
 const filteredPackages = computed(() => {
-  if (activeFilter.value === "semua") return packages.value;
   return packages.value.filter((pkg) => {
     const text = `${pkg.eventType || ""} ${pkg.subCategory || ""} ${pkg.tagline || ""} ${pkg.name || ""} ${pkg.description || ""}`.toLowerCase();
     const isLamaran = text.includes("lamaran") || text.includes("engagement") || text.includes("tunangan");
