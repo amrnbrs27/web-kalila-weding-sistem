@@ -24,28 +24,10 @@
         </p>
 
         <!-- Subtle Gold Diamond Divider -->
-        <div class="flex items-center justify-center gap-3 mb-4">
+        <div class="flex items-center justify-center gap-3">
           <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
           <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
           <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
-        </div>
-
-        <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <button
-            v-for="tab in tabs"
-            :key="tab.value"
-            type="button"
-            @click="activeCategory = tab.value"
-            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
-            :class="[
-              activeCategory === tab.value
-                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
-                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
-            ]"
-          >
-            {{ tab.label }}
-          </button>
         </div>
       </div>
     </section>
