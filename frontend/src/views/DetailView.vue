@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="min-h-screen bg-[#161210] text-gray-200 font-sans selection:bg-[#C5A265] selection:text-black">
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
