@@ -241,13 +241,11 @@ import bookingApi from "../../api/booking";
 const categoryOptions = [
   { value: "dekor", label: "Dekorasi" },
   { value: "catering", label: "Catering" },
-  { value: "wedding", label: "Wedding" },
 ];
 const selectedCategory = ref("dekor");
 
 const categoryLabel = computed(() => {
   if (selectedCategory.value === "catering") return "Catering";
-  if (selectedCategory.value === "wedding") return "Wedding";
   return "Dekorasi";
 });
 

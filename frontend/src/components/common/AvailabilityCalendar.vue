@@ -200,7 +200,6 @@ const props = defineProps({
 const categoryOptions = [
   { value: "dekor", label: "Dekorasi" },
   { value: "catering", label: "Catering" },
-  { value: "wedding", label: "Wedding" },
 ];
 const selectedCategory = ref(props.category || "dekor");
 
