@@ -3,57 +3,47 @@
     <!-- Navbar (Seamless transparent header matching Figma) -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: WEDDING PACKAGE (Matching Dekor Package Design Style) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden">
-      <!-- Background Image with Strategic Luxury Gradient Overlays -->
+    <!-- 1. COMPACT LUXURY PAGE HEADER: WEDDING PACKAGE -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
       <div class="absolute inset-0 z-0">
         <img
           :src="WeddingHeroBg"
           alt="Wedding Package Background"
-          class="w-full h-full object-cover object-right md:object-center"
+          class="w-full h-full object-cover object-right md:object-center opacity-75"
         />
-        <!-- Top vignette so Navbar links stay crisp -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent h-32"></div>
-
-        <!-- Left side dark gradient matching page background #161210 -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 md:via-[#161210]/45 to-transparent"></div>
-
-        <!-- Subtle ambient tint -->
-        <div class="absolute inset-0 bg-black/15"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/45 to-[#161210]/90"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/75 to-transparent"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Thin Golden Divider Line at Bottom of Hero Banner -->
-      <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#C5A265]/30 z-20 pointer-events-none"></div>
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2.5 mb-2">
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
+              PAKET WEDDING LENGKAP
+            </span>
+          </div>
 
-      <!-- Hero Header Content: Left-Aligned matching Dekor Package Style -->
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-left">
-        <!-- Badge with Gold Flanking Lines -->
-        <div class="inline-flex items-center gap-3 mb-3 sm:mb-4">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[11px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            PAKET WEDDING LENGKAP
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight leading-tight mb-1.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+            Wedding Package
+          </h1>
+
+          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+            Paket pernikahan All-in-One mencakup dekorasi pelaminan, catering, rias busana, dokumentasi, dan tim WO.
+          </p>
         </div>
 
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-5xl lg:text-[56px] text-white font-normal tracking-tight leading-[1.12] mb-3 sm:mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          Wedding Package
-        </h1>
-
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 max-w-2xl font-light leading-relaxed drop-shadow mb-5 sm:mb-6">
-          Pilihan paket pernikahan lengkap (All-in-One) dari Kalila Catering & WO.<br class="hidden sm:inline" />
-          Mencakup dekorasi pelaminan, catering lezat, rias busana pengantin, dokumentasi, hingga tim wedding organizer.
-        </p>
+        <div class="hidden md:flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C5A265]/90 border border-[#C5A265]/30 bg-[#161210]/60 backdrop-blur-sm px-4 py-2 rounded-full shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#C5A265]"></span>
+          <span>{{ packages.length }} Paket All-in-One</span>
+        </div>
       </div>
     </section>
 
-    <!-- 2. GRID OF 4 PACKAGES (4 Columns matching Dekor Package Design) -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20 sm:pb-24">
+    <!-- 2. GRID OF PACKAGES -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-16 sm:pb-20">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div
           v-for="pkg in packages"

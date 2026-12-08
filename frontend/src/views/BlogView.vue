@@ -3,57 +3,50 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: BLOG & INSPIRATION -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 lg:pb-20 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Overlay -->
+    <!-- 1. COMPACT EDITORIAL HEADER: BLOG & INSPIRATION -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroBg"
           alt="Blog Wedding Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center opacity-70"
         />
-        <!-- Dark tint overlay for text readability -->
-        <div class="absolute inset-0 bg-[#161210]/55"></div>
-        <!-- Bottom fade into page bg -->
-        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/55 to-[#161210]/95"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 to-transparent"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Hero Header Content -->
-      <div class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <!-- Tagline Badge with Gold Flanking Lines -->
-        <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
-            OUR BLOG
-          </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div class="max-w-xl">
+          <div class="inline-flex items-center gap-2.5 mb-2">
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
+              OUR BLOG
+            </span>
+          </div>
+
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+            Wedding Inspiration &amp; Articles
+          </h1>
+
+          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+            Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda.
+          </p>
         </div>
 
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
-          Wedding Inspiration &amp; Articles
-        </h1>
-
-        <!-- Subtitle -->
-        <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-7 sm:mb-8 drop-shadow">
-          Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda bersama Kalila.
-        </p>
-
         <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
+        <div class="flex flex-wrap items-center gap-2">
           <button
             v-for="tab in categories"
             :key="tab.value"
             type="button"
             @click="activeCategory = tab.value"
-            class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
             :class="[
               activeCategory === tab.value
-                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#161210]/60 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
             ]"
           >
             {{ tab.label }}
@@ -62,8 +55,8 @@
       </div>
     </section>
 
-    <!-- 2. ARTICLES GRID SECTION (Matching Uploaded Mockup Exactly) -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+    <!-- 2. ARTICLES GRID SECTION -->
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-16 sm:pb-20">
       <!-- 3-Column Responsive Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <article

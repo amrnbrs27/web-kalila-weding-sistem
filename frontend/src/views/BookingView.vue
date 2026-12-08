@@ -8,35 +8,35 @@
     <!-- ========================================================================= -->
     <section
       v-if="currentStep === 1"
-      class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-16 sm:pb-24 lg:pb-28 overflow-hidden"
+      class="relative w-full pt-20 sm:pt-24 pb-14 sm:pb-20 overflow-hidden"
     >
       <!-- Background Image with Dark Romantic Floral Overlay -->
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroFloralBg"
           alt="Booking Form Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center scale-105 opacity-75"
         />
-        <div class="absolute inset-0 bg-[#161210]/65 backdrop-blur-[2px]"></div>
-        <div class="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#161210] to-transparent"></div>
+        <div class="absolute inset-0 bg-[#161210]/70 backdrop-blur-[2px]"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
       </div>
 
       <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
       <!-- Main Content Container -->
       <div class="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header: Kicker, Title, Subtitle -->
-        <div class="text-center mb-8 sm:mb-10">
-          <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
+        <div class="text-center mb-5 sm:mb-6">
+          <div class="inline-flex items-center justify-center gap-2.5 mb-1.5">
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
               FORM PEMESANAN
             </span>
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
           </div>
 
-          <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
             Pesan Paket Sekarang
           </h1>
 

@@ -3,24 +3,23 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <main class="relative z-10 pt-28 sm:pt-32 md:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full flex-1">
+    <main class="relative z-10 pt-20 sm:pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full flex-1">
       <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Header & Breadcrumb -->
-      <div class="mb-8 sm:mb-10">
-        <div class="inline-flex items-center gap-3 mb-2.5">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
+      <!-- Compact Header & Breadcrumb -->
+      <div class="mb-5 sm:mb-6 pb-4 border-b border-[#C5A265]/20">
+        <div class="inline-flex items-center gap-2.5 mb-1.5">
+          <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+          <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C5A265]">
             CLIENT DASHBOARD
           </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
         </div>
 
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-normal tracking-tight">
+        <h1 class="font-serif text-2xl sm:text-3xl lg:text-[36px] text-white font-normal tracking-tight">
           Progress &amp; Pelacakan Pesanan
         </h1>
-        <p class="text-stone-300 text-xs sm:text-sm font-light mt-2 max-w-2xl">
+        <p class="text-stone-300 text-xs sm:text-sm font-light mt-1 max-w-2xl">
           Pantau status pemesanan, verifikasi transfer DP, jadwal acara, dan akses fitur Self Design kanvas 2D Anda secara real-time.
         </p>
       </div>

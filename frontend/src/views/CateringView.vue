@@ -3,85 +3,62 @@
     <!-- Navbar (Seamless transparent header matching Figma) -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO SECTION: CATERING PACKAGE (Matching Figma Design Exactly) -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-14 sm:pb-20 lg:pb-24 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Seamless Dark Fade on Left & Chafing Dishes on Right -->
+    <!-- 1. COMPACT LUXURY PAGE HEADER: CATERING PACKAGE -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroCleanBg"
           alt="Kalila Catering Package Banner"
-          class="w-full h-full object-cover object-right md:object-center"
+          class="w-full h-full object-cover object-right md:object-center opacity-75"
         />
-        <!-- Top vignette so Navbar text remains super clear -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-transparent h-32"></div>
-
-        <!-- Left gradient blend matching #161210 -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210] via-[#161210]/90 md:via-[#161210]/55 to-transparent"></div>
-
-        <!-- Subtle ambient luxury tint -->
-        <div class="absolute inset-0 bg-black/15 pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/45 to-[#161210]/90"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#161210] via-[#161210]/85 md:via-[#161210]/65 to-transparent"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Hero Content -->
-      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="max-w-xl">
-          <!-- Tagline with Flanking Horizontal Lines -->
-          <div class="inline-flex items-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
+          <div class="inline-flex items-center gap-2.5 mb-2">
+            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+            <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C5A265]">
               OUR CATERING PACKAGE
             </span>
-            <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
           </div>
 
-          <!-- Headline (Serif font matching Figma) -->
-          <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[56px] text-white font-normal tracking-tight mb-3 sm:mb-4 leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
             Catering Package
           </h1>
 
-          <!-- Subtitle / Description -->
-          <p class="text-xs sm:text-sm md:text-[15px] text-stone-300 font-light leading-relaxed mb-6 sm:mb-8 drop-shadow">
-            Nikmati layanan catering premium dari Kalila untuk melengkapi acara spesial Anda.
+          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+            Nikmati layanan catering premium dari Kalila untuk melengkapi acara spesial Anda dengan rasa terbaik.
           </p>
-
-          <!-- CTA Button -->
-          <a
-            href="#pilihan-paket"
-            class="inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#700B11] hover:bg-[#881219] text-white text-xs sm:text-[13px] font-medium tracking-wide transition-all shadow-[0_4px_20px_rgba(112,11,17,0.45)] hover:scale-105 active:scale-95 group cursor-pointer border border-[#8C1B25]/60"
-          >
-            <span>Lihat Semua Paket</span>
-            <span class="transition-transform group-hover:translate-x-1">→</span>
-          </a>
         </div>
+
+        <a
+          href="#pilihan-paket"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#700B11] hover:bg-[#881219] text-white text-xs font-medium tracking-wide transition-all shadow-[0_4px_16px_rgba(112,11,17,0.45)] border border-[#8C1B25]/60 shrink-0 self-start md:self-auto"
+        >
+          <span>Lihat Semua Paket</span>
+          <span>→</span>
+        </a>
       </div>
     </section>
 
     <!-- 2. PILIHAN PAKET CATERING SECTION -->
-    <section id="pilihan-paket" class="relative w-full py-16 sm:py-20 lg:py-24 overflow-hidden bg-[#161210]">
-      <!-- Section Container -->
+    <section id="pilihan-paket" class="relative w-full pt-7 sm:pt-9 pb-16 sm:pb-20 overflow-hidden bg-[#161210]">
       <div class="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Section Header (Centered) -->
-        <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <!-- Small Tagline Badge with Flanking Lines -->
-          <div class="inline-flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
-            <span class="w-8 sm:w-14 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.28em] text-[#C5A265] drop-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 sm:mb-7 pb-3 border-b border-white/10">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C5A265] block mb-0.5">
               PILIHAN PAKET CATERING
             </span>
-            <span class="w-8 sm:w-14 h-[1px] bg-[#C5A265]"></span>
+            <h2 class="font-serif text-xl sm:text-2xl text-white font-normal">
+              Paket Catering Kami
+            </h2>
           </div>
-
-          <!-- Section Title (Serif) -->
-          <h2 class="font-serif text-3xl sm:text-4xl md:text-[44px] text-white font-normal tracking-tight mb-2.5 sm:mb-3 leading-tight drop-shadow">
-            Paket Catering Kami
-          </h2>
-
-          <!-- Subtitle -->
-          <p class="text-xs sm:text-sm text-stone-400 font-light leading-relaxed drop-shadow">
-            Berbagai pilihan paket catering dengan rasa terbaik dan pelayanan profesional.
+          <p class="text-xs text-stone-400 font-light">
+            Rasa terbaik &amp; pelayanan profesional untuk tamu spesial Anda.
           </p>
 
           <!-- Category Filter Tabs (Pill Buttons) -->

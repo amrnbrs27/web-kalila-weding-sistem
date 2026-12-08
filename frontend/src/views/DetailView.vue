@@ -3,26 +3,21 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. HERO & BREADCRUMB SECTION -->
-    <section class="relative w-full pt-28 sm:pt-32 md:pt-36 pb-10 sm:pb-14 overflow-hidden border-b border-[#C5A265]/20">
-      <!-- Background Image with Dark Romantic Overlays -->
+    <!-- 1. COMPACT HERO & BREADCRUMB SECTION -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroBg"
           alt="Package Detail Background"
-          class="w-full h-full object-cover object-center scale-105"
+          class="w-full h-full object-cover object-center opacity-70"
         />
         <div class="absolute inset-0 bg-[#161210]/80 backdrop-blur-[2px]"></div>
-        <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#161210] to-transparent"></div>
       </div>
 
-      <!-- Thin Golden Divider Line below Navbar -->
-      <div class="absolute top-[72px] sm:top-[80px] md:top-[88px] left-0 right-0 h-[1px] bg-[#C5A265]/25 z-20 pointer-events-none"></div>
+      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <!-- Breadcrumbs & Title Container -->
       <div class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Breadcrumb Navigation -->
-        <nav class="flex items-center gap-2 text-xs sm:text-[13px] text-stone-400 mb-4 sm:mb-6">
+        <nav class="flex items-center gap-2 text-xs text-stone-400 mb-2.5">
           <router-link to="/" class="hover:text-[#C5A265] transition-colors">Beranda</router-link>
           <span>/</span>
           <router-link :to="catalogBackUrl" class="hover:text-[#C5A265] transition-colors">
@@ -34,24 +29,21 @@
           </span>
         </nav>
 
-        <!-- Kicker Tagline with Golden Lines -->
-        <div class="inline-flex items-center gap-3 mb-2.5">
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
-          <span class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C5A265] font-semibold drop-shadow">
+        <div class="inline-flex items-center gap-2.5 mb-1.5">
+          <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
+          <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
             {{ currentPackage.tagline || 'DETAIL PAKET' }}
           </span>
-          <span class="w-8 sm:w-12 h-[1px] bg-[#C5A265]"></span>
         </div>
 
-        <!-- Headline -->
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-normal tracking-tight leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+        <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
           {{ currentPackage.name }}
         </h1>
       </div>
     </section>
 
-    <!-- 2. MAIN DETAIL CONTENT (2 Columns: Left Image & Specs, Right Overview & Inclusions) -->
-    <section class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+    <!-- 2. MAIN DETAIL CONTENT -->
+    <section class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-14 sm:pb-16">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
         <!-- ================= LEFT COLUMN (5 Cols): IMAGE & TECHNICAL SPECS ================= -->
