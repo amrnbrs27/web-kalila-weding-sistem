@@ -17,6 +17,7 @@ const updateComponentSchema = createComponentSchema.partial();
 const designElementSchema = z.object({
   uid: z.string(),
   componentId: z.string().optional().default(''),
+  category: z.string().optional().default(''),
   type: z.string(),
   name: z.string().optional().default(''),
   width: z.number().optional().default(120),

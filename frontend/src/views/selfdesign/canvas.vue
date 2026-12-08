@@ -292,7 +292,7 @@
                 <span :class="['el-label-tag', { 'anchor-tag': isAnchorElement(el.uid) }]">
                   {{ el.name }}{{ isAnchorElement(el.uid) ? ' (Acuan)' : '' }}
                 </span>
-                <template v-if="selectedIds.length === 1">
+                <template v-if="selectedIds.length === 1 && isElementResizable(el)">
                   <span class="handle tl" @mousedown.stop="startResize($event, el, 'tl')"></span>
                   <span class="handle tr" @mousedown.stop="startResize($event, el, 'tr')"></span>
                   <span class="handle bl" @mousedown.stop="startResize($event, el, 'bl')"></span>
@@ -394,13 +394,30 @@
             <div class="prop-row-2">
               <div class="prop-field">
                 <label>Lebar (px)</label>
-                <input v-model.number="selectedElement.width" type="number" min="40" class="prop-input" @change="commitHistory" />
+                <input
+                  v-model.number="selectedElement.width"
+                  type="number"
+                  min="40"
+                  class="prop-input"
+                  :disabled="!isElementResizable(selectedElement)"
+                  @change="commitHistory"
+                />
               </div>
               <div class="prop-field">
                 <label>Tinggi (px)</label>
-                <input v-model.number="selectedElement.height" type="number" min="40" class="prop-input" @change="commitHistory" />
+                <input
+                  v-model.number="selectedElement.height"
+                  type="number"
+                  min="40"
+                  class="prop-input"
+                  :disabled="!isElementResizable(selectedElement)"
+                  @change="commitHistory"
+                />
               </div>
             </div>
+            <p v-if="!isElementResizable(selectedElement)" class="prop-align-hint">
+              Ukuran terkunci. Hanya komponen kategori <strong>Bunga</strong> yang dapat di-resize.
+            </p>
 
             <div class="prop-field">
               <label>Rotasi ({{ selectedElement.rotation || 0 }}°)</label>
@@ -600,6 +617,18 @@ const anchorElement = computed(() =>
 const isElementSelected = (uid) => selectedIds.value.includes(uid);
 const isAnchorElement = (uid) => anchorElement.value?.uid === uid;
 const selectedElement = computed(() => elements.value.find((e) => e.uid === selectedId.value) || null);
+
+const isElementResizable = (el) => {
+  if (!el) return false;
+  if (el.category) return el.category === 'Bunga';
+  const matched = catalogComponents.value.find((c) => {
+    const cid = String(c?._id || c?.id || '');
+    if (el.componentId && cid) return cid === String(el.componentId);
+    return c.type === el.type && c.name === el.name;
+  });
+  if (matched?.category) return matched.category === 'Bunga';
+  return el.type === 'bunga_tengah' || el.type === 'standing_flower';
+};
 const estimatedTotal = computed(() => elements.value.reduce((sum, el) => sum + (Number(el.price) || 0), 0));
 
 // Undo / Redo History
@@ -784,6 +813,7 @@ const addComponentToCanvas = (comp, xPos = null, yPos = null) => {
   const newEl = {
     uid,
     componentId: getComponentId(comp),
+    category: comp.category || '',
     type: comp.type,
     name: comp.name,
     price: comp.price,
@@ -874,6 +904,7 @@ const startDrag = (event, el) => {
 };
 
 const startResize = (event, el, corner) => {
+  if (!isElementResizable(el)) return;
   const startX = event.clientX;
   const startY = event.clientY;
   const origW = el.width;
@@ -962,6 +993,7 @@ const saveDesign = async () => {
     elements: elements.value.map((el) => ({
       uid: el.uid,
       componentId: el.componentId || '',
+      category: el.category || '',
       type: el.type,
       name: el.name || '',
       width: Number(el.width) || 120,
@@ -1477,6 +1509,10 @@ onUnmounted(() => {
 .prop-input {
   width: 100%; padding: 7px 10px; border-radius: 7px;
   background: #242128; border: 1px solid rgba(255, 255, 255, 0.12); color: #ffffff; font-size: 12px;
+}
+.prop-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .prop-range { width: 100%; accent-color: #dfba73; }
 .prop-color-row { display: flex; align-items: center; gap: 10px; }

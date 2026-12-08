@@ -4,6 +4,7 @@ const selfDesignElementSchema = new mongoose.Schema(
   {
     uid: { type: String, required: true },
     componentId: { type: String, default: '' },
+    category: { type: String, default: '' },
     type: { type: String, required: true },
     name: { type: String, default: '' },
     width: { type: Number, default: 120 },
