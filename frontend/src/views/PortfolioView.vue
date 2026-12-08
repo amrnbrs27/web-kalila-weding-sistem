@@ -52,7 +52,11 @@
 
     <!-- 2. 4-COLUMN EDITORIAL GALLERY GRID -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
-      <div v-if="filteredItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      <div v-if="isLoading" class="py-20 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat portofolio dekorasi dari database...</p>
+      </div>
+      <div v-else-if="filteredItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <div
           v-for="item in filteredItems"
           :key="item.id"
@@ -142,56 +146,11 @@ const tabs = [
 // Active filter tab: selalu 'semua' secara default
 const activeFilterTab = ref("semua");
 const selectedItem = ref(null);
-const whatsappNumber = "6281234567890";
+const whatsappNumber = ref("6281234567890");
+const isLoading = ref(true);
 
-// Dekorasi Portfolio Items
-const dekorItems = ref([
-  {
-    id: 1,
-    title: "Dekorasi Modern",
-    category: "modern",
-    image: imgModern,
-    venue: "Ballroom & Gedung Pernikahan",
-    description: "Dekorasi pelaminan modern dengan perpaduan arch minimalis putih, rangkaian bunga pastel segar, dan pencahayaan warm ambient yang anggun dan romantis.",
-    tags: ["Modern", "Arch Flower", "Pastel Soft"]
-  },
-  {
-    id: 2,
-    title: "Dekorasi Elegan",
-    category: "modern",
-    image: imgElegan,
-    venue: "Indoor Hall & Convention Center",
-    description: "Tata panggung pelaminan 3-panel mewah dengan instalasi bunga segar beraneka warna, sofa pengantin premium, dan pendar lampu sorot dramatis bernuansa hangat.",
-    tags: ["Elegan", "Triple Arch", "Warm Light"]
-  },
-  {
-    id: 3,
-    title: "Dekorasi Tradisional",
-    category: "traditional",
-    image: imgTradisional,
-    venue: "Pendopo & Ballroom Budaya",
-    description: "Nuansa agung tradisional Jawa berpadu sentuhan modern dengan gebyok ukir jati klasik, bunga mawar merah segar berlimpah, dan hanging fairy lights yang magis.",
-    tags: ["Tradisional", "Gebyok Jawa", "Klasik Megah"]
-  },
-  {
-    id: 4,
-    title: "Dekorasi Minimalis",
-    category: "minimalis",
-    image: imgMinimalis,
-    venue: "Grand Aisle & Function Hall",
-    description: "Lorong pernikahan megah berkonsep minimalis modern dengan pilar-pilar bunga gantung melimpah dan lantai selasar berkilau yang memberikan kesan luas dan bersih.",
-    tags: ["Minimalis", "Aisle Florals", "Clean Design"]
-  },
-  {
-    id: 5,
-    title: "Dekorasi Outdoor",
-    category: "modern",
-    image: imgOutdoor,
-    venue: "Glasshouse & Garden Venue",
-    description: "Struktur paviliun kaca modern berselimut rangkaian bunga warna-warni ceria dengan latar pemandangan alam terbuka yang spektakuler dan eksotis.",
-    tags: ["Outdoor", "Glasshouse", "Full Colors"]
-  }
-]);
+// Dekorasi Portfolio Items (Dari MongoDB API)
+const dekorItems = ref([]);
 
 // Row 1 (3 items) & Row 2 (2 items) for the Figma 3+2 layout on "Semua"
 const row1Items = computed(() => dekorItems.value.slice(0, 3));
@@ -219,7 +178,7 @@ const openLightbox = (item) => {
 
 const getConsultUrl = (item) => {
   const msg = `Halo admin Kalila Catering & Dekorasi, saya tertarik berkonsultasi mengenai konsep ${item.title} untuk acara pernikahan saya.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
 
 // Check query param (e.g. if redirected from old links)
@@ -237,8 +196,15 @@ const handleQueryParams = () => {
 };
 
 const fetchPortfolios = async () => {
+  isLoading.value = true;
   try {
-    const res = await api.get("/portfolios?category=dekor&limit=50");
+    const [res, settingsRes] = await Promise.all([
+      api.get("/portfolios?category=dekor&limit=50"),
+      fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (settingsRes?.data?.adminWhatsapp) {
+      whatsappNumber.value = settingsRes.data.adminWhatsapp;
+    }
     const items =
       res?.data?.data?.items ||
       res?.data?.items ||
@@ -260,9 +226,14 @@ const fetchPortfolios = async () => {
           tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Dekorasi", "Kalila"],
         };
       });
+    } else {
+      dekorItems.value = [];
     }
   } catch (err) {
     console.warn("Gagal memuat portofolio dekorasi:", err.message);
+    dekorItems.value = [];
+  } finally {
+    isLoading.value = false;
   }
 };
 

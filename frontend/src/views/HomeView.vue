@@ -438,7 +438,7 @@
         </h2>
 
         <!-- Carousel Slider Track with Overflow Hidden (Cukup padding-top agar avatar bulat tidak terpotong) -->
-        <div class="overflow-hidden w-full pt-8 sm:pt-10 pb-3">
+        <div v-if="testimonialSlides.length > 0" class="overflow-hidden w-full pt-8 sm:pt-10 pb-3">
           <div
             class="flex transition-transform duration-500 ease-out"
             :style="{ transform: `translateX(-${activeSlide * 100}%)` }"
@@ -488,8 +488,13 @@
           </div>
         </div>
 
+        <!-- Empty Testimonials State -->
+        <div v-else class="py-12 text-center text-stone-400 text-xs sm:text-sm font-light">
+          Belum ada testimoni klien yang ditambahkan di Admin Dashboard.
+        </div>
+
         <!-- Slider Pagination Bar (Matching Figma Gold Arrows & Dots) -->
-        <div class="flex items-center justify-center gap-3.5 mt-6 sm:mt-8">
+        <div v-if="testimonialSlides.length > 1" class="flex items-center justify-center gap-3.5 mt-6 sm:mt-8">
           <!-- Left Gold Button -->
           <button
             @click="prevSlide"
@@ -567,11 +572,11 @@
           </router-link>
         </div>
 
-        <!-- 3 Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+        <!-- 3 Cards Grid (Dari MongoDB /api/posts) -->
+        <div v-if="homeBlogPosts.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           <div
-            v-for="(bCard, bIdx) in appearance.blog.cards"
-            :key="bIdx"
+            v-for="(bCard, bIdx) in homeBlogPosts"
+            :key="bCard.id || bIdx"
             class="rounded-2xl bg-[#181617] border border-white/10 p-3.5 sm:p-4 flex flex-col shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#DFBA73]/30"
           >
             <div class="w-full aspect-[16/9] rounded-xl overflow-hidden mb-4 bg-black/30">
@@ -607,6 +612,9 @@
               </div>
             </div>
           </div>
+        </div>
+        <div v-else class="py-12 text-center rounded-2xl bg-[#181617] border border-white/10 text-stone-400 text-xs sm:text-sm font-light">
+          Belum ada artikel blog yang dipublikasikan.
         </div>
       </div>
     </section>
@@ -732,26 +740,7 @@ const appearance = ref({
     kicker: "ARTIKEL TERBARU",
     title: "Blog Updates",
     ctaText: "Lihat Semua",
-    cards: [
-      {
-        date: "27 Jul 2024",
-        title: "20 Tahun Kalila Catering & Dekorasi",
-        excerpt: "Perjalanan kami dalam menghadirkan momen spesial untuk Anda.",
-        imageUrl: "",
-      },
-      {
-        date: "17 Jul 2024",
-        title: "5 Tren Suasana Acara Pernikahan untuk Tahun Ini",
-        excerpt: "Inspirasi tema dan dekorasi yang sedang populer di tahun ini.",
-        imageUrl: "",
-      },
-      {
-        date: "10 Jul 2024",
-        title: "Tips Memilih Dekorasi Pernikahan Sesuai Budget",
-        excerpt: "Panduan praktis menata dekorasi impian tanpa melebihi anggaran.",
-        imageUrl: "",
-      },
-    ],
+    cards: [],
   },
   style: {
     accentColor: "#D4AF6B",
@@ -804,15 +793,6 @@ const fetchPublicSettings = async () => {
       if (web.whyUs) appearance.value.whyUs = { ...appearance.value.whyUs, ...web.whyUs };
       if (web.testimonials) {
         appearance.value.testimonials = { ...appearance.value.testimonials, ...web.testimonials };
-        if (Array.isArray(web.testimonials.items) && web.testimonials.items.length > 0) {
-          const avatars = [avatar1, avatar2, avatar3];
-          testimonialSlides.value[0] = web.testimonials.items.map((t, i) => ({
-            name: t.name,
-            event: t.event,
-            quote: t.quote,
-            avatar: avatars[i % avatars.length],
-          }));
-        }
       }
       if (web.blog) appearance.value.blog = { ...appearance.value.blog, ...web.blog };
       if (web.style) appearance.value.style = { ...appearance.value.style, ...web.style };
@@ -871,8 +851,37 @@ const startCountAnimation = () => {
 };
 
 let observer = null;
+const homeBlogPosts = ref([]);
+const fetchHomeBlogPosts = async () => {
+  try {
+    const res = await fetch("/api/posts?limit=3");
+    if (!res.ok) return;
+    const json = await res.json();
+    const items = json?.data?.items || json?.items || (Array.isArray(json?.data) ? json.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      homeBlogPosts.value = items.slice(0, 3).map((p) => {
+        const dt = p.publishedAt || p.createdAt;
+        const dateStr = dt
+          ? new Date(dt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+          : "";
+        return {
+          id: p._id,
+          date: dateStr,
+          title: p.title,
+          excerpt: p.excerpt || String(p.content || "").slice(0, 120),
+          imageUrl: p.coverImage?.url || p.image || "",
+        };
+      });
+    } else {
+      homeBlogPosts.value = [];
+    }
+  } catch {
+    homeBlogPosts.value = [];
+  }
+};
+
 onMounted(async () => {
-  await fetchPublicSettings();
+  await Promise.all([fetchPublicSettings(), fetchHomeBlogPosts()]);
   if (statsRef.value && typeof IntersectionObserver !== "undefined") {
     observer = new IntersectionObserver(
       (entries) => {
@@ -897,88 +906,38 @@ onUnmounted(() => {
   }
 });
 
-// Testimonials Carousel State & Functions
+// Testimonials Carousel State & Functions (Dari MongoDB /api/settings)
 const activeSlide = ref(0);
+const defaultAvatars = [avatar1, avatar2, avatar3];
 
-const testimonialSlides = ref([
-  [
-    {
-      name: "Rina & Dika",
-      event: "Pernikahan, 12 Mei 2024",
-      avatar: avatar1,
-      quote:
-        "Pelayanan Kalila sangat memuaskan, dari awal konsultasi sampai hari H semuanya berjalan lancar. Dekorasinya juga sesuai dengan yang kami mau.",
-    },
-    {
-      name: "Sari & Fajar",
-      event: "Pernikahan, 3 Agustus 2024",
-      avatar: avatar2,
-      quote:
-        "Timnya profesional, komunikatif, dan sangat membantu. Hasil dekorasi melebihi ekspektasi kami. Terima kasih Kalila!",
-    },
-    {
-      name: "Dewi & Ardi",
-      event: "Pernikahan, 21 September 2024",
-      avatar: avatar3,
-      quote:
-        "Makanannya enak, dekorasinya elegan, dan semua berjalan sesuai rencana. Sangat direkomendasikan untuk yang cari vendor pernikahan!",
-    },
-  ],
-  [
-    {
-      name: "Maya & Rizky",
-      event: "Pernikahan, 18 Oktober 2024",
-      avatar: avatar1,
-      quote:
-        "Sangat bersyukur mempercayakan pernikahan kami pada Kalila WO. Konsep impian kami terealisasi dengan sempurna tanpa rasa cemas.",
-    },
-    {
-      name: "Putri & Dimas",
-      event: "Pernikahan, 5 November 2024",
-      avatar: avatar2,
-      quote:
-        "Keluarga besar kami sangat memuji cita rasa catering dan kerapihan tim WO di lapangan. Sangat responsif dan sigap!",
-    },
-    {
-      name: "Nadia & Bayu",
-      event: "Pernikahan, 14 Desember 2024",
-      avatar: avatar3,
-      quote:
-        "Dari dekorasi pelaminan sampai susunan rundown acara semuanya tepat waktu dan teratur rapi. Terima kasih banyak untuk tim Kalila!",
-    },
-  ],
-  [
-    {
-      name: "Citra & Kevin",
-      event: "Pernikahan, 15 Januari 2025",
-      avatar: avatar1,
-      quote:
-        "Dekorasi akad dan resepsinya beneran bikin takjub semua tamu undangan. Tim dokumentasinya juga sangat ramah dan profesional!",
-    },
-    {
-      name: "Bella & Adit",
-      event: "Pernikahan, 2 Februari 2025",
-      avatar: avatar2,
-      quote:
-        "Konsultasi konsep sangat detail dan transparan dari awal. Paket pernikahan yang kami pilih benar-benar fleksibel sesuai budget kami.",
-    },
-    {
-      name: "Anisa & Farhan",
-      event: "Pernikahan, 20 Maret 2025",
-      avatar: avatar3,
-      quote:
-        "Momen sekali seumur hidup yang tak terlupakan. Kalila Catering & Dekorasi memberikan pelayanan bintang lima dari awal hingga selesai.",
-    },
-  ],
-]);
+const testimonialSlides = computed(() => {
+  const items = Array.isArray(appearance.value.testimonials?.items)
+    ? appearance.value.testimonials.items
+    : [];
+  if (items.length === 0) return [];
+  const slides = [];
+  for (let i = 0; i < items.length; i += 3) {
+    slides.push(
+      items.slice(i, i + 3).map((item, j) => ({
+        name: item.name || "Klien Kalila",
+        event: item.event || "Acara Pernikahan",
+        avatar: item.avatarUrl || item.avatar || defaultAvatars[(i + j) % defaultAvatars.length],
+        quote: item.quote || "",
+      }))
+    );
+  }
+  return slides;
+});
 
 const nextSlide = () => {
-  activeSlide.value = (activeSlide.value + 1) % testimonialSlides.length;
+  if (testimonialSlides.value.length === 0) return;
+  activeSlide.value = (activeSlide.value + 1) % testimonialSlides.value.length;
 };
 
 const prevSlide = () => {
+  if (testimonialSlides.value.length === 0) return;
   activeSlide.value =
-    (activeSlide.value - 1 + testimonialSlides.length) %
-    testimonialSlides.length;
+    (activeSlide.value - 1 + testimonialSlides.value.length) %
+    testimonialSlides.value.length;
 };
 </script>

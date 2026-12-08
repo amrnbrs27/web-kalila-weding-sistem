@@ -34,8 +34,12 @@
 
     <!-- 2. ARTICLES GRID SECTION -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
+      <div v-if="isLoading" class="py-20 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat artikel dari database...</p>
+      </div>
       <!-- 3-Column Responsive Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      <div v-else-if="filteredArticles.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <article
           v-for="article in filteredArticles"
           :key="article.id"
@@ -90,7 +94,7 @@
 
       <!-- Empty state if category has no articles -->
       <div
-        v-if="filteredArticles.length === 0"
+        v-else
         class="flex flex-col items-center justify-center py-20 text-stone-500 gap-3 text-center"
       >
         <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,99 +236,9 @@ const categories = [
   { value: "catering",    label: "Catering" },
 ];
 
-// Articles List
-const articles = ref([
-  {
-    id: 1,
-    title: "20 Tahun Kalila Catering & Dekorasi: Perjalanan Menghadirkan Momen Spesial",
-    date: "27 / 12 / 2024",
-    category: "tradisional",
-    categoryLabel: "Cerita Kalila",
-    image: blog1Img,
-    readTime: "4 menit baca",
-    highlight: "Dua dekade mendampingi ribuan pasangan mengikat janji suci menjadi bukti komitmen kami dalam menghadirkan keindahan dan kesempurnaan di hari paling bersejarah.",
-    content: [
-      "Perjalanan Kalila Catering & Dekorasi bermula dari sebuah impian sederhana: ingin membuat momen sakral pernikahan menjadi kenangan terindah yang tak lekang oleh waktu bagi setiap pasangan.",
-      "Selama 20 tahun berkarya di industri wedding Yogyakarta dan sekitarnya, Kalila terus berinovasi mengikuti perkembangan tren, mulai dari estetika gebyok ukir tradisional Jawa yang sarat filosofi hingga konsep modern kontemporer yang elegan.",
-      "Kunci dari eksistensi kami adalah dedikasi tanpa kompromi pada kualitas bahan makanan, kerapian instalasi dekorasi bunga segar, serta ketulusan tim wedding planner yang selalu siap menjadi sahabat terbaik calon pengantin."
-    ]
-  },
-  {
-    id: 2,
-    title: "5 Tren Susunan Acara Pernikahan Modern untuk Tahun Ini",
-    date: "12 / 07 / 2025",
-    category: "rundown",
-    categoryLabel: "Susunan Acara",
-    image: blog2Img,
-    readTime: "5 menit baca",
-    highlight: "Rundown pernikahan modern kini lebih mengutamakan interaksi yang hangat, intimate, dan bebas dari kelelahan berlebih bagi pengantin maupun keluarga.",
-    content: [
-      "Pernikahan masa kini telah bergeser dari acara seremonial kaku menjadi perayaan yang penuh kehangatan emosional dan interaksi akrab dengan para tamu undangan.",
-      "Salah satu tren paling populer adalah 'Sunset Vow Exchange' atau pengucapan janji nikah menjelang sore, dilanjutkan dengan champagne toast atau sparkling toast bersama sahabat terdekat.",
-      "Selain itu, tradisi 'First Look' antara mempelai pria dan wanita sebelum akad/pemberkatan kini menjadi momen favorit fotografer untuk menangkap ekspresi haru yang paling murni dan personal."
-    ]
-  },
-  {
-    id: 3,
-    title: "Tips Memilih Dekorasi Pernikahan Impian Sesuai Anggaran",
-    date: "12 / 07 / 2025",
-    category: "tips",
-    categoryLabel: "Tips & Budget",
-    image: blog3Img,
-    readTime: "4 menit baca",
-    highlight: "Dekorasi yang memukau bukan tentang seberapa mahal biayanya, melainkan seberapa cerdas Anda menentukan focal point yang paling sering tertangkap kamera.",
-    content: [
-      "Menentukan dekorasi pernikahan sering kali menjadi hal yang membingungkan bagi calon pengantin, terutama saat harus menyeimbangkan antara inspirasi Pinterest dan batas anggaran yang ada.",
-      "Langkah pertama yang bijak adalah memprioritaskan 3 titik utama (Focal Points): pelaminan pengantin (main backdrop), area masuk & lorong jalan (aisle entrance), serta backdrop photobooth tempat tamu berfoto.",
-      "Konsultasikan kepada tim desainer Kalila mengenai pilihan bunga kombinasi segar dan artificial premium untuk mengoptimalkan anggaran tanpa mengurangi kemegahan visual sedikit pun."
-    ]
-  },
-  {
-    id: 4,
-    title: "Pesona Pernikahan Adat Jawa: Makna Filosofis Gebyok & Roncean Melati",
-    date: "15 / 08 / 2025",
-    category: "tradisional",
-    categoryLabel: "Tradisional",
-    image: blog4Img,
-    readTime: "5 menit baca",
-    highlight: "Di balik keanggunan ukiran gebyok kayu jati tersimpan doa dan restu leluhur untuk ketentraman dan kedudukan mulia bahtera rumah tangga baru.",
-    content: [
-      "Pernikahan adat Jawa senantiasa memiliki daya pikat magis yang memancarkan kewibawaan dan kesakralan mendalam. Setiap elemen dalam tata ruang pelaminan menyimpan arti simbolik yang adiluhung.",
-      "Gebyok pelaminan berukir jati melambangkan gerbang perlindungan keluarga baru, sementara untaian bunga melati tumpangsari melambangkan kesucian lahir dan batin serta keharuman budi pekerti kedua mempelai.",
-      "Kalila memadukan pakem tradisional ini dengan tata pencahayaan hangat (warm ambient lighting) modern sehingga nuansa mistis klasik tetap anggun dan memesona di era sekarang."
-    ]
-  },
-  {
-    id: 5,
-    title: "Panduan Memilih Menu Catering Prasmanan agar Tamu Berkesan",
-    date: "20 / 09 / 2025",
-    category: "catering",
-    categoryLabel: "Catering",
-    image: blog5Img,
-    readTime: "4 menit baca",
-    highlight: "Kelezatan hidangan dan kelancaran alur antrean prasmanan adalah 2 hal paling krusial yang akan terus dibicarakan oleh tamu undangan Anda.",
-    content: [
-      "Catering menyumbang lebih dari 40% kepuasan tamu dalam sebuah pesta pernikahan. Oleh karena itu, memilih kombinasi menu yang tepat adalah keputusan yang sangat strategis.",
-      "Pastikan Anda memiliki keseimbangan antara hidangan utama berkuah segar (seperti Sup Pengantin atau Tom Yum), protein gurih (Daging Rendang / Roast Beef), dan gubukan interaktif (Stall Dimsum, Zuppa Soup, atau Sate Ayam).",
-      "Tim Kalila Catering selalu memastikan rasio hidangan dan kapasitas tamu dihitung dengan margin aman 10-15% agar tidak terjadi kekurangan sajian sampai acara selesai."
-    ]
-  },
-  {
-    id: 6,
-    title: "Inspirasi Konsep Pernikahan Outdoor & Garden Party yang Romantis",
-    date: "05 / 10 / 2025",
-    category: "tren",
-    categoryLabel: "Tren Dekorasi",
-    image: blog6Img,
-    readTime: "4 menit baca",
-    highlight: "Pernikahan di ruang terbuka menghadirkan kedekatan alami dengan alam semesta, gemerlap fairy lights di malam hari, dan foto estetik berlatar panorama hijau.",
-    content: [
-      "Bagi pasangan yang menyukai suasana santai, segar, dan berbaur dengan alam, konsep Garden Party atau Glasshouse Wedding adalah pilihan yang sangat istimewa.",
-      "Kunci sukses dekorasi outdoor adalah memilih jenis bunga yang tahan terik cuaca, menyediakan flooring kayu atau karpet datar agar tamu nyaman berbusana, serta instalasi lampu gantung bohlam pijar untuk menciptakan suasana 'bintang jatuh' saat senja tiba.",
-      "Kalila memiliki tim logistik berpengalaman yang siap merancang rencana mitigasi cuaca (Plan B tent / glass enclosure) sehingga acara outdoor Anda tetap berlangsung lancar dan berkesan."
-    ]
-  }
-]);
+// Articles List (Dari MongoDB API)
+const articles = ref([]);
+const isLoading = ref(true);
 
 // Filter articles by category
 const filteredArticles = computed(() => {
@@ -342,12 +256,19 @@ const getConsultUrl = (article) => {
 };
 
 onMounted(async () => {
+  isLoading.value = true;
   try {
-    const res = await api.get("/posts?limit=50");
+    const [postRes, settingsRes] = await Promise.all([
+      api.get("/posts?limit=50"),
+      fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (settingsRes?.data?.adminWhatsapp) {
+      whatsappNumber.value = settingsRes.data.adminWhatsapp;
+    }
     const items =
-      res?.data?.data?.items ||
-      res?.data?.items ||
-      (Array.isArray(res?.data?.data) ? res.data.data : []);
+      postRes?.data?.data?.items ||
+      postRes?.data?.items ||
+      (Array.isArray(postRes?.data?.data) ? postRes.data.data : []);
     if (Array.isArray(items) && items.length > 0) {
       const fallbacks = [blog1Img, blog2Img, blog3Img, blog4Img, blog5Img, blog6Img];
       articles.value = items.map((p, idx) => {
@@ -368,9 +289,14 @@ onMounted(async () => {
           content: rawContent.length > 0 ? rawContent : [p.excerpt || ""],
         };
       });
+    } else {
+      articles.value = [];
     }
   } catch (err) {
     console.warn("Gagal memuat artikel blog dari server:", err.message);
+    articles.value = [];
+  } finally {
+    isLoading.value = false;
   }
 });
 </script>

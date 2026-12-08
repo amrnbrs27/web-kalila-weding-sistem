@@ -34,7 +34,11 @@
 
     <!-- 2. 4-COLUMN EDITORIAL GALLERY GRID -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
-      <div v-if="filteredItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      <div v-if="isLoading" class="py-20 text-center text-stone-400">
+        <div class="inline-block w-8 h-8 border-2 border-[#C5A265]/30 border-t-[#C5A265] rounded-full animate-spin mb-3"></div>
+        <p class="text-sm font-light">Memuat portofolio catering dari database...</p>
+      </div>
+      <div v-else-if="filteredItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <div
           v-for="item in filteredItems"
           :key="item.id"
@@ -116,8 +120,9 @@ import imgOutdoor   from "../assets/dekor/sunflower-wedding.png";
 const route = useRoute();
 const activeCategory = ref("semua");
 const selectedItem   = ref(null);
+const isLoading      = ref(true);
 
-const whatsappNumber = "6281234567890";
+const whatsappNumber = ref("6281234567890");
 
 // Filter tabs
 const tabs = [
@@ -126,72 +131,8 @@ const tabs = [
   { value: "lamaran", label: "Lamaran" },
 ];
 
-// Portfolio items
-const portfolioItems = ref([
-  {
-    id: 1,
-    title: "Catering Wedding Modern",
-    category: "wedding",
-    image: imgWedding1,
-    venue: "Ballroom & Gedung Pernikahan",
-    description: "Sajian prasmanan pernikahan modern dengan 60+ menu pilihan — dari masakan Nusantara, Western, hingga hidangan penutup premium — ditata rapi oleh tim kami yang berpengalaman.",
-    tags: ["Wedding", "Prasmanan", "Modern"]
-  },
-  {
-    id: 2,
-    title: "Catering Wedding Elegan",
-    category: "wedding",
-    image: imgWedding2,
-    venue: "Indoor Hall & Convention Center",
-    description: "Setup catering elegan dengan plating eksklusif, table setting premium berbalut gold accent, dan pelayanan ramah yang membuat tamu merasa spesial sepanjang acara.",
-    tags: ["Wedding", "Elegan", "Fine Dining"]
-  },
-  {
-    id: 3,
-    title: "Catering Wedding Tradisional",
-    category: "wedding",
-    image: imgWedding3,
-    venue: "Pendopo & Ballroom Budaya",
-    description: "Sajian tradisional khas Jawa dengan menu otentik — soto, gudeg, nasi liwet, dan beragam lauk pauk khas yang membawa nuansa hangat budaya lokal pada momen sakral pernikahan.",
-    tags: ["Wedding", "Tradisional", "Nusantara"]
-  },
-  {
-    id: 4,
-    title: "Catering Outdoor Garden",
-    category: "event",
-    image: imgOutdoor,
-    venue: "Glasshouse & Garden Venue",
-    description: "Konsep catering outdoor segar dengan booth makanan interaktif, live cooking station, dan dekorasi meja nuansa alam yang menyatu indah dengan lingkungan sekitar.",
-    tags: ["Event", "Outdoor", "Live Cooking"]
-  },
-  {
-    id: 5,
-    title: "Catering Gathering Event",
-    category: "event",
-    image: imgEvent1,
-    venue: "Garden & Open Space Venue",
-    description: "Layanan catering untuk gathering keluarga dan komunitas dengan pilihan menu variatif, mulai dari snack box, prasmanan ringan, hingga paket makan siang lengkap yang memuaskan.",
-    tags: ["Event", "Gathering", "Variatif"]
-  },
-  {
-    id: 6,
-    title: "Catering Corporate Seminar",
-    category: "corporate",
-    image: imgEvent2,
-    venue: "Hotel & Convention Center",
-    description: "Catering profesional untuk acara seminar, workshop, dan pertemuan korporat dengan pilihan coffee break, makan siang, hingga gala dinner yang terkelola dengan sangat baik.",
-    tags: ["Corporate", "Seminar", "Professional"]
-  },
-  {
-    id: 7,
-    title: "Catering Corporate Gala Dinner",
-    category: "corporate",
-    image: imgCorporate,
-    venue: "Rooftop & Ballroom Mewah",
-    description: "Paket gala dinner korporat kelas atas dengan menu western & fusion, dekorasi meja elegan, dan pelayanan butler yang memastikan setiap tamu mendapatkan pengalaman terbaik.",
-    tags: ["Corporate", "Gala Dinner", "Premium"]
-  },
-]);
+// Portfolio items (Dari MongoDB API)
+const portfolioItems = ref([]);
 
 // Row 1: 3 cards, Row 2: items ke-4+
 const row1Items = computed(() => portfolioItems.value.slice(0, 3));
@@ -219,7 +160,7 @@ const openLightbox = (item) => {
 
 const getConsultUrl = (item) => {
   const msg = `Halo admin Kalila Catering & Dekorasi, saya tertarik berkonsultasi mengenai layanan catering untuk acara ${item.category} kami. (Referensi: ${item.title})`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(msg)}`;
 };
 
 // Sync filter from URL query ?kategori=...
@@ -234,8 +175,15 @@ const syncFromQuery = () => {
 };
 
 const fetchCateringPortfolios = async () => {
+  isLoading.value = true;
   try {
-    const res = await api.get("/portfolios?category=catering&limit=50");
+    const [res, settingsRes] = await Promise.all([
+      api.get("/portfolios?category=catering&limit=50"),
+      fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (settingsRes?.data?.adminWhatsapp) {
+      whatsappNumber.value = settingsRes.data.adminWhatsapp;
+    }
     const items =
       res?.data?.data?.items ||
       res?.data?.items ||
@@ -257,9 +205,14 @@ const fetchCateringPortfolios = async () => {
           tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Catering", "Kalila"],
         };
       });
+    } else {
+      portfolioItems.value = [];
     }
   } catch (err) {
     console.warn("Gagal memuat portofolio catering:", err.message);
+    portfolioItems.value = [];
+  } finally {
+    isLoading.value = false;
   }
 };
 
