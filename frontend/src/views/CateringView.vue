@@ -17,7 +17,7 @@
 
       <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
 
-      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="relative z-20 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div class="max-w-xl">
           <div class="inline-flex items-center gap-2.5 mb-2">
             <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
@@ -35,74 +35,53 @@
           </p>
         </div>
 
-        <a
-          href="#pilihan-paket"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#700B11] hover:bg-[#881219] text-white text-xs font-medium tracking-wide transition-all shadow-[0_4px_16px_rgba(112,11,17,0.45)] border border-[#8C1B25]/60 shrink-0 self-start md:self-auto"
-        >
-          <span>Lihat Semua Paket</span>
-          <span>→</span>
-        </a>
+        <!-- Category Filter Tabs in Header -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            @click="activeCategory = 'prasmanan'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'prasmanan'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#161210]/65 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            Prasmanan
+          </button>
+
+          <button
+            type="button"
+            @click="activeCategory = 'stall'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'stall'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#161210]/65 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            Stall
+          </button>
+
+          <button
+            type="button"
+            @click="activeCategory = 'nasi_box'"
+            class="px-5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer"
+            :class="[
+              activeCategory === 'nasi_box'
+                ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
+                : 'bg-[#161210]/65 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
+            ]"
+          >
+            Nasi Box
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- 2. PILIHAN PAKET CATERING SECTION -->
     <section id="pilihan-paket" class="relative w-full pt-7 sm:pt-9 pb-16 sm:pb-20 overflow-hidden bg-[#161210]">
       <div class="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 sm:mb-7 pb-3 border-b border-white/10">
-          <div>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C5A265] block mb-0.5">
-              PILIHAN PAKET CATERING
-            </span>
-            <h2 class="font-serif text-xl sm:text-2xl text-white font-normal">
-              Paket Catering Kami
-            </h2>
-          </div>
-          <p class="text-xs text-stone-400 font-light">
-            Rasa terbaik &amp; pelayanan profesional untuk tamu spesial Anda.
-          </p>
-
-          <!-- Category Filter Tabs (Pill Buttons) -->
-          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 mt-6 sm:mt-7">
-            <button
-              type="button"
-              @click="activeCategory = 'prasmanan'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'prasmanan'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Prasmanan
-            </button>
-
-            <button
-              type="button"
-              @click="activeCategory = 'stall'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'stall'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Stall
-            </button>
-
-            <button
-              type="button"
-              @click="activeCategory = 'nasi_box'"
-              class="px-6 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer"
-              :class="[
-                activeCategory === 'nasi_box'
-                  ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_16px_rgba(112,11,17,0.45)]'
-                  : 'bg-transparent text-stone-300 border border-white/20 hover:border-[#C5A265]/50 hover:text-white'
-              ]"
-            >
-              Nasi Box
-            </button>
-          </div>
-        </div>
 
         <!-- 3. Packages Grid (3 Columns matching Figma) -->
         <div v-if="loading" class="text-center py-14">
