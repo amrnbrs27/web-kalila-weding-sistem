@@ -15,8 +15,29 @@
           </p>
         </div>
 
-        <!-- Month Switcher + Legend -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+        <!-- Month Switcher + Category Selector + Legend -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 flex-wrap">
+          <!-- Optional Category Selector (for Home) -->
+          <div
+            v-if="showCategorySelector"
+            class="inline-flex items-center gap-1 bg-[#161210] border border-white/15 rounded-full p-1 self-start sm:self-auto"
+          >
+            <button
+              v-for="cat in categoryOptions"
+              :key="cat.value"
+              type="button"
+              @click="selectedCategory = cat.value"
+              class="px-3.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                selectedCategory === cat.value
+                  ? 'bg-[#700B11] text-white shadow'
+                  : 'text-stone-400 hover:text-white'
+              "
+            >
+              {{ cat.label }}
+            </button>
+          </div>
+
           <!-- Legend -->
           <div class="flex flex-wrap items-center gap-3 text-[11px] text-stone-300">
             <span class="inline-flex items-center gap-1.5">
@@ -108,7 +129,7 @@
               class="text-[9px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded-full leading-none truncate max-w-full"
               :class="item.available ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/25 text-red-300'"
             >
-              {{ item.available ? 'Tersedia' : (item.status === 'blocked' ? 'Diblokir' : 'Penuh') }}
+              {{ item.available ? 'Tersedia' : ((item.status === 'diblokir' || item.status === 'blocked') ? 'Diblokir' : 'Penuh') }}
             </span>
             <span v-else class="text-[9px] text-stone-600 leading-none">-</span>
           </button>
@@ -141,7 +162,7 @@
                   Tanggal tersedia untuk pemesanan paket {{ categoryLabel }}.
                 </template>
                 <template v-else>
-                  Tanggal ini tidak tersedia ({{ selectedDay.status === 'blocked' ? 'Diblokir oleh Admin' : 'Slot Acara Penuh' }}).
+                  Tanggal ini tidak tersedia ({{ (selectedDay.status === 'diblokir' || selectedDay.status === 'blocked') ? 'Diblokir oleh Admin' : 'Slot Acara Penuh' }}).
                 </template>
               </p>
             </div>
@@ -170,11 +191,22 @@ const props = defineProps({
     type: String,
     default: "dekor",
   },
+  showCategorySelector: {
+    type: Boolean,
+    default: false,
+  },
 });
 
+const categoryOptions = [
+  { value: "dekor", label: "Dekorasi" },
+  { value: "catering", label: "Catering" },
+  { value: "wedding", label: "Wedding" },
+];
+const selectedCategory = ref(props.category || "dekor");
+
 const categoryLabel = computed(() => {
-  if (props.category === "catering") return "catering";
-  if (props.category === "wedding") return "wedding";
+  if (selectedCategory.value === "catering") return "catering";
+  if (selectedCategory.value === "wedding") return "wedding";
   return "dekorasi";
 });
 
@@ -211,8 +243,12 @@ const calendarDays = computed(() => {
     const date = `${monthStr.value}-${String(day).padStart(2, "0")}`;
     const info = availMap.get(date);
     const isPast = date < todayStr;
-    const status = info?.status || "available";
-    const available = isPast ? false : info ? info.available !== false && status !== "blocked" && status !== "full" : true;
+    const status = info?.status || "tersedia";
+    const available = isPast
+      ? false
+      : info
+        ? info.available !== false && status !== "diblokir" && status !== "blocked" && status !== "penuh" && status !== "full"
+        : true;
     result.push({
       date,
       dayNumber: day,
@@ -228,7 +264,7 @@ const fetchAvailability = async () => {
   loading.value = true;
   selectedDay.value = null;
   try {
-    const res = await bookingApi.checkAvailability(props.category, monthStr.value);
+    const res = await bookingApi.checkAvailability(selectedCategory.value, monthStr.value);
     availabilityList.value = Array.isArray(res?.data) ? res.data : [];
   } catch {
     availabilityList.value = [];
@@ -253,7 +289,7 @@ const formatDateIndo = (dateStr) => {
   });
 };
 
-watch(monthStr, () => {
+watch([monthStr, selectedCategory], () => {
   fetchAvailability();
 });
 
