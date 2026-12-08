@@ -26,6 +26,14 @@ const portfolioSchema = new mongoose.Schema(
         message: 'Kategori harus salah satu dari: dekor, catering, wedding',
       },
     },
+    subCategory: {
+      type: String,
+      enum: {
+        values: ['resepsi', 'lamaran', ''],
+        message: 'Sub-kategori harus salah satu dari: resepsi, lamaran',
+      },
+      default: '',
+    },
     title: {
       type: String,
       required: [true, 'Judul portofolio wajib diisi'],

@@ -78,6 +78,7 @@ const formError = ref('');
 
 const formData = ref({
   category: 'dekor',
+  subCategory: 'resepsi',
   title: '',
   client: '',
   eventDate: '',
@@ -196,6 +197,7 @@ const openCreateModal = () => {
   formError.value = '';
   formData.value = {
     category: selectedCategory.value !== 'semua' ? selectedCategory.value : 'dekor',
+    subCategory: 'resepsi',
     title: '',
     client: '',
     eventDate: new Date().toISOString().split('T')[0],
@@ -220,6 +222,7 @@ const openEditModal = (item) => {
   formError.value = '';
   formData.value = {
     category: item.category,
+    subCategory: item.subCategory || 'resepsi',
     title: item.title,
     client: item.client || '',
     eventDate: item.eventDate || '',
@@ -249,6 +252,7 @@ const savePortfolio = async () => {
 
   const payload = {
     category: formData.value.category,
+    subCategory: formData.value.category === 'dekor' ? (formData.value.subCategory || 'resepsi') : '',
     title: formData.value.title.trim(),
     client: formData.value.client.trim() || '',
     description: formData.value.description.trim() || '',
@@ -381,6 +385,7 @@ const fetchPortfolios = async () => {
         id: p._id,
         _id: p._id,
         category: p.category,
+        subCategory: p.subCategory || '',
         title: p.title,
         client: p.client || 'Klien Kalila',
         eventDate: p.eventDate ? p.eventDate.split('T')[0] : '',
@@ -728,6 +733,30 @@ const prevPhoto = () => {
                 <div class="radio-desc">
                   <strong>Dekorasi</strong>
                   <small>Pelaminan & panggung</small>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- SUB-KATEGORI DEKORASI: RESEPSI / LAMARAN -->
+          <div v-if="formData.category === 'dekor'" class="form-group">
+            <label class="form-label">Jenis Acara Dekorasi <span class="req">*</span></label>
+            <div class="category-radio-group">
+              <label class="category-radio-card" :class="{ selected: formData.subCategory === 'resepsi' }">
+                <input v-model="formData.subCategory" type="radio" value="resepsi" class="sr-only" />
+                <span class="radio-icon">💍</span>
+                <div class="radio-desc">
+                  <strong>Resepsi</strong>
+                  <small>Dekorasi pelaminan resepsi</small>
+                </div>
+              </label>
+
+              <label class="category-radio-card" :class="{ selected: formData.subCategory === 'lamaran' }">
+                <input v-model="formData.subCategory" type="radio" value="lamaran" class="sr-only" />
+                <span class="radio-icon">💐</span>
+                <div class="radio-desc">
+                  <strong>Lamaran</strong>
+                  <small>Dekorasi backdrop lamaran</small>
                 </div>
               </label>
             </div>

@@ -189,18 +189,19 @@ const fetchCateringPortfolios = async () => {
       res?.data?.items ||
       (Array.isArray(res?.data?.data) ? res.data.data : []);
     if (Array.isArray(items) && items.length > 0) {
-      const fallbacks = [imgWedding1, imgWedding2, imgWedding3, imgOutdoor, imgEvent1, imgEvent2, imgCorporate];
       portfolioItems.value = items.map((p, idx) => {
         const imgs = Array.isArray(p.images) && p.images.length > 0
           ? p.images.map((img) => img.url).filter(Boolean)
-          : [p.coverImage?.url || fallbacks[idx % fallbacks.length]];
+          : (p.cover ? [p.cover] : []);
+        const coverUrl = p.cover || imgs[0] || "";
+        const galleryUrls = imgs.length > 1 ? imgs.slice(1) : imgs;
         return {
           id: p._id || idx + 1,
           title: p.title,
-          category: (p.subCategory || "wedding").toLowerCase(),
-          image: imgs[0] || fallbacks[idx % fallbacks.length],
-          images: imgs,
-          venue: p.venue || p.location || "Venue & Ballroom",
+          category: (p.subCategory || "resepsi").toLowerCase(),
+          image: coverUrl,
+          images: galleryUrls,
+          venue: p.location || p.venue || "Venue & Ballroom",
           description: p.description || "",
           tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Catering", "Kalila"],
         };

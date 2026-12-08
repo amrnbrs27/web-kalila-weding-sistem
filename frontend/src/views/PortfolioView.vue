@@ -210,18 +210,19 @@ const fetchPortfolios = async () => {
       res?.data?.items ||
       (Array.isArray(res?.data?.data) ? res.data.data : []);
     if (Array.isArray(items) && items.length > 0) {
-      const fallbacks = [imgModern, imgElegan, imgTradisional, imgMinimalis, imgOutdoor];
       dekorItems.value = items.map((p, idx) => {
         const imgs = Array.isArray(p.images) && p.images.length > 0
           ? p.images.map((img) => img.url).filter(Boolean)
-          : [p.coverImage?.url || fallbacks[idx % fallbacks.length]];
+          : (p.cover ? [p.cover] : []);
+        const coverUrl = p.cover || imgs[0] || "";
+        const galleryUrls = imgs.length > 1 ? imgs.slice(1) : imgs;
         return {
           id: p._id || idx + 1,
           title: p.title,
-          category: (p.subCategory || p.style || "modern").toLowerCase(),
-          image: imgs[0] || fallbacks[idx % fallbacks.length],
-          images: imgs,
-          venue: p.venue || p.location || "Ballroom & Gedung Pernikahan",
+          category: (p.subCategory || p.style || "resepsi").toLowerCase(),
+          image: coverUrl,
+          images: galleryUrls,
+          venue: p.location || p.venue || "Ballroom & Gedung Pernikahan",
           description: p.description || "",
           tags: Array.isArray(p.tags) && p.tags.length > 0 ? p.tags : ["Dekorasi", "Kalila"],
         };
