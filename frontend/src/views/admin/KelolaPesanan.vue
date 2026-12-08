@@ -101,14 +101,30 @@ const stallPackages = computed(() =>
 // Computed Stats
 const stats = computed(() => {
   const all = bookings.value;
+  const menungguDp = all.filter((b) => b.status === 'menunggu_dp').length;
+  const menungguVerif = all.filter((b) => b.status === 'menunggu_verifikasi').length;
   return {
     total: all.length,
-    menunggu_dp: all.filter((b) => b.status === 'menunggu_dp').length,
+    menunggu_dp: menungguDp,
+    menunggu_verifikasi: menungguVerif,
+    belum_terkonfirmasi: menungguDp + menungguVerif,
     terkonfirmasi: all.filter((b) => b.status === 'terkonfirmasi').length,
     berlangsung: all.filter((b) => b.status === 'berlangsung').length,
     selesai: all.filter((b) => b.status === 'selesai').length,
     dibatalkan: all.filter((b) => b.status === 'dibatalkan').length,
   };
+});
+
+// List Pesanan Masuk Website (Belum Terkonfirmasi DP oleh Admin)
+const unconfirmedBookings = computed(() => {
+  return bookings.value
+    .filter((b) => b.status === 'menunggu_verifikasi' || b.status === 'menunggu_dp')
+    .sort((a, b) => {
+      // Prioritaskan yang sudah mengunggah bukti DP (menunggu_verifikasi)
+      if (a.status === 'menunggu_verifikasi' && b.status !== 'menunggu_verifikasi') return -1;
+      if (b.status === 'menunggu_verifikasi' && a.status !== 'menunggu_verifikasi') return 1;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
 });
 
 // State Riwayat Pesanan (Selesai)
@@ -129,11 +145,11 @@ const isPastEvent = (eventDate) => {
   return eventDate < getTodayStr();
 };
 
-// Filtered Bookings (Daftar Pesanan Aktif - secara default menyembunyikan yang sudah Selesai agar masuk Riwayat)
+// Filtered Bookings (Daftar Pesanan Terkonfirmasi & Aktif - secara default menyembunyikan yang sudah Selesai dan yang masih Belum Terkonfirmasi)
 const filteredBookings = computed(() => {
   return bookings.value.filter((b) => {
-    // Jika filter status = 'all', tampilkan pesanan yang belum selesai (pesanan selesai ada di Riwayat Pesanan)
-    if (selectedStatus.value === 'all' && b.status === 'selesai') {
+    // Jika filter status = 'all', tampilkan pesanan yang sudah dikonfirmasi/aktif (belum terkonfirmasi ada di panel Pesanan Masuk di atas, selesai ada di Riwayat)
+    if (selectedStatus.value === 'all' && (b.status === 'selesai' || b.status === 'menunggu_dp' || b.status === 'menunggu_verifikasi')) {
       return false;
     }
     // Kategori
@@ -141,7 +157,9 @@ const filteredBookings = computed(() => {
       return false;
     }
     // Status Pesanan
-    if (selectedStatus.value !== 'all' && b.status !== selectedStatus.value) {
+    if (selectedStatus.value === 'belum_terkonfirmasi') {
+      if (b.status !== 'menunggu_dp' && b.status !== 'menunggu_verifikasi') return false;
+    } else if (selectedStatus.value !== 'all' && b.status !== selectedStatus.value) {
       return false;
     }
     // Status Pembayaran
@@ -424,9 +442,87 @@ const invoiceLineItems = computed(() => {
 const isDetailModalOpen = ref(false);
 const activeDetailBooking = ref(null);
 
-const openDetailModal = (b) => {
+const confirmingPaymentId = ref('');
+
+const confirmDpPayment = async (b) => {
+  const paymentId = b?.pendingDpPayment?._id;
+  if (!paymentId) {
+    showToast('Bukti transfer DP belum diunggah oleh client. Minta client unggah bukti DP terlebih dahulu.', 'error');
+    return;
+  }
+  if (!confirm(`Konfirmasi bahwa DP masuk untuk pesanan ${b.id} (${b.customer?.name})?\n\nSetelah dikonfirmasi, tanggal acara (${formatDateIndo(b.eventDate)}) dan paket (${b.package?.name}) akan langsung masuk ke Jadwal Kalender dan List Pesanan.`)) {
+    return;
+  }
+
+  confirmingPaymentId.value = paymentId;
+  try {
+    await bookingService.approvePayment(paymentId);
+    showToast(`DP pesanan ${b.id} terkonfirmasi! Jadwal dan list pesanan telah diperbarui.`);
+    await fetchBookings();
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      const updated = bookings.value.find((item) => item._id === b._id || item.id === b.id);
+      if (updated) activeDetailBooking.value = updated;
+    }
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal mengonfirmasi DP.', 'error');
+  } finally {
+    confirmingPaymentId.value = '';
+  }
+};
+
+const rejectDpPayment = async (b) => {
+  const paymentId = b?.pendingDpPayment?._id;
+  if (!paymentId) return;
+  const reason = prompt(`Masukkan alasan penolakan bukti transfer DP untuk pesanan ${b.id}:`, 'Bukti transfer kurang jelas / nominal tidak sesuai');
+  if (reason === null) return;
+  if (!reason.trim()) {
+    showToast('Alasan penolakan wajib diisi.', 'error');
+    return;
+  }
+
+  confirmingPaymentId.value = paymentId;
+  try {
+    await bookingService.rejectPayment(paymentId, reason.trim());
+    showToast(`Bukti DP pesanan ${b.id} ditolak. Client dapat mengunggah ulang bukti transfer.`);
+    await fetchBookings();
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      const updated = bookings.value.find((item) => item._id === b._id || item.id === b.id);
+      if (updated) activeDetailBooking.value = updated;
+    }
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal menolak bukti DP.', 'error');
+  } finally {
+    confirmingPaymentId.value = '';
+  }
+};
+
+const openDetailModal = async (b) => {
   activeDetailBooking.value = b;
   isDetailModalOpen.value = true;
+
+  if (b?._id && (b.status === 'menunggu_verifikasi' || b.status === 'menunggu_dp')) {
+    try {
+      const res = await bookingService.getBookingById(b._id);
+      const payments = res?.data?.payments || [];
+      const pendingDp = payments.find((p) => p.type === 'dp' && p.status === 'pending');
+      if (pendingDp) {
+        activeDetailBooking.value = {
+          ...b,
+          pendingDpPayment: {
+            _id: pendingDp._id,
+            amount: pendingDp.amount,
+            method: pendingDp.method || 'transfer',
+            proofUrl: pendingDp.proof?.url || '',
+            createdAt: pendingDp.createdAt,
+          },
+        };
+      }
+    } catch {
+      // Abaikan jika gagal fetch ulang detail pembayaran
+    }
+  }
 };
 
 // WhatsApp Link Generator
@@ -1212,7 +1308,8 @@ const saveManualBooking = async () => {
 // Status Helpers
 const statusLabel = (st) => {
   switch (st) {
-    case 'menunggu_dp': return 'Menunggu DP';
+    case 'menunggu_dp': return 'Menunggu Upload DP';
+    case 'menunggu_verifikasi': return 'Menunggu Konfirmasi DP';
     case 'terkonfirmasi': return 'Terkonfirmasi';
     case 'berlangsung': return 'Berlangsung';
     case 'selesai': return 'Selesai';
@@ -1276,6 +1373,7 @@ const fetchBookings = async () => {
           paidAt: b.dpPaidAt,
           method: b.dpMethod,
         },
+        pendingDpPayment: b.pendingDpPayment || null,
         settlementPayment: {
           amount: Math.max(0, (b.totalPrice || b.packageSnapshot?.price || 0) - (b.dpAmount || 1000000)),
           paidAt: b.settlementPaidAt,
@@ -1381,11 +1479,11 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="stat-pill" :class="{ active: selectedStatus === 'menunggu_dp' }" @click="selectedStatus = 'menunggu_dp'">
+      <div class="stat-pill" :class="{ active: selectedStatus === 'belum_terkonfirmasi' }" @click="selectedStatus = 'belum_terkonfirmasi'">
         <div class="pill-icon red">⏳</div>
         <div class="pill-info">
-          <span class="pill-label">Menunggu DP (24 Jam)</span>
-          <strong class="pill-value text-red">{{ stats.menunggu_dp }}</strong>
+          <span class="pill-label">Pesanan Masuk (Belum Konfirmasi)</span>
+          <strong class="pill-value text-red">{{ stats.belum_terkonfirmasi }}</strong>
         </div>
       </div>
 
@@ -1405,6 +1503,84 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- PANEL KHUSUS: PESANAN MASUK WEBSITE (BELUM TERKONFIRMASI DP) -->
+    <section v-if="unconfirmedBookings.length > 0" class="incoming-orders-panel">
+      <div class="incoming-panel-header">
+        <div>
+          <h3 class="incoming-title">
+            <span>📥 Pesanan Masuk Website (Menunggu Konfirmasi DP)</span>
+            <span class="incoming-count-badge">{{ unconfirmedBookings.length }}</span>
+          </h3>
+          <p class="incoming-subtitle">
+            Periksa bukti transfer DP dari client. Klik <strong>Konfirmasi DP Masuk</strong> agar tanggal acara &amp; paket resmi masuk ke <strong>Jadwal Kalender</strong> dan <strong>List Pesanan</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="incoming-cards-list">
+        <div
+          v-for="item in unconfirmedBookings"
+          :key="'inc-' + item.id"
+          class="incoming-order-card"
+          :class="{ 'ready-confirm': item.status === 'menunggu_verifikasi' }"
+          @click="openDetailModal(item)"
+        >
+          <div class="incoming-card-main">
+            <div class="incoming-card-top">
+              <span class="order-card-id">{{ item.id }}</span>
+              <span class="status-badge" :class="item.status">{{ statusLabel(item.status) }}</span>
+              <span class="cat-micro-pill" :class="item.category">
+                {{ item.category === 'dekor' ? '🌸 Dekor' : item.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+              </span>
+            </div>
+
+            <div class="incoming-card-info">
+              <strong class="incoming-pkg">{{ item.package.name }}</strong>
+              <span class="incoming-meta">
+                👤 {{ item.customer.name }} ({{ item.customer.phone }}) • 📅 {{ formatDateIndo(item.eventDate) }} • 📍 {{ item.location }}
+              </span>
+              <span class="incoming-price">Total: {{ formatRupiah(getOrderTotalPayment(item)) }} • DP: {{ formatRupiah(item.dpPayment?.amount || 1000000) }}</span>
+            </div>
+          </div>
+
+          <div class="incoming-card-actions" @click.stop>
+            <a
+              v-if="item.pendingDpPayment?.proofUrl"
+              :href="item.pendingDpPayment.proofUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-action info"
+              title="Lihat Foto Bukti Transfer DP"
+            >
+              🖼️ Lihat Bukti DP
+            </a>
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
+              class="btn-confirm-dp"
+              :disabled="confirmingPaymentId === item.pendingDpPayment._id"
+              @click="confirmDpPayment(item)"
+            >
+              ✓ {{ confirmingPaymentId === item.pendingDpPayment._id ? 'Mengonfirmasi...' : 'Konfirmasi DP Masuk' }}
+            </button>
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
+              class="btn-action danger"
+              :disabled="confirmingPaymentId === item.pendingDpPayment._id"
+              @click="rejectDpPayment(item)"
+            >
+              ✕ Tolak
+            </button>
+            <span v-else class="waiting-proof-tag">Menunggu client unggah bukti DP</span>
+            <button type="button" class="btn-action primary" @click="openDetailModal(item)">
+              Detail ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- TOOLBAR: FILTER & SEARCH -->
     <div class="toolbar-panel">
@@ -1455,8 +1631,10 @@ onMounted(async () => {
 
         <!-- STATUS PESANAN -->
         <select v-model="selectedStatus" class="select-dropdown">
-          <option value="all">Semua Status</option>
-          <option value="menunggu_dp">Menunggu DP</option>
+          <option value="all">Pesanan Terkonfirmasi & Aktif</option>
+          <option value="belum_terkonfirmasi">Pesanan Masuk (Belum Konfirmasi)</option>
+          <option value="menunggu_verifikasi">Menunggu Konfirmasi DP</option>
+          <option value="menunggu_dp">Menunggu Upload DP</option>
           <option value="terkonfirmasi">Terkonfirmasi</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
@@ -1627,6 +1805,15 @@ onMounted(async () => {
               <!-- AKSI CEPAT -->
               <td class="text-right" @click.stop>
                 <div class="action-btn-group">
+                  <button
+                    v-if="b.pendingDpPayment?._id && b.status === 'menunggu_verifikasi'"
+                    class="btn-confirm-dp-sm"
+                    :disabled="confirmingPaymentId === b.pendingDpPayment._id"
+                    title="Konfirmasi DP Masuk & Kunci Jadwal"
+                    @click="confirmDpPayment(b)"
+                  >
+                    ✓ {{ confirmingPaymentId === b.pendingDpPayment._id ? '...' : 'Konfirmasi DP' }}
+                  </button>
                   <button class="btn-action primary" title="Lihat Detail Pesanan" @click="openDetailModal(b)">
                     Detail ➔
                   </button>
@@ -2048,6 +2235,48 @@ onMounted(async () => {
                   </div>
                   <div v-if="activeDetailBooking.settlementPayment?.notes" class="sub-info-row">
                     <span>Catatan: {{ activeDetailBooking.settlementPayment.notes }}</span>
+                  </div>
+                </div>
+
+                <!-- VERIFIKASI BUKTI TRANSFER DP (PESANAN MASUK WEBSITE) -->
+                <div
+                  v-if="activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id"
+                  class="dp-verify-box"
+                >
+                  <div class="dp-verify-header">
+                    <strong>🧾 Bukti Transfer DP Menunggu Konfirmasi</strong>
+                    <span>{{ formatRupiah(activeDetailBooking.pendingDpPayment.amount || 1000000) }}</span>
+                  </div>
+                  <div v-if="activeDetailBooking.pendingDpPayment.proofUrl" class="dp-proof-preview">
+                    <a :href="activeDetailBooking.pendingDpPayment.proofUrl" target="_blank" rel="noopener noreferrer">
+                      <img :src="activeDetailBooking.pendingDpPayment.proofUrl" alt="Bukti Transfer DP" class="dp-proof-thumb" />
+                    </a>
+                    <a
+                      :href="activeDetailBooking.pendingDpPayment.proofUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="dp-proof-link"
+                    >
+                      🔍 Perbesar Foto Bukti Transfer
+                    </a>
+                  </div>
+                  <div class="dp-verify-actions">
+                    <button
+                      type="button"
+                      class="btn-confirm-dp"
+                      :disabled="confirmingPaymentId === activeDetailBooking.pendingDpPayment._id"
+                      @click="confirmDpPayment(activeDetailBooking)"
+                    >
+                      ✓ {{ confirmingPaymentId === activeDetailBooking.pendingDpPayment._id ? 'Memproses...' : 'Konfirmasi DP Masuk' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action danger"
+                      :disabled="confirmingPaymentId === activeDetailBooking.pendingDpPayment._id"
+                      @click="rejectDpPayment(activeDetailBooking)"
+                    >
+                      ✕ Tolak Bukti
+                    </button>
                   </div>
                 </div>
 
@@ -3780,7 +4009,209 @@ tr:hover td {
 }
 
 .status-badge.menunggu_dp { background: #fef3c7; color: #b45309; }
+.status-badge.menunggu_verifikasi { background: #dbeafe; color: #1d4ed8; }
 .status-badge.terkonfirmasi { background: #dcfce7; color: #15803d; }
+
+.incoming-orders-panel {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.incoming-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.incoming-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #92400e;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.incoming-count-badge {
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.incoming-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #78350f;
+}
+
+.incoming-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.incoming-order-card {
+  background: #ffffff;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.incoming-order-card.ready-confirm {
+  border-left: 4px solid #2563eb;
+}
+
+.incoming-order-card:hover {
+  border-color: #d97706;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.08);
+}
+
+.incoming-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.incoming-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.incoming-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.incoming-pkg {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.incoming-meta {
+  font-size: 12px;
+  color: #475569;
+}
+
+.incoming-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b1e2f;
+}
+
+.incoming-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-confirm-dp {
+  background: #15803d;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.btn-confirm-dp:hover:not(:disabled) {
+  background: #166534;
+}
+.btn-confirm-dp:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-confirm-dp-sm {
+  background: #15803d;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-confirm-dp-sm:hover:not(:disabled) {
+  background: #166534;
+}
+
+.waiting-proof-tag {
+  font-size: 11px;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.dp-verify-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dp-verify-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #1e3a8a;
+}
+
+.dp-proof-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dp-proof-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #93c5fd;
+}
+
+.dp-proof-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.dp-verify-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .status-badge.berlangsung { background: #e0f2fe; color: #0369a1; }
 .status-badge.selesai { background: #f1f5f9; color: #475569; }
 .status-badge.dibatalkan { background: #fee2e2; color: #b91c1c; }

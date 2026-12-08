@@ -61,6 +61,22 @@ export const bookingService = {
   },
 
   /**
+   * Mengonfirmasi / menyetujui pembayaran DP dari website
+   */
+  async approvePayment(paymentId) {
+    const res = await api.patch(`/admin/payments/${paymentId}/approve`);
+    return res.data;
+  },
+
+  /**
+   * Menolak bukti pembayaran DP dengan alasan
+   */
+  async rejectPayment(paymentId, reason) {
+    const res = await api.patch(`/admin/payments/${paymentId}/reject`, { reason });
+    return res.data;
+  },
+
+  /**
    * Mencatat pengembalian dana (refund)
    */
   async recordRefund(id, payload) {

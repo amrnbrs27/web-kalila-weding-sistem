@@ -304,7 +304,7 @@ async function getAdminBookings(query) {
   const limit = query.limit || 10;
   const skip = (page - 1) * limit;
 
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     Booking.find(filter)
       .sort(sort)
       .skip(skip)
@@ -312,6 +312,36 @@ async function getAdminBookings(query) {
       .lean(),
     Booking.countDocuments(filter),
   ]);
+
+  const bookingIds = rawItems.map((b) => b._id);
+  const pendingPayments = bookingIds.length > 0
+    ? await Payment.find({
+        booking: { $in: bookingIds },
+        type: 'dp',
+        status: 'pending',
+      })
+        .sort({ createdAt: -1 })
+        .lean()
+    : [];
+
+  const pendingPaymentMap = new Map();
+  for (const p of pendingPayments) {
+    const key = String(p.booking);
+    if (!pendingPaymentMap.has(key)) {
+      pendingPaymentMap.set(key, {
+        _id: p._id,
+        amount: p.amount,
+        method: p.method || 'transfer',
+        proofUrl: p.proof?.url || '',
+        createdAt: p.createdAt,
+      });
+    }
+  }
+
+  const items = rawItems.map((b) => ({
+    ...b,
+    pendingDpPayment: pendingPaymentMap.get(String(b._id)) || null,
+  }));
 
   return {
     items,
