@@ -52,17 +52,17 @@
 
     <!-- 2. 4-COLUMN EDITORIAL GALLERY GRID -->
     <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
-      <div v-if="filteredItems.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div v-if="filteredItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <div
           v-for="item in filteredItems"
           :key="item.id"
           @click="openLightbox(item)"
-          class="relative group cursor-pointer transition-transform duration-300 hover:-translate-y-1"
+          class="relative group cursor-pointer transition-transform duration-300 hover:-translate-y-1.5"
         >
           <!-- Siluet Cahaya Emas di Belakang Card -->
           <div class="pointer-events-none absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-[#C5A265]/45 via-[#DFBA73]/25 to-[#C5A265]/45 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
-          <article class="relative z-10 h-[380px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/10 group-hover:border-[#DFBA73]/70 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] group-hover:shadow-[0_0_32px_rgba(223,186,115,0.25)] bg-stone-900">
+          <article class="relative z-10 h-[380px] sm:h-[420px] md:h-[450px] rounded-3xl overflow-hidden border border-white/10 group-hover:border-[#DFBA73]/70 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)] group-hover:shadow-[0_0_32px_rgba(223,186,115,0.25)] bg-stone-900">
             <!-- Full-Bleed Photo -->
             <img
               :src="item.image"
