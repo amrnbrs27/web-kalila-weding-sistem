@@ -3,47 +3,37 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. COMPACT EDITORIAL HEADER: CONNECT WITH US -->
-    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: CONNECT WITH US -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroFloralBg"
           alt="Contact Background"
-          class="w-full h-full object-cover object-center opacity-70"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/60 to-[#161210]/95"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          Connect With Us
+        </h1>
 
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div class="max-w-xl">
-          <div class="inline-flex items-center gap-2.5 mb-2">
-            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
-              CONTACT US
-            </span>
-          </div>
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Konsultasikan konsep pernikahan impian Anda bersama tim Kalila Catering &amp; Dekorasi.
+        </p>
 
-          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
-            Connect With Us
-          </h1>
-
-          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
-            Konsultasikan konsep pernikahan impian Anda bersama tim Kalila Catering &amp; Dekorasi.
-          </p>
-        </div>
-
-        <div class="hidden md:flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C5A265]/90 border border-[#C5A265]/30 bg-[#161210]/60 backdrop-blur-sm px-4 py-2 rounded-full shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>Respon Cepat Tim Kalila</span>
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
         </div>
       </div>
     </section>
 
     <!-- 2. MAIN CONTENT: CONTACT CHANNELS & FORM SECTION -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-16 sm:pb-20">
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
 
         <!-- LEFT COLUMN (7 Cols): DIRECT CONTACT CHANNELS (From Old Design Elevated to Luxury) -->

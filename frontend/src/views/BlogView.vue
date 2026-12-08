@@ -3,40 +3,35 @@
     <!-- Navbar -->
     <Navbar :show-konsultasi="false" :nav-capsule="false" />
 
-    <!-- 1. COMPACT EDITORIAL HEADER: BLOG & INSPIRATION -->
-    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-8 overflow-hidden border-b border-[#C5A265]/25">
+    <!-- 1. COMPACT LUXURY CENTERED HEADER: BLOG & INSPIRATION -->
+    <section class="relative w-full pt-20 sm:pt-24 pb-6 sm:pb-7 overflow-hidden">
       <div class="absolute inset-0 z-0">
         <img
           :src="HeroBg"
           alt="Blog Wedding Background"
-          class="w-full h-full object-cover object-center opacity-70"
+          class="w-full h-full object-cover object-center opacity-35"
         />
-        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/75 via-[#161210]/55 to-[#161210]/95"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#161210]/95 via-[#161210]/70 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/75 to-[#161210]"></div>
       </div>
 
-      <div class="absolute top-[68px] sm:top-[76px] left-0 right-0 h-[1px] bg-[#C5A265]/20 z-20 pointer-events-none"></div>
+      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] text-white font-normal tracking-tight mb-2 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          Wedding Inspiration &amp; Articles
+        </h1>
 
-      <div class="relative z-20 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div class="max-w-xl">
-          <div class="inline-flex items-center gap-2.5 mb-2">
-            <span class="w-6 sm:w-8 h-[1px] bg-[#C5A265]"></span>
-            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C5A265] font-semibold">
-              OUR BLOG
-            </span>
-          </div>
+        <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-xl mx-auto mb-4">
+          Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda.
+        </p>
 
-          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[38px] text-white font-normal tracking-tight mb-1.5 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
-            Wedding Inspiration &amp; Articles
-          </h1>
-
-          <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
-            Temukan inspirasi tren dekorasi, panduan susunan acara, dan tips kuliner pernikahan impian Anda.
-          </p>
+        <!-- Subtle Gold Diamond Divider -->
+        <div class="flex items-center justify-center gap-3 mb-4">
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-[#C5A265]/80"></span>
+          <span class="w-1.5 h-1.5 rotate-45 border border-[#C5A265]"></span>
+          <span class="w-12 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-[#C5A265]/80"></span>
         </div>
 
         <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           <button
             v-for="tab in categories"
             :key="tab.value"
@@ -46,7 +41,7 @@
             :class="[
               activeCategory === tab.value
                 ? 'bg-[#700B11] text-white border border-[#8C1B25] shadow-[0_4px_14px_rgba(112,11,17,0.45)]'
-                : 'bg-[#161210]/60 text-stone-300 border border-white/20 hover:border-[#C5A265]/60 hover:text-white'
+                : 'bg-[#211A16]/80 text-stone-300 border border-white/15 hover:border-[#C5A265]/60 hover:text-white'
             ]"
           >
             {{ tab.label }}
@@ -56,7 +51,7 @@
     </section>
 
     <!-- 2. ARTICLES GRID SECTION -->
-    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-16 sm:pb-20">
+    <section class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 sm:pb-20">
       <!-- 3-Column Responsive Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <article
