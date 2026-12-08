@@ -533,9 +533,7 @@
     <SampulSelfDesign />
 
     <!-- 6.8 KALENDER KETERSEDIAAN TANGGAL (Terhubung Admin Dashboard) -->
-    <div class="bg-[#161210] pt-12 sm:pt-16">
-      <AvailabilityCalendar :show-category-selector="true" />
-    </div>
+    <HomeCalendarSection />
 
     <!-- 7. BLOG UPDATES ("ARTIKEL TERBARU") -->
     <section v-if="appearance.style.showBlog !== false" class="py-12 sm:py-16 lg:py-20 bg-[#151314]">
@@ -638,7 +636,7 @@ import blog1Img from "../assets/blog-1.jpg";
 import blog2Img from "../assets/blog-2.jpg";
 import blog3Img from "../assets/blog-3.jpg";
 import SampulSelfDesign from "./selfdesign/sampul.vue";
-import AvailabilityCalendar from "../components/common/AvailabilityCalendar.vue";
+import HomeCalendarSection from "../components/common/HomeCalendarSection.vue";
 
 const whatsappNumber = ref("6281234567890");
 const whatsappUrl = computed(
