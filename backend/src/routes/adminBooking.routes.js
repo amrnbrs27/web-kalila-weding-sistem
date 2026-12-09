@@ -21,6 +21,7 @@ const {
   updateBookingTotalPrice,
   updateBookingDetails,
   recordRefund,
+  deleteBooking,
 } = require('../controllers/adminBooking.controller');
 
 const router = express.Router();
@@ -35,6 +36,7 @@ router.patch('/:id/status', validate(updateBookingStatusSchema), updateBookingSt
 router.patch('/:id/settlement', validate(recordSettlementSchema), recordSettlement);
 router.patch('/:id/total', validate(updateBookingTotalPriceSchema), updateBookingTotalPrice);
 router.post('/:id/refund', validate(recordRefundSchema), recordRefund);
+router.delete('/:id', deleteBooking);
 
 module.exports = router;
 

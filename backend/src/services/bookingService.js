@@ -1080,6 +1080,25 @@ async function recordRefund(id, data, adminId) {
   });
 }
 
+async function deleteAdminBooking(id) {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  const booking = await Booking.findById(id);
+  if (!booking) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  await Payment.deleteMany({ booking: id });
+  await Booking.deleteOne({ _id: id });
+
+  return {
+    deletedId: id,
+    bookingNumber: booking.bookingNumber,
+  };
+}
+
 module.exports = {
   createCustomerBooking,
   getCustomerBookings,
@@ -1092,6 +1111,7 @@ module.exports = {
   updateBookingTotalPrice,
   updateBookingDetails,
   recordRefund,
+  deleteAdminBooking,
   validateCategoryFormData,
   formatCustomerBookingResponse,
   saveBookingWithRetry,

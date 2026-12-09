@@ -122,9 +122,10 @@ const unconfirmedBookings = computed(() => {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 });
 
-// State Riwayat Pesanan (Selesai)
+// State Riwayat Pesanan (Selesai & Dibatalkan)
 const showOrderHistory = ref(false);
 const historySearchQuery = ref('');
+const historyFilterTab = ref('semua'); // 'semua' | 'selesai' | 'dibatalkan'
 
 // Helper cek apakah tanggal acara sudah lewat dari hari ini
 const getTodayStr = () => {
@@ -140,11 +141,11 @@ const isPastEvent = (eventDate) => {
   return eventDate < getTodayStr();
 };
 
-// Filtered Bookings (Daftar Pesanan Terkonfirmasi & Aktif - secara default menyembunyikan yang sudah Selesai dan yang masih Belum Terkonfirmasi)
+// Filtered Bookings (Daftar Pesanan Terkonfirmasi & Aktif - secara default menyembunyikan yang sudah Selesai, Dibatalkan, dan Belum Terkonfirmasi)
 const filteredBookings = computed(() => {
   return bookings.value.filter((b) => {
-    // Jika filter status = 'all', tampilkan pesanan yang sudah dikonfirmasi/aktif (belum terkonfirmasi ada di panel Pesanan Masuk di atas, selesai ada di Riwayat)
-    if (selectedStatus.value === 'all' && (b.status === 'selesai' || b.status === 'menunggu_dp' || b.status === 'menunggu_verifikasi')) {
+    // Jika filter status = 'all', tampilkan pesanan yang sudah dikonfirmasi/aktif (belum terkonfirmasi ada di panel atas, selesai & dibatalkan ada di Riwayat)
+    if (selectedStatus.value === 'all' && (b.status === 'selesai' || b.status === 'dibatalkan' || b.status === 'menunggu_dp' || b.status === 'menunggu_verifikasi')) {
       return false;
     }
     // Kategori
@@ -182,11 +183,13 @@ const filteredBookings = computed(() => {
   });
 });
 
-// Daftar Riwayat Pesanan (Pesanan yang sudah Selesai)
+// Daftar Riwayat Pesanan (Pesanan yang sudah Selesai atau Dibatalkan)
 const completedBookings = computed(() => {
   return bookings.value
     .filter((b) => {
-      if (b.status !== 'selesai') return false;
+      if (b.status !== 'selesai' && b.status !== 'dibatalkan') return false;
+      if (historyFilterTab.value === 'selesai' && b.status !== 'selesai') return false;
+      if (historyFilterTab.value === 'dibatalkan' && b.status !== 'dibatalkan') return false;
       if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) return false;
       if (historySearchQuery.value.trim()) {
         const q = historySearchQuery.value.toLowerCase().trim();
@@ -200,6 +203,34 @@ const completedBookings = computed(() => {
     })
     .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
 });
+
+const deletingOrderId = ref('');
+const deleteOrderPermanently = async (b) => {
+  const targetId = b?._id || b?.id;
+  if (!targetId) return;
+  if (!confirm(`Hapus permanen pesanan ${b.id} (${b.customer?.name}) dari database MongoDB?\n\nData pesanan dan catatan pembayarannya akan dihapus permanen dan tidak bisa dikembalikan.`)) {
+    return;
+  }
+
+  deletingOrderId.value = targetId;
+  try {
+    if (b._id) {
+      await bookingService.deleteBooking(b._id);
+    }
+    showToast(`Pesanan ${b.id} berhasil dihapus permanen dari database.`);
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      isDetailModalOpen.value = false;
+      activeDetailBooking.value = null;
+    }
+    await fetchBookings();
+    emit('order-updated');
+  } catch (err) {
+    const errMsg = err?.response?.data?.message || err?.message || 'Gagal menghapus pesanan.';
+    showToast(errMsg, 'error');
+  } finally {
+    deletingOrderId.value = '';
+  }
+};
 
 // Format Helper
 const formatRupiah = (val) => {
@@ -1866,6 +1897,14 @@ onMounted(async () => {
                   >
                     Batal
                   </button>
+                  <button
+                    class="btn-action danger"
+                    title="Hapus Pesanan Permanen dari Database"
+                    :disabled="deletingOrderId === (b._id || b.id)"
+                    @click="deleteOrderPermanently(b)"
+                  >
+                    {{ deletingOrderId === (b._id || b.id) ? '...' : '🗑️ Hapus' }}
+                  </button>
                 </div>
               </td>
             </tr>
@@ -1979,18 +2018,44 @@ onMounted(async () => {
             <span>{{ showOrderHistory ? 'Sembunyikan Riwayat Pesanan' : 'Riwayat Pesanan' }}</span>
           </span>
           <span class="history-btn-right">
-            <span class="history-count-pill">{{ completedBookings.length }} Selesai</span>
+            <span class="history-count-pill">{{ stats.selesai }} Selesai • {{ stats.dibatalkan }} Dibatalkan</span>
             <span class="history-chevron">{{ showOrderHistory ? '▲' : '▼' }}</span>
           </span>
         </button>
       </div>
 
-      <!-- PANEL DAFTAR RIWAYAT PESANAN YANG SUDAH SELESAI -->
+      <!-- PANEL DAFTAR RIWAYAT PESANAN (SELESAI & DIBATALKAN) -->
       <div v-if="showOrderHistory" class="panel table-panel history-panel">
         <div class="history-panel-header">
           <div>
-            <h3>📜 Riwayat Pesanan Selesai</h3>
-            <p>Daftar seluruh pesanan yang acaranya telah terlaksana dan ditandai selesai.</p>
+            <h3>📜 Riwayat Pesanan (Selesai &amp; Dibatalkan)</h3>
+            <p>Daftar seluruh pesanan yang telah selesai terlaksana maupun yang dibatalkan. Anda juga dapat menghapus data secara permanen.</p>
+            <div class="history-filter-tabs" style="display: flex; gap: 8px; margin-top: 10px;">
+              <button
+                type="button"
+                class="tab-btn"
+                :class="{ active: historyFilterTab === 'semua' }"
+                @click="historyFilterTab = 'semua'"
+              >
+                Semua ({{ stats.selesai + stats.dibatalkan }})
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                :class="{ active: historyFilterTab === 'selesai' }"
+                @click="historyFilterTab = 'selesai'"
+              >
+                ✓ Selesai ({{ stats.selesai }})
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                :class="{ active: historyFilterTab === 'dibatalkan' }"
+                @click="historyFilterTab = 'dibatalkan'"
+              >
+                ✕ Dibatalkan ({{ stats.dibatalkan }})
+              </button>
+            </div>
           </div>
           <div class="search-input-wrap history-search">
             <span class="search-icon">🔍</span>
@@ -2004,8 +2069,8 @@ onMounted(async () => {
         </div>
 
         <div v-if="!completedBookings.length" class="history-empty-state">
-          <p>Belum ada pesanan yang ditandai selesai.</p>
-          <small>Klik tombol <strong>✓ Selesai</strong> pada daftar pesanan di atas untuk memindahkan pesanan yang sudah terlaksana ke riwayat ini.</small>
+          <p>Belum ada pesanan selesai atau dibatalkan.</p>
+          <small>Pesanan yang ditandai <strong>✓ Selesai</strong> atau <strong>Dibatalkan</strong> akan otomatis masuk ke riwayat ini.</small>
         </div>
 
         <div v-else class="table-wrapper">
@@ -2065,7 +2130,9 @@ onMounted(async () => {
                 </td>
                 <td>
                   <div class="status-stack">
-                    <span class="status-badge selesai">✓ Selesai</span>
+                    <span class="status-badge" :class="hb.status">
+                      {{ hb.status === 'selesai' ? '✓ Selesai' : '✕ Dibatalkan' }}
+                    </span>
                     <span class="payment-badge" :class="hb.paymentStatus">{{ paymentLabel(hb.paymentStatus) }}</span>
                   </div>
                 </td>
@@ -2074,6 +2141,14 @@ onMounted(async () => {
                     <button class="btn-action primary" @click="openDetailModal(hb)">Detail</button>
                     <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(hb)">✏️ Edit</button>
                     <button class="btn-action" title="Cetak Invoice" @click="openInvoiceModal(hb)">🖨️ Invoice</button>
+                    <button
+                      class="btn-action danger"
+                      title="Hapus Pesanan Permanen dari Database"
+                      :disabled="deletingOrderId === (hb._id || hb.id)"
+                      @click="deleteOrderPermanently(hb)"
+                    >
+                      {{ deletingOrderId === (hb._id || hb.id) ? '...' : '🗑️ Hapus' }}
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -2452,6 +2527,14 @@ onMounted(async () => {
               @click="openCancelModal(activeDetailBooking)"
             >
               Batalkan Pesanan
+            </button>
+            <button
+              type="button"
+              class="btn-danger"
+              :disabled="deletingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              @click="deleteOrderPermanently(activeDetailBooking)"
+            >
+              {{ deletingOrderId === (activeDetailBooking._id || activeDetailBooking.id) ? 'Menghapus...' : '🗑️ Hapus Pesanan' }}
             </button>
             <button class="btn-secondary" @click="isDetailModalOpen = false">
               Tutup

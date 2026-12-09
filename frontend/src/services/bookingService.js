@@ -85,6 +85,14 @@ export const bookingService = {
   },
 
   /**
+   * Menghapus pesanan secara permanen dari MongoDB
+   */
+  async deleteBooking(id) {
+    const res = await api.delete(`/admin/bookings/${id}`);
+    return res.data;
+  },
+
+  /**
    * Mencatat pengembalian dana (refund)
    */
   async recordRefund(id, payload) {
