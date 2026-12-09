@@ -42,7 +42,7 @@ const selectedStatus = ref('all'); // 'all' | 'menunggu_dp' | 'terkonfirmasi' | 
 const selectedPayment = ref('all'); // 'all' | 'belum_dp' | 'dp_dibayar' | 'lunas'
 const searchQuery = ref('');
 const filterDate = ref('');
-const sortBy = ref('terbaru'); // 'terbaru' | 'tanggal_asc' | 'tanggal_desc'
+const sortBy = ref('tanggal_asc'); // 'tanggal_asc' | 'tanggal_desc' | 'terbaru'
 const viewMode = ref('table'); // 'table' | 'grid'
 
 // Data Pesanan (Dari Database MongoDB)
@@ -115,11 +115,29 @@ const stats = computed(() => {
   };
 });
 
+const ITEMS_PER_PAGE = 5;
+const incomingPage = ref(1);
+const ordersPage = ref(1);
+const historyPage = ref(1);
+const cancelledPage = ref(1);
+
+const sortByNearestDate = (a, b) => {
+  const dateA = a.eventDate ? new Date(a.eventDate).getTime() : new Date(a.createdAt || 0).getTime();
+  const dateB = b.eventDate ? new Date(b.eventDate).getTime() : new Date(b.createdAt || 0).getTime();
+  return dateA - dateB;
+};
+
 // List Pesanan Masuk Website (Sudah unggah bukti DP, Menunggu Konfirmasi Admin)
 const unconfirmedBookings = computed(() => {
   return bookings.value
     .filter((b) => b.status === 'menunggu_verifikasi')
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    .sort(sortByNearestDate);
+});
+
+const incomingTotalPages = computed(() => Math.max(1, Math.ceil(unconfirmedBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedUnconfirmedBookings = computed(() => {
+  const start = (incomingPage.value - 1) * ITEMS_PER_PAGE;
+  return unconfirmedBookings.value.slice(start, start + ITEMS_PER_PAGE);
 });
 
 // State Riwayat Pesanan (Selesai) & Pesanan Dibatalkan (Terpisah)
@@ -178,10 +196,16 @@ const filteredBookings = computed(() => {
     }
     return true;
   }).sort((a, b) => {
-    if (sortBy.value === 'tanggal_asc') return new Date(a.eventDate) - new Date(b.eventDate);
-    if (sortBy.value === 'tanggal_desc') return new Date(b.eventDate) - new Date(a.eventDate);
+    if (sortBy.value === 'tanggal_asc') return sortByNearestDate(a, b);
+    if (sortBy.value === 'tanggal_desc') return sortByNearestDate(b, a);
     return new Date(b.createdAt) - new Date(a.createdAt);
   });
+});
+
+const ordersTotalPages = computed(() => Math.max(1, Math.ceil(filteredBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedFilteredBookings = computed(() => {
+  const start = (ordersPage.value - 1) * ITEMS_PER_PAGE;
+  return filteredBookings.value.slice(start, start + ITEMS_PER_PAGE);
 });
 
 // Daftar Riwayat Pesanan (Khusus Pesanan Selesai)
@@ -200,7 +224,13 @@ const completedBookings = computed(() => {
       }
       return true;
     })
-    .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
+    .sort(sortByNearestDate);
+});
+
+const historyTotalPages = computed(() => Math.max(1, Math.ceil(completedBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedCompletedBookings = computed(() => {
+  const start = (historyPage.value - 1) * ITEMS_PER_PAGE;
+  return completedBookings.value.slice(start, start + ITEMS_PER_PAGE);
 });
 
 // Daftar Pesanan Dibatalkan (List Terpisah setelah Riwayat Pesanan)
@@ -219,7 +249,35 @@ const cancelledBookings = computed(() => {
       }
       return true;
     })
-    .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
+    .sort(sortByNearestDate);
+});
+
+const cancelledTotalPages = computed(() => Math.max(1, Math.ceil(cancelledBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedCancelledBookings = computed(() => {
+  const start = (cancelledPage.value - 1) * ITEMS_PER_PAGE;
+  return cancelledBookings.value.slice(start, start + ITEMS_PER_PAGE);
+});
+
+watch([selectedCategory, selectedStatus, selectedPayment, filterDate, searchQuery, sortBy], () => {
+  ordersPage.value = 1;
+});
+watch([selectedCategory, historySearchQuery], () => {
+  historyPage.value = 1;
+});
+watch([selectedCategory, cancelledSearchQuery], () => {
+  cancelledPage.value = 1;
+});
+watch(incomingTotalPages, (maxP) => {
+  if (incomingPage.value > maxP) incomingPage.value = maxP;
+});
+watch(ordersTotalPages, (maxP) => {
+  if (ordersPage.value > maxP) ordersPage.value = maxP;
+});
+watch(historyTotalPages, (maxP) => {
+  if (historyPage.value > maxP) historyPage.value = maxP;
+});
+watch(cancelledTotalPages, (maxP) => {
+  if (cancelledPage.value > maxP) cancelledPage.value = maxP;
 });
 
 const deletingOrderId = ref('');
@@ -1590,7 +1648,7 @@ onMounted(async () => {
 
       <div class="incoming-cards-list">
         <div
-          v-for="item in unconfirmedBookings"
+          v-for="item in paginatedUnconfirmedBookings"
           :key="'inc-' + item.id"
           class="incoming-order-card"
           :class="{ 'ready-confirm': item.status === 'menunggu_verifikasi' }"
@@ -1647,6 +1705,18 @@ onMounted(async () => {
               Detail ➔
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Pagination Panah Kiri/Kanan Pesanan Masuk -->
+      <div v-if="unconfirmedBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+        <span class="pagination-info">
+          Menampilkan {{ (incomingPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(incomingPage * ITEMS_PER_PAGE, unconfirmedBookings.length) }} dari {{ unconfirmedBookings.length }} pesanan masuk
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="incomingPage <= 1" @click="incomingPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ incomingPage }} / {{ incomingTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="incomingPage >= incomingTotalPages" @click="incomingPage++" title="Selanjutnya">›</button>
         </div>
       </div>
     </section>
@@ -1775,7 +1845,7 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr
-              v-for="b in filteredBookings"
+              v-for="b in paginatedFilteredBookings"
               :key="b.id"
               class="clickable-row order-row"
               title="Klik baris untuk membuka detail pesanan"
@@ -1929,13 +1999,26 @@ onMounted(async () => {
           </tbody>
         </table>
       </div>
+
+      <!-- Pagination Panah Kiri/Kanan List Pesanan (Table) -->
+      <div v-if="filteredBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+        <span class="pagination-info">
+          Menampilkan {{ (ordersPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(ordersPage * ITEMS_PER_PAGE, filteredBookings.length) }} dari {{ filteredBookings.length }} pesanan
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage <= 1" @click="ordersPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ ordersPage }} / {{ ordersTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage >= ordersTotalPages" @click="ordersPage++" title="Selanjutnya">›</button>
+        </div>
+      </div>
     </div>
 
     <!-- DATA DISPLAY: GRID CARDS VIEW -->
-    <div v-else class="orders-grid">
-      <article
-        v-for="b in filteredBookings"
-        :key="b.id"
+    <div v-else>
+      <div class="orders-grid">
+        <article
+          v-for="b in paginatedFilteredBookings"
+          :key="b.id"
         class="order-card"
         :class="b.status"
       >
@@ -2028,6 +2111,19 @@ onMounted(async () => {
           </button>
         </div>
       </article>
+      </div>
+
+      <!-- Pagination Panah Kiri/Kanan List Pesanan (Grid) -->
+      <div v-if="filteredBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar" style="margin-top: 14px;">
+        <span class="pagination-info">
+          Menampilkan {{ (ordersPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(ordersPage * ITEMS_PER_PAGE, filteredBookings.length) }} dari {{ filteredBookings.length }} pesanan
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage <= 1" @click="ordersPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ ordersPage }} / {{ ordersTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage >= ordersTotalPages" @click="ordersPage++" title="Selanjutnya">›</button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== TOMBOL & PANEL RIWAYAT PESANAN SELESAI ==================== -->
@@ -2088,7 +2184,7 @@ onMounted(async () => {
             </thead>
             <tbody>
               <tr
-                v-for="hb in completedBookings"
+                v-for="hb in paginatedCompletedBookings"
                 :key="hb.id"
                 class="clickable-row order-row history-row"
                 @click="openDetailModal(hb)"
@@ -2155,6 +2251,18 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
+
+        <!-- Pagination Panah Kiri/Kanan Riwayat Pesanan -->
+        <div v-if="completedBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+          <span class="pagination-info">
+            Menampilkan {{ (historyPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(historyPage * ITEMS_PER_PAGE, completedBookings.length) }} dari {{ completedBookings.length }} riwayat
+          </span>
+          <div class="pagination-arrows">
+            <button type="button" class="btn-page-arrow" :disabled="historyPage <= 1" @click="historyPage--" title="Sebelumnya">‹</button>
+            <span class="page-indicator">{{ historyPage }} / {{ historyTotalPages }}</span>
+            <button type="button" class="btn-page-arrow" :disabled="historyPage >= historyTotalPages" @click="historyPage++" title="Selanjutnya">›</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2215,7 +2323,7 @@ onMounted(async () => {
             </thead>
             <tbody>
               <tr
-                v-for="cb in cancelledBookings"
+                v-for="cb in paginatedCancelledBookings"
                 :key="'cancel-' + cb.id"
                 class="clickable-row order-row history-row"
                 @click="openDetailModal(cb)"
@@ -2277,6 +2385,18 @@ onMounted(async () => {
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- Pagination Panah Kiri/Kanan Pesanan Dibatalkan -->
+        <div v-if="cancelledBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+          <span class="pagination-info">
+            Menampilkan {{ (cancelledPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(cancelledPage * ITEMS_PER_PAGE, cancelledBookings.length) }} dari {{ cancelledBookings.length }} pesanan dibatalkan
+          </span>
+          <div class="pagination-arrows">
+            <button type="button" class="btn-page-arrow" :disabled="cancelledPage <= 1" @click="cancelledPage--" title="Sebelumnya">‹</button>
+            <span class="page-indicator">{{ cancelledPage }} / {{ cancelledTotalPages }}</span>
+            <button type="button" class="btn-page-arrow" :disabled="cancelledPage >= cancelledTotalPages" @click="cancelledPage++" title="Selanjutnya">›</button>
+          </div>
         </div>
       </div>
     </div>
@@ -4494,6 +4614,66 @@ tr:hover td {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.list-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0 0 12px 12px;
+}
+
+.pagination-info {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pagination-arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-page-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-page-arrow:hover:not(:disabled) {
+  background: #8b1e2f;
+  color: #ffffff;
+  border-color: #8b1e2f;
+}
+
+.btn-page-arrow:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-indicator {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  min-width: 48px;
+  text-align: center;
 }
 .status-badge.berlangsung { background: #e0f2fe; color: #0369a1; }
 .status-badge.selesai { background: #f1f5f9; color: #475569; }
