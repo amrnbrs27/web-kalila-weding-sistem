@@ -176,17 +176,15 @@
             </p>
           </div>
 
-          <!-- CTA Consultation via WhatsApp -->
+          <!-- CTA Consultation -> Contact Us -->
           <div class="flex flex-col sm:flex-row items-center gap-3 pt-5 border-t border-white/10">
-            <a
-              :href="getConsultUrl(selectedArticle)"
-              target="_blank"
-              rel="noopener noreferrer"
+            <router-link
+              to="/kontak"
               class="w-full sm:flex-1 py-3 px-5 rounded-full bg-[#700B11] hover:bg-[#851019] text-white text-xs sm:text-sm font-medium text-center transition-all shadow-md flex items-center justify-center gap-2 group cursor-pointer border border-[#941A29]/60"
             >
-              <span>Konsultasikan Konsep Ini via WhatsApp</span>
+              <span>Konsultasikan Konsep Ini</span>
               <span class="transition-transform group-hover:translate-x-1">→</span>
-            </a>
+            </router-link>
 
             <button
               type="button"

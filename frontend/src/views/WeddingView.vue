@@ -205,14 +205,12 @@
 
         <!-- Action Buttons -->
         <div class="flex items-center gap-3 pt-5 mt-4 border-t border-white/10 shrink-0">
-          <a
-            :href="getConsultUrl(selectedPackage)"
-            target="_blank"
-            rel="noopener noreferrer"
+          <router-link
+            to="/kontak"
             class="flex-1 py-2.5 px-4 rounded-xl border border-[#C5A265] text-[#C5A265] hover:bg-[#C5A265]/10 text-xs sm:text-sm font-medium text-center transition-colors"
           >
-            Konsultasi WhatsApp
-          </a>
+            Konsultasi Sekarang
+          </router-link>
           <button
             @click="handleOrder(selectedPackage); selectedPackage = null"
             class="flex-1 py-2.5 px-4 rounded-xl bg-[#700B11] hover:bg-[#881219] text-white text-xs sm:text-sm font-medium text-center transition-colors shadow-lg cursor-pointer"

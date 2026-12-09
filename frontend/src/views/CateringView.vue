@@ -216,14 +216,12 @@
 
         <!-- Action Buttons -->
         <div class="flex items-center gap-3 pt-4 border-t border-white/10">
-          <a
-            :href="getConsultUrl(selectedPackage)"
-            target="_blank"
-            rel="noopener noreferrer"
+          <router-link
+            to="/kontak"
             class="flex-1 py-2.5 px-4 rounded-xl border border-[#C5A265] text-[#C5A265] hover:bg-[#C5A265]/10 text-xs sm:text-sm font-medium text-center transition-colors"
           >
-            Konsultasi WhatsApp
-          </a>
+            Konsultasi Sekarang
+          </router-link>
           <button
             v-if="selectedPackage.cateringType !== 'stall'"
             @click="handleOrder(selectedPackage); selectedPackage = null"

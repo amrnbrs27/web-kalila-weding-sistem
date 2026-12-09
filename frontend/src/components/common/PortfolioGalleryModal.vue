@@ -34,16 +34,14 @@
         </div>
 
         <div class="flex items-center gap-2.5">
-          <a
+          <router-link
             v-if="consultUrl"
-            :href="consultUrl"
-            target="_blank"
-            rel="noopener noreferrer"
+            to="/kontak"
             class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#700B11] hover:bg-[#881219] text-white border border-[#8C1B25] text-xs font-medium transition-all shadow-[0_4px_14px_rgba(112,11,17,0.45)]"
           >
             <span>Konsultasi Konsep Ini</span>
             <span>→</span>
-          </a>
+          </router-link>
 
           <button
             type="button"

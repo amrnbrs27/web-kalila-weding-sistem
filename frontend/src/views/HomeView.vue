@@ -60,11 +60,13 @@
         <!-- CTA Buttons -->
         <div class="flex flex-row items-center justify-center gap-3.5 sm:gap-4">
           <!-- Button 1: Warm Gold / Champagne -->
-          <a
-            :href="primaryCtaHref"
+          <component
+            :is="primaryCtaIsExternal ? 'a' : 'router-link'"
+            :href="primaryCtaIsExternal ? primaryCtaHref : undefined"
+            :to="!primaryCtaIsExternal ? primaryCtaHref : undefined"
             :target="primaryCtaIsExternal ? '_blank' : undefined"
             :rel="primaryCtaIsExternal ? 'noopener noreferrer' : undefined"
-            aria-label="Konsultasi sekarang via WhatsApp"
+            aria-label="Konsultasi sekarang"
             :class="[
               appearance.style.buttonRadius === 'rounded' ? 'rounded-xl' : 'rounded-full',
               'inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 text-[#111111] text-xs sm:text-[13px] font-semibold tracking-wide transition-all shadow-[0_4px_18px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 hover:brightness-110'
@@ -75,7 +77,7 @@
             <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
-          </a>
+          </component>
 
           <!-- Button 2: Semi-Transparent Glass with White Border & Right Arrow -->
           <router-link
@@ -759,7 +761,7 @@ const appearance = ref({
   },
 });
 
-const primaryCtaHref = computed(() => appearance.value.hero.primaryBtnLink || whatsappUrl.value);
+const primaryCtaHref = computed(() => appearance.value.hero.primaryBtnLink || "/kontak");
 const primaryCtaIsExternal = computed(() => {
   const href = primaryCtaHref.value || "";
   return href.startsWith("http://") || href.startsWith("https://");
