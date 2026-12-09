@@ -4169,13 +4169,17 @@ onMounted(async () => {
     </div>
 
     <!-- ==================== MODAL SPK (SURAT PERINTAH KERJA) ==================== -->
-    <div v-if="isSpkModalOpen && activeSpkBooking" class="invoice-modal-backdrop" @click.self="isSpkModalOpen = false">
-      <div class="invoice-modal-box spk-modal-box">
-        <div class="invoice-top-actions no-print">
-          <div class="inv-top-left">
-            <span class="inv-badge-title">📋 Surat Perintah Kerja (SPK) — {{ activeSpkBooking.id }}</span>
+    <div v-if="isSpkModalOpen && activeSpkBooking" class="modal-backdrop invoice-modal-backdrop" @click.self="isSpkModalOpen = false">
+      <div class="modal-box invoice-modal-box spk-modal-box">
+        <div class="invoice-modal-topbar no-print">
+          <div class="topbar-left-meta">
+            <div class="meta-badge-row">
+              <span class="meta-tag-official">📋 SURAT PERINTAH KERJA (SPK)</span>
+            </div>
+            <h3>Pratinjau SPK — {{ activeSpkBooking.id }}</h3>
+            <p>Instruksi kerja tim lapangan ({{ activeSpkBooking.category === 'dekor' ? 'Dekorasi' : activeSpkBooking.category === 'catering' ? 'Catering' : 'Wedding' }}).</p>
           </div>
-          <div class="inv-top-buttons">
+          <div class="topbar-actions">
             <button type="button" class="btn-print-now" @click="printSpk">
               <span>🖨️ Unduh PDF / Cetak SPK</span>
             </button>
@@ -6989,6 +6993,8 @@ tr:hover td {
   color: #1e293b;
   padding: 32px 36px;
   font-family: 'Inter', system-ui, sans-serif;
+  overflow-y: auto;
+  flex: 1;
 }
 .spk-header {
   display: flex;
