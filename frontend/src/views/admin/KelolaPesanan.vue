@@ -460,6 +460,92 @@ const printInvoice = () => {
   }, 120);
 };
 
+// ==================== MODAL SPK (SURAT PERINTAH KERJA) ====================
+const isSpkModalOpen = ref(false);
+const activeSpkBooking = ref(null);
+
+const openSpkModal = (b) => {
+  if (!b) return;
+  activeSpkBooking.value = b;
+  isSpkModalOpen.value = true;
+};
+
+const printSpk = () => {
+  setTimeout(() => {
+    window.print();
+  }, 120);
+};
+
+// Gambar dekorasi hanya untuk non-catering (Dekorasi & Wedding); Catering tidak ada gambar apapun
+const spkDecorImage = computed(() => {
+  const b = activeSpkBooking.value;
+  if (!b || b.category === 'catering') return '';
+  return b.formData?.decorImage || b.design?.pngUrl || '';
+});
+
+const spkPackageItems = computed(() => {
+  const b = activeSpkBooking.value;
+  if (!b) return [];
+  const fd = b.formData || {};
+  const lines = [];
+
+  if (b.category === 'catering') {
+    const stallList = Array.isArray(fd.stallItems) ? fd.stallItems : [];
+    const hasStalls = stallList.length > 0;
+    const hasPrasmanan = Boolean(
+      fd.prasmananPackageName ||
+      fd.prasmananPortions ||
+      fd.prasmananPrice !== undefined ||
+      !hasStalls
+    );
+    if (hasPrasmanan) {
+      const pName = fd.prasmananPackageName || b.package?.name || 'Paket Prasmanan / Catering';
+      const pPax = fd.prasmananPortions || b.guestCount || '-';
+      lines.push(`Prasmanan: ${pName} (${pPax} Pax)`);
+    }
+    if (hasStalls) {
+      stallList.forEach((st, idx) => {
+        lines.push(`Stall ${idx + 1}: ${st.packageName || 'Paket Stall'} (${st.portions || '-'} Pax)`);
+      });
+    }
+  } else {
+    if (b.package?.name) {
+      lines.push(`Paket Utama: ${b.package.name}`);
+    }
+    if (fd.concept || fd.theme) {
+      lines.push(`Konsep / Tema Dekorasi: ${fd.concept || fd.theme}`);
+    }
+    if (fd.decorArea) {
+      lines.push(`Ukuran / Area Dekorasi: ${fd.decorArea}`);
+    }
+    if (fd.colorTone) {
+      lines.push(`Nuansa Warna: ${fd.colorTone}`);
+    }
+    if (b.category === 'wedding' && b.guestCount) {
+      lines.push(`Estimasi Tamu: ${b.guestCount} Pax`);
+    }
+  }
+
+  if (Array.isArray(b.package?.items) && b.package.items.length > 0) {
+    b.package.items.forEach((item) => {
+      const text = typeof item === 'string' ? item : item?.name || item?.title || '';
+      if (text && text.trim()) lines.push(text.trim());
+    });
+  } else if (b.package?.description) {
+    String(b.package.description)
+      .split(/\r?\n|•|;/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((s) => lines.push(s));
+  }
+
+  if (lines.length === 0) {
+    lines.push(b.package?.name || 'Sesuai rincian paket pesanan');
+  }
+
+  return lines;
+});
+
 // Susun baris item invoice terpisah (memisahkan Prasmanan, masing-masing Paket Stall, maupun Dekor/Wedding)
 const invoiceLineItems = computed(() => {
   const b = activeInvoiceBooking.value;
@@ -2052,6 +2138,9 @@ onMounted(async () => {
                   <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
                     ✏️ Edit
                   </button>
+                  <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(b)">
+                    📋 SPK
+                  </button>
                   <button
                     v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
                     class="btn-action complete"
@@ -2177,6 +2266,9 @@ onMounted(async () => {
           </button>
           <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
             ✏️ Edit
+          </button>
+          <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(b)">
+            📋 SPK
           </button>
           <button
             v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
@@ -2330,6 +2422,7 @@ onMounted(async () => {
                   <div class="action-btn-group">
                     <button class="btn-action primary" @click="openDetailModal(hb)">Detail</button>
                     <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(hb)">✏️ Edit</button>
+                    <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(hb)">📋 SPK</button>
                     <button class="btn-action" title="Cetak Invoice" @click="openInvoiceModal(hb)">🖨️ Invoice</button>
                     <button
                       class="btn-action danger"
@@ -4069,6 +4162,104 @@ onMounted(async () => {
                 <span v-else>{{ invoiceForm.signerRole }}</span>
                 <small class="sig-nip">{{ invoiceForm.signerNip }}</small>
               </div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL SPK (SURAT PERINTAH KERJA) ==================== -->
+    <div v-if="isSpkModalOpen && activeSpkBooking" class="invoice-modal-backdrop" @click.self="isSpkModalOpen = false">
+      <div class="invoice-modal-box spk-modal-box">
+        <div class="invoice-top-actions no-print">
+          <div class="inv-top-left">
+            <span class="inv-badge-title">📋 Surat Perintah Kerja (SPK) — {{ activeSpkBooking.id }}</span>
+          </div>
+          <div class="inv-top-buttons">
+            <button type="button" class="btn-print-now" @click="printSpk">
+              <span>🖨️ Unduh PDF / Cetak SPK</span>
+            </button>
+            <button type="button" class="btn-close-invoice" @click="isSpkModalOpen = false">
+              ✕ Tutup
+            </button>
+          </div>
+        </div>
+
+        <div id="printable-spk-content" class="spk-paper-sheet">
+          <header class="spk-header">
+            <div class="spk-brand">
+              <img :src="logoImg" alt="Logo Kalila" class="spk-logo" />
+              <div>
+                <h2 class="spk-company">Kalila Catering &amp; Dekorasi</h2>
+                <p class="spk-subtitle">Dokumen Instruksi Kerja Tim Lapangan</p>
+              </div>
+            </div>
+            <div class="spk-doc-meta">
+              <span class="spk-doc-title">SURAT PERINTAH KERJA (SPK)</span>
+              <span class="spk-code-pill">{{ activeSpkBooking.id }}</span>
+              <span class="spk-cat-pill">
+                {{ activeSpkBooking.category === 'dekor' ? 'DEKORASI' : activeSpkBooking.category === 'catering' ? 'CATERING' : 'WEDDING' }}
+              </span>
+            </div>
+          </header>
+
+          <section class="spk-info-grid">
+            <div class="spk-info-item">
+              <span class="spk-info-label">Nama Pengantin / Acara</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.eventName || activeSpkBooking.customer?.name || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Tanggal Event</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.eventDate || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Lokasi Acara</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.venue || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Pemesan / Kontak</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.customer?.name || '-' }} ({{ activeSpkBooking.customer?.phone || '-' }})</strong>
+            </div>
+          </section>
+
+          <!-- Gambar Dekorasi (Hanya untuk Dekorasi & Wedding; Catering tidak ada gambar apapun) -->
+          <section v-if="activeSpkBooking.category !== 'catering'" class="spk-section">
+            <h4 class="spk-section-title">🖼️ Gambar Dekorasi</h4>
+            <div v-if="spkDecorImage" class="spk-decor-img-box">
+              <img :src="spkDecorImage" alt="Gambar Dekorasi SPK" class="spk-decor-img" />
+            </div>
+            <div v-else class="spk-empty-box">
+              Belum ada gambar dekorasi yang dilampirkan pada pesanan ini.
+            </div>
+          </section>
+
+          <section class="spk-section">
+            <h4 class="spk-section-title">📦 List Isi Paket</h4>
+            <ul class="spk-items-list">
+              <li v-for="(item, idx) in spkPackageItems" :key="idx">
+                <span class="spk-item-num">{{ idx + 1 }}.</span>
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="spk-section">
+            <h4 class="spk-section-title">📝 Catatan</h4>
+            <div class="spk-notes-box">
+              {{ activeSpkBooking.notes || 'Tidak ada catatan tambahan.' }}
+            </div>
+          </section>
+
+          <footer class="spk-footer-sign">
+            <div class="spk-sign-col">
+              <span>Disiapkan Oleh (Admin)</span>
+              <div class="spk-sign-line"></div>
+              <strong>Manajemen Kalila</strong>
+            </div>
+            <div class="spk-sign-col">
+              <span>Diterima Oleh (Tim Lapangan)</span>
+              <div class="spk-sign-line"></div>
+              <strong>Koordinator Lapangan</strong>
             </div>
           </footer>
         </div>
@@ -6736,13 +6927,16 @@ tr:hover td {
     display: none !important;
   }
 
-  /* Tampilkan hanya lembar invoice */
+  /* Tampilkan hanya lembar invoice atau SPK */
   #printable-invoice-content,
-  #printable-invoice-content * {
+  #printable-invoice-content *,
+  #printable-spk-content,
+  #printable-spk-content * {
     visibility: visible;
   }
 
-  #printable-invoice-content {
+  #printable-invoice-content,
+  #printable-spk-content {
     position: fixed;
     left: 0;
     top: 0;
@@ -6775,6 +6969,195 @@ tr:hover td {
     size: A4 portrait;
     margin: 10mm;
   }
+}
+
+/* ==================== SPK (SURAT PERINTAH KERJA) STYLING ==================== */
+.btn-action.spk {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+.btn-action.spk:hover {
+  background: #fde68a;
+  color: #78350f;
+}
+.spk-modal-box {
+  max-width: 820px;
+}
+.spk-paper-sheet {
+  background: #ffffff;
+  color: #1e293b;
+  padding: 32px 36px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.spk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid #0f172a;
+  margin-bottom: 20px;
+}
+.spk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.spk-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.spk-company {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.spk-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+.spk-doc-meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.spk-doc-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #700b11;
+}
+.spk-code-pill {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.spk-cat-pill {
+  font-size: 10px;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.spk-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.spk-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.spk-info-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.spk-info-val {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.spk-section {
+  margin-bottom: 18px;
+}
+.spk-section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.spk-decor-img-box {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #0f172a;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.spk-decor-img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.spk-empty-box {
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #64748b;
+  background: #f8fafc;
+}
+.spk-items-list {
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.spk-items-list li {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+.spk-item-num {
+  font-weight: 700;
+  color: #700b11;
+  min-width: 20px;
+}
+.spk-notes-box {
+  border: 1px solid #e2e8f0;
+  background: #fffbeb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #334155;
+  white-space: pre-wrap;
+}
+.spk-footer-sign {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px dashed #cbd5e1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  text-align: center;
+  font-size: 12px;
+  color: #475569;
+}
+.spk-sign-line {
+  height: 54px;
+  border-bottom: 1px solid #94a3b8;
+  margin: 6px 24px;
 }
 
 
