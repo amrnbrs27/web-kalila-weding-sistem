@@ -463,6 +463,8 @@ const printInvoice = () => {
 // ==================== MODAL SPK (SURAT PERINTAH KERJA) ====================
 const isSpkModalOpen = ref(false);
 const activeSpkBooking = ref(null);
+const spkAttachmentFileInput = ref(null);
+const isUpdatingSpkAttachments = ref(false);
 
 const openSpkModal = (b) => {
   if (!b) return;
@@ -482,6 +484,98 @@ const spkDecorImage = computed(() => {
   if (!b || b.category === 'catering') return '';
   return b.formData?.decorImage || b.design?.pngUrl || '';
 });
+
+const spkAttachments = computed(() => {
+  const list = activeSpkBooking.value?.formData?.spkAttachments;
+  return Array.isArray(list) ? list : [];
+});
+
+const saveSpkAttachments = async (nextAttachments) => {
+  const target = activeSpkBooking.value;
+  if (!target?._id) return;
+  isUpdatingSpkAttachments.value = true;
+  try {
+    const nextFormData = {
+      ...(target.formData || {}),
+      spkAttachments: nextAttachments,
+    };
+    await bookingService.updateBooking(target._id, { formData: nextFormData });
+    target.formData = nextFormData;
+    showToast('Lampiran gambar SPK berhasil diperbarui!');
+    await fetchBookings();
+    const refreshed = rawBookings.value.find((item) => item._id === target._id);
+    if (refreshed) activeSpkBooking.value = refreshed;
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal menyimpan lampiran SPK.', 'error');
+  } finally {
+    isUpdatingSpkAttachments.value = false;
+  }
+};
+
+const compressImageFile = (file, maxDim = 1100, quality = 0.78) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+const handleSpkAttachmentFilesChange = async (event) => {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+  const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+  if (imageFiles.length === 0) {
+    showToast('Harap pilih file gambar (JPG, PNG, atau WebP).', 'error');
+    return;
+  }
+  isUpdatingSpkAttachments.value = true;
+  try {
+    const uploaded = [];
+    for (const file of imageFiles) {
+      const url = await compressImageFile(file);
+      uploaded.push({
+        url,
+        caption: file.name.replace(/\.[^/.]+$/, ''),
+      });
+    }
+    const nextList = [...spkAttachments.value, ...uploaded];
+    await saveSpkAttachments(nextList);
+  } catch {
+    showToast('Gagal memproses gambar lampiran.', 'error');
+  } finally {
+    isUpdatingSpkAttachments.value = false;
+    if (event.target) event.target.value = '';
+  }
+};
+
+const removeSpkAttachment = async (idx) => {
+  const nextList = spkAttachments.value.filter((_, i) => i !== idx);
+  await saveSpkAttachments(nextList);
+};
 
 const spkPackageItems = computed(() => {
   const b = activeSpkBooking.value;
@@ -4254,6 +4348,55 @@ onMounted(async () => {
             </div>
           </section>
 
+          <!-- LAMPIRAN GAMBAR TAMBAHAN (BISA LEBIH DARI 1) -->
+          <section class="spk-section" :class="{ 'no-print': spkAttachments.length === 0 }">
+            <div class="spk-attach-header">
+              <h4 class="spk-section-title" style="margin: 0;">📎 Lampiran Gambar Tambahan ({{ spkAttachments.length }})</h4>
+              <input
+                ref="spkAttachmentFileInput"
+                type="file"
+                accept="image/*"
+                multiple
+                style="display: none;"
+                @change="handleSpkAttachmentFilesChange"
+              />
+              <button
+                type="button"
+                class="btn-spk-upload no-print"
+                :disabled="isUpdatingSpkAttachments"
+                @click="spkAttachmentFileInput?.click()"
+              >
+                {{ isUpdatingSpkAttachments ? 'Mengunggah...' : '+ Tambah Gambar Lampiran' }}
+              </button>
+            </div>
+
+            <div v-if="spkAttachments.length > 0" class="spk-attachments-grid">
+              <div v-for="(att, idx) in spkAttachments" :key="idx" class="spk-attachment-card">
+                <img
+                  :src="att.url"
+                  :alt="att.caption || `Lampiran ${idx + 1}`"
+                  class="spk-attachment-img"
+                  @click="previewFullImage(att.url)"
+                />
+                <div class="spk-attachment-meta">
+                  <span>#{{ idx + 1 }} {{ att.caption || 'Lampiran Lapangan' }}</span>
+                  <button
+                    type="button"
+                    class="btn-spk-del no-print"
+                    title="Hapus Lampiran"
+                    :disabled="isUpdatingSpkAttachments"
+                    @click="removeSpkAttachment(idx)"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else class="spk-empty-box no-print">
+              Belum ada gambar lampiran tambahan. Klik <strong>+ Tambah Gambar Lampiran</strong> untuk mengunggah 1 atau beberapa gambar sekaligus bagi karyawan lapangan.
+            </div>
+          </section>
+
           <footer class="spk-footer-sign">
             <div class="spk-sign-col">
               <span>Disiapkan Oleh (Admin)</span>
@@ -7164,6 +7307,71 @@ tr:hover td {
   height: 54px;
   border-bottom: 1px solid #94a3b8;
   margin: 6px 24px;
+}
+.spk-attach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.btn-spk-upload {
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-spk-upload:hover:not(:disabled) {
+  background: #1e293b;
+}
+.btn-spk-upload:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.spk-attachments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.spk-attachment-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+.spk-attachment-img {
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+  background: #0f172a;
+  cursor: pointer;
+}
+.spk-attachment-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+  border-top: 1px solid #e2e8f0;
+}
+.btn-spk-del {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+.btn-spk-del:hover {
+  transform: scale(1.1);
 }
 
 

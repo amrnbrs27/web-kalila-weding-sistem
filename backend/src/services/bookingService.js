@@ -17,7 +17,7 @@ const { isDateInPast } = require('../utils/dateUtils');
 function validateCategoryFormData(category, guestCount, formData = {}) {
   if (category === 'dekor') {
     for (const key of Object.keys(formData)) {
-      if (key !== 'decorArea' && key !== 'decorImage') {
+      if (key !== 'decorArea' && key !== 'decorImage' && key !== 'selfDesignId' && key !== 'spkAttachments') {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori dekor`, 400);
       }
     }
@@ -32,6 +32,7 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
       'prasmananPrice',
       'prasmananPortions',
       'stallItems',
+      'spkAttachments',
     ];
     for (const key of Object.keys(formData)) {
       if (!allowedCateringKeys.includes(key)) {
@@ -51,7 +52,7 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
       throw new AppError('Jumlah tamu (guestCount) wajib diisi untuk kategori wedding', 400);
     }
     for (const key of Object.keys(formData)) {
-      if (key !== 'additionalNeeds') {
+      if (key !== 'additionalNeeds' && key !== 'spkAttachments') {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori wedding`, 400);
       }
     }
@@ -944,6 +945,32 @@ async function updateBookingDetails(id, data, adminId) {
       if (incoming.additionalNeeds !== undefined && String(incoming.additionalNeeds).trim() !== '') {
         nextFormData.additionalNeeds = String(incoming.additionalNeeds).trim();
       }
+    }
+    if (nextCategory === 'dekor' && incoming.selfDesignId !== undefined && String(incoming.selfDesignId).trim() !== '') {
+      nextFormData.selfDesignId = String(incoming.selfDesignId).trim();
+    } else if (nextCategory === 'dekor' && incoming.selfDesignId === undefined && booking.formData?.selfDesignId) {
+      nextFormData.selfDesignId = booking.formData.selfDesignId;
+    }
+    if (Array.isArray(incoming.spkAttachments)) {
+      const cleanedAttachments = incoming.spkAttachments
+        .map((att) => {
+          if (typeof att === 'string') return { url: att.trim(), caption: '' };
+          return {
+            url: String(att?.url || '').trim(),
+            caption: String(att?.caption || '').trim(),
+          };
+        })
+        .filter((att) => att.url !== '');
+      if (cleanedAttachments.length > 0) {
+        nextFormData.spkAttachments = cleanedAttachments;
+      }
+    } else if (
+      incoming.spkAttachments === undefined &&
+      nextCategory === booking.category &&
+      Array.isArray(booking.formData?.spkAttachments) &&
+      booking.formData.spkAttachments.length > 0
+    ) {
+      nextFormData.spkAttachments = booking.formData.spkAttachments;
     }
   } else if (nextCategory !== booking.category) {
     nextFormData = {};
