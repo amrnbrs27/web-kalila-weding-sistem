@@ -716,6 +716,10 @@ const completingOrderId = ref(null);
 
 const markOrderCompleted = async (b) => {
   if (!b || b.status === 'selesai' || b.status === 'dibatalkan') return;
+  if (!isPastEvent(b.eventDate)) {
+    showToast('Tombol Selesai baru dapat diklik setelah tanggal acara client terlewatkan.', 'error');
+    return;
+  }
   completingOrderId.value = b._id || b.id;
   const note = isPastEvent(b.eventDate)
     ? 'Acara sudah lewat tanggal & ditandai selesai oleh admin'
@@ -1963,8 +1967,8 @@ onMounted(async () => {
                     v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
                     class="btn-action complete"
                     :class="{ highlighted: isPastEvent(b.eventDate) }"
-                    :disabled="completingOrderId === (b._id || b.id)"
-                    title="Tandai Pesanan Sudah Selesai"
+                    :disabled="!isPastEvent(b.eventDate) || completingOrderId === (b._id || b.id)"
+                    :title="isPastEvent(b.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
                     @click="markOrderCompleted(b)"
                   >
                     {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
@@ -2089,7 +2093,8 @@ onMounted(async () => {
             v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
             class="btn-action complete"
             :class="{ highlighted: isPastEvent(b.eventDate) }"
-            :disabled="completingOrderId === (b._id || b.id)"
+            :disabled="!isPastEvent(b.eventDate) || completingOrderId === (b._id || b.id)"
+            :title="isPastEvent(b.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
             @click="markOrderCompleted(b)"
           >
             {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
@@ -2733,7 +2738,7 @@ onMounted(async () => {
               <option value="menunggu_dp">Menunggu DP</option>
               <option value="terkonfirmasi">Terkonfirmasi</option>
               <option value="berlangsung">Berlangsung</option>
-              <option value="selesai">Selesai</option>
+              <option value="selesai" :disabled="!isPastEvent(activeDetailBooking.eventDate)">Selesai</option>
             </select>
           </div>
 
@@ -2750,7 +2755,8 @@ onMounted(async () => {
               v-if="activeDetailBooking.status !== 'selesai' && activeDetailBooking.status !== 'dibatalkan'"
               type="button"
               class="btn-complete-detail"
-              :disabled="completingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              :disabled="!isPastEvent(activeDetailBooking.eventDate) || completingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              :title="isPastEvent(activeDetailBooking.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
               @click="markOrderCompleted(activeDetailBooking)"
             >
               ✓ {{ completingOrderId === (activeDetailBooking._id || activeDetailBooking.id) ? 'Memproses...' : 'Tandai Selesai' }}
@@ -4614,6 +4620,13 @@ tr:hover td {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.btn-action.complete:disabled,
+.btn-complete-detail:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
 }
 
 .list-pagination-bar {
