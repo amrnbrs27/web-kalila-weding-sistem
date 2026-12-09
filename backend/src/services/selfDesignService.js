@@ -97,30 +97,37 @@ async function assertClientHasConfirmedDecorBooking(user) {
   );
 }
 
-async function syncDesignToClientBooking(user, design, previewImage) {
-  if (!user || user.role === 'admin') return;
+async function syncDesignToBooking(user, design, previewImage) {
   try {
-    const query = {
-      customer: user._id,
-      category: 'dekor',
-      status: { $in: ['terkonfirmasi', 'berlangsung'] },
-    };
-    const activeBooking = await Booking.findOne(query).sort({ createdAt: -1 });
-    if (!activeBooking) return;
+    let targetBooking = null;
+    if (design.bookingCode) {
+      targetBooking = await Booking.findOne({ bookingNumber: design.bookingCode });
+    }
+    if (!targetBooking && user && user.role !== 'admin') {
+      targetBooking = await Booking.findOne({
+        customer: user._id,
+        category: 'dekor',
+        status: { $in: ['terkonfirmasi', 'berlangsung'] },
+      }).sort({ createdAt: -1 });
+    }
+    if (!targetBooking) return;
 
     if (!design.bookingCode) {
-      design.bookingCode = activeBooking.bookingNumber;
+      design.bookingCode = targetBooking.bookingNumber;
       await design.save();
     }
 
+    const nextFormData = {
+      ...(targetBooking.formData || {}),
+      selfDesignId: String(design._id),
+    };
     if (previewImage) {
-      activeBooking.formData = {
-        ...(activeBooking.formData || {}),
-        decorImage: previewImage,
-      };
-      activeBooking.markModified('formData');
-      await activeBooking.save();
+      nextFormData.decorImage = previewImage;
     }
+
+    targetBooking.formData = nextFormData;
+    targetBooking.markModified('formData');
+    await targetBooking.save();
   } catch (err) {
     console.warn('[SelfDesign] Gagal sinkronisasi desain ke booking:', err.message);
   }
@@ -138,7 +145,7 @@ async function createDesign(data, user) {
     previewImage: data.previewImage || '',
     elements: data.elements || [],
   });
-  await syncDesignToClientBooking(user, design, data.previewImage);
+  await syncDesignToBooking(user, design, data.previewImage);
   return design;
 }
 
@@ -157,7 +164,7 @@ async function updateDesign(id, data, user) {
   if (data.previewImage !== undefined) design.previewImage = data.previewImage;
   if (data.elements !== undefined) design.elements = data.elements;
   await design.save();
-  await syncDesignToClientBooking(user, design, data.previewImage);
+  await syncDesignToBooking(user, design, data.previewImage);
   return design;
 }
 

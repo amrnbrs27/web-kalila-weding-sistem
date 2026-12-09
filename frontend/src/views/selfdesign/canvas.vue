@@ -560,7 +560,46 @@
 
         <div class="sd-modal-footer">
           <button type="button" class="btn-preview-outline" @click="showPreviewModal = false">Tutup</button>
-          <button type="button" class="btn-confirm-gold" @click="saveDesign(); showPreviewModal = false">Simpan Desain</button>
+          <button type="button" class="btn-confirm-gold" :disabled="isSavingDesign" @click="saveDesign">
+            {{ isSavingDesign ? 'Menyimpan...' : 'Simpan Desain' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL PREVIEW HASIL SIMPAN + SELESAI ==================== -->
+    <div v-if="showSavedPreviewModal" class="sd-modal-backdrop" @click.self="showSavedPreviewModal = false">
+      <div class="sd-modal-card">
+        <div class="sd-modal-header">
+          <div>
+            <h3>✅ Desain Berhasil Disimpan</h3>
+            <p>
+              {{ currentDesignTitle || 'Preview Hasil Desain Pelaminan 2D' }} •
+              {{ elements.length }} elemen • Panjang: {{ totalDesignLengthCm }} cm
+            </p>
+          </div>
+          <button type="button" class="modal-close-btn" @click="showSavedPreviewModal = false">✕</button>
+        </div>
+
+        <div class="sd-preview-stage" style="align-items: center; min-height: 280px;">
+          <img
+            v-if="savedPreviewImageUrl"
+            :src="savedPreviewImageUrl"
+            alt="Preview Hasil Desain"
+            style="max-width: 100%; max-height: 440px; object-fit: contain; border-radius: 12px; border: 1px solid rgba(223, 186, 115, 0.3);"
+          />
+          <div v-else class="preview-empty-msg" style="position: static;">
+            Desain tersimpan ke pesanan Anda.
+          </div>
+        </div>
+
+        <div class="sd-modal-footer">
+          <button type="button" class="btn-preview-outline" @click="showSavedPreviewModal = false">
+            Lanjut Edit
+          </button>
+          <button type="button" class="btn-confirm-gold" @click="finishAndExit">
+            Selesai
+          </button>
         </div>
       </div>
     </div>
@@ -581,7 +620,11 @@ const authStore = useAuthStore();
 
 const isAdminMode = computed(() => route.query.mode === 'admin');
 const editingDesignId = ref(route.query.designId || null);
+const targetBookingCode = ref(route.query.bookingCode ? String(route.query.bookingCode) : '');
 const currentDesignTitle = ref('');
+const isSavingDesign = ref(false);
+const showSavedPreviewModal = ref(false);
+const savedPreviewImageUrl = ref('');
 
 const userName = computed(() => authStore.userName || 'Klien Kalila');
 const userInitials = computed(() => authStore.userInitials || 'KL');
@@ -1064,8 +1107,8 @@ const resetCanvas = () => {
 const renderDesignSnapshotDataUrl = async () => {
   try {
     const canvas = document.createElement('canvas');
-    const w = 800;
-    const h = 480;
+    const w = 960;
+    const h = 540;
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
@@ -1075,14 +1118,55 @@ const renderDesignSnapshotDataUrl = async () => {
     ctx.fillStyle = '#121822';
     ctx.fillRect(0, 0, w, h);
 
-    // Lantai panggung
+    // Lantai & bingkai panggung
     ctx.fillStyle = '#1e2736';
-    ctx.fillRect(40, h - 70, w - 80, 40);
+    ctx.fillRect(36, h - 56, w - 72, 28);
     ctx.strokeStyle = '#C5A265';
     ctx.lineWidth = 2;
-    ctx.strokeRect(40, 30, w - 80, h - 60);
+    ctx.strokeRect(36, 28, w - 72, h - 56);
 
-    const sorted = [...elements.value].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
+    const list = elements.value || [];
+    if (!list.length) {
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const el of list) {
+      const ex = Number(el.x) || 0;
+      const ey = Number(el.y) || 0;
+      const ew = Number(el.width) || 120;
+      const eh = Number(el.height) || 100;
+      minX = Math.min(minX, ex);
+      minY = Math.min(minY, ey);
+      maxX = Math.max(maxX, ex + ew);
+      maxY = Math.max(maxY, ey + eh);
+    }
+
+    const padX = 64;
+    const padTop = 44;
+    const padBottom = 64;
+    const availW = w - padX * 2;
+    const availH = h - padTop - padBottom;
+    const contentW = Math.max(1, maxX - minX);
+    const contentH = Math.max(1, maxY - minY);
+    const scale = Math.min(availW / contentW, availH / contentH, 1.5);
+
+    const offsetX = (w - contentW * scale) / 2 - minX * scale;
+    const offsetY = padTop + (availH - contentH * scale) / 2 - minY * scale;
+
+    const loadImg = (src) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+
+    const sorted = [...list].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
     for (const el of sorted) {
       const ex = Number(el.x) || 0;
       const ey = Number(el.y) || 0;
@@ -1090,35 +1174,46 @@ const renderDesignSnapshotDataUrl = async () => {
       const eh = Number(el.height) || 100;
       const rot = ((Number(el.rotation) || 0) * Math.PI) / 180;
 
+      const cx = offsetX + (ex + ew / 2) * scale;
+      const cy = offsetY + (ey + eh / 2) * scale;
+      const sw = ew * scale;
+      const sh = eh * scale;
+
       ctx.save();
-      ctx.translate(ex + ew / 2, ey + eh / 2);
+      ctx.translate(cx, cy);
       ctx.rotate(rot);
 
       let drewImg = false;
       if (el.customImage) {
         try {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          await new Promise((resolve, reject) => {
-            img.onload = resolve;
-            img.onerror = reject;
-            img.src = el.customImage;
-          });
-          ctx.drawImage(img, -ew / 2, -eh / 2, ew, eh);
+          const img = await loadImg(el.customImage);
+          ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
           drewImg = true;
         } catch {
           drewImg = false;
+        }
+      } else {
+        const svgStr = getComponentSvg(el.type, el.color);
+        if (svgStr) {
+          try {
+            const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+            const img = await loadImg(svgDataUrl);
+            ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+            drewImg = true;
+          } catch {
+            drewImg = false;
+          }
         }
       }
 
       if (!drewImg) {
         ctx.fillStyle = el.color || '#D4AF6B';
         ctx.globalAlpha = 0.85;
-        ctx.fillRect(-ew / 2, -eh / 2, ew, eh);
+        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(-ew / 2, -eh / 2, ew, eh);
+        ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
         if (el.name) {
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 12px sans-serif';
@@ -1129,36 +1224,44 @@ const renderDesignSnapshotDataUrl = async () => {
       ctx.restore();
     }
 
-    return canvas.toDataURL('image/jpeg', 0.82);
+    return canvas.toDataURL('image/jpeg', 0.86);
   } catch {
     return '';
   }
 };
 
+const finishAndExit = () => {
+  showSavedPreviewModal.value = false;
+  router.push(isAdminMode.value ? '/admin' : '/');
+};
+
 const saveDesign = async () => {
   if (!ensureDesignAccess()) return;
-  const previewImage = await renderDesignSnapshotDataUrl();
-  const payload = {
-    title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
-    previewImage,
-    elements: elements.value.map((el) => ({
-      uid: el.uid,
-      componentId: el.componentId || '',
-      category: el.category || '',
-      type: el.type,
-      name: el.name || '',
-      width: Number(el.width) || 120,
-      height: Number(el.height) || 100,
-      x: Number(el.x) || 0,
-      y: Number(el.y) || 0,
-      rotation: Number(el.rotation) || 0,
-      color: el.color || '#D4AF6B',
-      customImage: el.customImage || '',
-      zIndex: Number(el.zIndex) || 1,
-    })),
-  };
-
+  if (isSavingDesign.value) return;
+  isSavingDesign.value = true;
   try {
+    const previewImage = await renderDesignSnapshotDataUrl();
+    const payload = {
+      title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
+      bookingCode: targetBookingCode.value || '',
+      previewImage,
+      elements: elements.value.map((el) => ({
+        uid: el.uid,
+        componentId: el.componentId || '',
+        category: el.category || '',
+        type: el.type,
+        name: el.name || '',
+        width: Number(el.width) || 120,
+        height: Number(el.height) || 100,
+        x: Number(el.x) || 0,
+        y: Number(el.y) || 0,
+        rotation: Number(el.rotation) || 0,
+        color: el.color || '#D4AF6B',
+        customImage: el.customImage || '',
+        zIndex: Number(el.zIndex) || 1,
+      })),
+    };
+
     const isMongoId = editingDesignId.value && /^[a-f0-9]{24}$/i.test(String(editingDesignId.value));
     if (isMongoId) {
       await selfDesignService.updateDesign(editingDesignId.value, payload);
@@ -1168,9 +1271,14 @@ const saveDesign = async () => {
         editingDesignId.value = res.data._id;
       }
     }
+    savedPreviewImageUrl.value = previewImage;
+    showPreviewModal.value = false;
+    showSavedPreviewModal.value = true;
     showToast('Desain Self Design berhasil disimpan ke database!', 'success');
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal menyimpan desain ke server.', 'warning');
+  } finally {
+    isSavingDesign.value = false;
   }
 };
 
@@ -1298,6 +1406,12 @@ onMounted(async () => {
         );
         if (confirmedDecor) {
           hasConfirmedDecorBooking.value = true;
+          if (!targetBookingCode.value && confirmedDecor.bookingNumber) {
+            targetBookingCode.value = confirmedDecor.bookingNumber;
+          }
+          if (!editingDesignId.value && confirmedDecor.formData?.selfDesignId) {
+            editingDesignId.value = confirmedDecor.formData.selfDesignId;
+          }
         } else {
           hasConfirmedDecorBooking.value = false;
           const pendingDecor = list.find(
@@ -1339,12 +1453,29 @@ onMounted(async () => {
     catalogComponents.value = [];
   }
 
-  // Jika sedang mengedit desain spesifik dari KelolaSelfdesign Admin
+  // Jika belum ada designId tetapi ada bookingCode, cari desain terkait pesanan tsb
+  if (!editingDesignId.value && targetBookingCode.value) {
+    try {
+      const listRes = await selfDesignService.getDesigns({ q: targetBookingCode.value });
+      const list = Array.isArray(listRes?.data) ? listRes.data : [];
+      const matched = list.find((d) => d.bookingCode === targetBookingCode.value);
+      if (matched?._id) {
+        editingDesignId.value = matched._id;
+      }
+    } catch {
+      // Abaikan jika tidak ditemukan
+    }
+  }
+
+  // Jika sedang mengedit desain spesifik (dari Progress, KelolaPesanan, atau KelolaSelfdesign)
   if (editingDesignId.value) {
     try {
       const dRes = await selfDesignService.getDesignById(editingDesignId.value);
       if (dRes?.data) {
         currentDesignTitle.value = dRes.data.title || '';
+        if (!targetBookingCode.value && dRes.data.bookingCode) {
+          targetBookingCode.value = dRes.data.bookingCode;
+        }
         elements.value = JSON.parse(JSON.stringify(dRes.data.elements || []));
         commitHistory();
       }

@@ -518,23 +518,38 @@
                   v-if="activeBooking.category === 'dekor' && activeBooking.formData?.decorImage"
                   class="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-[#141A24]/80 border border-[#C5A265]/30 space-y-3"
                 >
-                  <div class="flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="text-xs sm:text-sm font-semibold text-[#DFBA73]">🖼️ Desain / Foto Referensi Dekorasi Anda</p>
-                    <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/30">
-                      Tersinkron dengan Admin
-                    </span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/30">
+                        Tersinkron dengan Admin
+                      </span>
+                      <router-link
+                        v-if="['terkonfirmasi', 'berlangsung'].includes(activeBooking.orderStatus)"
+                        :to="{
+                          path: '/self-design',
+                          query: {
+                            bookingCode: activeBooking.orderCode,
+                            ...(activeBooking.formData?.selfDesignId ? { designId: activeBooking.formData.selfDesignId } : {})
+                          }
+                        }"
+                        class="text-[11px] font-semibold px-3 py-1 rounded-full bg-gradient-to-r from-[#700B11] to-[#941A29] hover:from-[#8B1018] hover:to-[#A82032] text-white transition-all shadow-sm"
+                      >
+                        ✏️ Edit Desain
+                      </router-link>
+                    </div>
                   </div>
                   <a
                     :href="activeBooking.formData.decorImage"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="block rounded-xl overflow-hidden border border-white/10 bg-black/40"
+                    class="flex items-center justify-center rounded-xl overflow-hidden border border-white/10 bg-black/40 p-2"
                     title="Klik untuk membuka ukuran penuh"
                   >
                     <img
                       :src="activeBooking.formData.decorImage"
                       alt="Desain Dekorasi Terpilih"
-                      class="w-full max-h-[360px] object-contain mx-auto"
+                      class="w-full max-h-[380px] object-contain mx-auto block"
                     />
                   </a>
                 </div>
@@ -702,7 +717,13 @@
             Tutup
           </button>
           <router-link
-            to="/self-design"
+            :to="{
+              path: '/self-design',
+              query: {
+                ...(activeBooking?.orderCode ? { bookingCode: activeBooking.orderCode } : {}),
+                ...(activeBooking?.formData?.selfDesignId ? { designId: activeBooking.formData.selfDesignId } : {})
+              }
+            }"
             @click="openSelfDesignModal = false"
             class="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#700B11] to-[#941A29] hover:from-[#8B1018] hover:to-[#A82032] text-white text-xs font-semibold flex items-center gap-1.5 shadow-md transition-all"
           >

@@ -1,8 +1,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import bookingService from '../../services/bookingService';
 import packageService from '../../services/packageService';
 import logoImg from '../../assets/logo.png';
+
+const router = useRouter();
 
 const props = defineProps({
   openManualBookingOnMount: {
@@ -1137,6 +1140,20 @@ const saveDetailDecorImage = async (imageVal) => {
   } finally {
     isUpdatingDetailDecor.value = false;
   }
+};
+
+const openAdminSelfDesignCanvas = (booking) => {
+  if (!booking) return;
+  const bookingCode = booking.id || booking.bookingNumber || '';
+  const designId = booking.formData?.selfDesignId || '';
+  router.push({
+    path: '/self-design',
+    query: {
+      mode: 'admin',
+      ...(bookingCode ? { bookingCode } : {}),
+      ...(designId ? { designId } : {}),
+    },
+  });
 };
 
 const handleDetailDecorFileChange = (event) => {
@@ -2779,6 +2796,13 @@ onMounted(async () => {
                     @click="detailDecorFileInput?.click()"
                   >
                     {{ isUpdatingDetailDecor ? 'Menyimpan...' : activeDetailBooking.formData?.decorImage ? '🔄 Ganti Gambar Dekorasi' : '📤 Upload Gambar Dekorasi' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action edit"
+                    @click="openAdminSelfDesignCanvas(activeDetailBooking)"
+                  >
+                    🎨 Edit di Canvas
                   </button>
                   <button
                     v-if="activeDetailBooking.formData?.decorImage"
