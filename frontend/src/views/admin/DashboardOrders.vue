@@ -560,73 +560,46 @@ const monthlyCategoryStats = computed(() => {
   }
 })
 
-// Spline Curved Wave Chart Points & Smooth Path Generator
-const chartWidth = 650
-const chartHeight = 180
-
-const chartPoints = computed(() => {
-  const list = chartData.value || []
-  if (list.length === 0) return []
-  const maxVal = Math.max(...list.map((i) => i.revenue || 0), 1000000)
-  const stepX = (chartWidth - 50) / (list.length > 1 ? list.length - 1 : 1)
-
-  return list.map((item, index) => {
-    const val = item.revenue || 0
-    const norm = Math.min(val / maxVal, 1)
-    const x = 25 + index * stepX
-    const y = chartHeight - 25 - norm * (chartHeight - 65)
-    return { x, y, value: val, day: item.day }
-  })
-})
-
-// Generate Smooth Cubic Spline Path
-const smoothSpline = computed(() => {
-  const pts = chartPoints.value
-  if (pts.length === 0) return { line: '', area: '', peak: null }
-  if (pts.length === 1) {
-    return {
-      line: `M ${pts[0].x} ${pts[0].y}`,
-      area: `M ${pts[0].x} ${pts[0].y} L ${pts[0].x} ${chartHeight} Z`,
-      peak: pts[0]
-    }
-  }
-
-  // Find peak point for highlight tag
-  let peak = pts[0]
-  pts.forEach(p => {
-    if (p.y < peak.y) peak = p
-  })
-
-  // Build curved SVG path
-  let path = `M ${pts[0].x} ${pts[0].y}`
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i === 0 ? 0 : i - 1]
-    const p1 = pts[i]
-    const p2 = pts[i + 1]
-    const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1]
-
-    const cp1x = p1.x + (p2.x - p0.x) / 6
-    const cp1y = p1.y + (p2.y - p0.y) / 6
-    const cp2x = p2.x - (p3.x - p1.x) / 6
-    const cp2y = p2.y - (p3.y - p1.y) / 6
-
-    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
-  }
-
-  const first = pts[0]
-  const last = pts[pts.length - 1]
-  const areaPath = `${path} L ${last.x} ${chartHeight} L ${first.x} ${chartHeight} Z`
-
-  return { line: path, area: areaPath, peak }
-})
-
-// Format rupiah untuk peak tooltip
-const formatPeakValue = (val) => {
-  if (!val) return '0'
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(0)}K`
-  return String(val)
+// Format singkat Rupiah untuk orang awam (contoh: Rp 12,5 jt, Rp 500 rb)
+const formatShortRupiah = (val) => {
+  const n = Number(val || 0)
+  if (n <= 0) return 'Rp 0'
+  if (n >= 1000000000) return `Rp ${(n / 1000000000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} M`
+  if (n >= 1000000) return `Rp ${(n / 1000000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} jt`
+  if (n >= 1000) return `Rp ${Math.round(n / 1000)} rb`
+  return `Rp ${n.toLocaleString('id-ID')}`
 }
+
+const hoveredOrderBar = ref(null)
+
+const orderBarItems = computed(() => {
+  const list = chartData.value || []
+  if (!list.length) return []
+  const maxVal = Math.max(...list.map((i) => Number(i.revenue || 0)), 1)
+  const peakVal = Math.max(...list.map((i) => Number(i.revenue || 0)))
+  return list.map((item) => {
+    const val = Number(item.revenue || 0)
+    const pct = val > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 0
+    return {
+      day: item.day || '-',
+      value: val,
+      shortLabel: val > 0 ? formatShortRupiah(val) : 'Rp 0',
+      pct,
+      isPeak: peakVal > 0 && val === peakVal,
+    }
+  })
+})
+
+const orderBarMax = computed(() => {
+  const list = chartData.value || []
+  return Math.max(...list.map((i) => Number(i.revenue || 0)), 1000000)
+})
+
+const activeOrderBarSummary = computed(() => {
+  if (hoveredOrderBar.value) return { label: hoveredOrderBar.value.day, value: hoveredOrderBar.value.value, isPeak: false }
+  const peak = orderBarItems.value.find((i) => i.isPeak)
+  return peak ? { label: peak.day, value: peak.value, isPeak: true } : null
+})
 
 // Donut Chart breakdown data (Kategori vs Status)
 const serviceBreakdown = computed(() => {
@@ -1098,69 +1071,59 @@ const getAvatarBg = (index) => {
                 </div>
               </div>
 
-              <!-- Wave Spline Chart Area -->
-              <div class="chart-canvas-area">
-                <svg viewBox="0 0 650 180" class="smooth-svg-chart" preserveAspectRatio="none">
-                  <defs>
-                    <!-- Gradient Isian Bawah Kurva -->
-                    <linearGradient id="mintWaveGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32" />
-                      <stop offset="70%" stop-color="#34d399" stop-opacity="0.08" />
-                      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0" />
-                    </linearGradient>
+              <!-- Diagram Batang Mudah Dibaca -->
+              <div class="simple-bar-chart-wrap">
+                <div class="simple-bar-body">
+                  <!-- Sumbu Y Kiri (Nominal Rupiah) -->
+                  <div class="simple-y-axis">
+                    <span>{{ formatShortRupiah(orderBarMax) }}</span>
+                    <span>{{ formatShortRupiah(orderBarMax / 2) }}</span>
+                    <span>Rp 0</span>
+                  </div>
 
-                    <!-- Filter Drop Shadow Halus pada Kurva -->
-                    <filter id="waveGlow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#10b981" flood-opacity="0.25" />
-                    </filter>
-                  </defs>
+                  <!-- Area Batang + Garis Bantu -->
+                  <div class="simple-bars-area">
+                    <div class="simple-grid-lines">
+                      <div class="grid-line"></div>
+                      <div class="grid-line"></div>
+                      <div class="grid-line solid"></div>
+                    </div>
 
-                  <!-- Garis Grid Horizontal Tipis Lembut -->
-                  <line x1="20" y1="35" x2="630" y2="35" stroke="#f1f5f9" stroke-dasharray="4 4" stroke-width="1.2" />
-                  <line x1="20" y1="80" x2="630" y2="80" stroke="#f1f5f9" stroke-dasharray="4 4" stroke-width="1.2" />
-                  <line x1="20" y1="125" x2="630" y2="125" stroke="#f1f5f9" stroke-dasharray="4 4" stroke-width="1.2" />
-                  <line x1="20" y1="155" x2="630" y2="155" stroke="#f8fafc" stroke-width="1.5" />
-
-                  <!-- Area Fill Gradien Kurva Mulus -->
-                  <path v-if="smoothSpline.area" :d="smoothSpline.area" fill="url(#mintWaveGradient)" />
-
-                  <!-- Garis Kurva Utama -->
-                  <path
-                    v-if="smoothSpline.line"
-                    :d="smoothSpline.line"
-                    fill="none"
-                    stroke="#10b981"
-                    stroke-width="3.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    filter="url(#waveGlow)"
-                  />
-
-                  <!-- Titik-titik Data Bulat -->
-                  <circle
-                    v-for="(pt, idx) in chartPoints"
-                    :key="idx"
-                    :cx="pt.x"
-                    :cy="pt.y"
-                    r="4.5"
-                    fill="#ffffff"
-                    stroke="#10b981"
-                    stroke-width="2.8"
-                  />
-                </svg>
-
-                <!-- Floating Peak Tooltip seperti di Referensi -->
-                <div
-                  v-if="smoothSpline.peak"
-                  class="chart-peak-badge"
-                  :style="{ left: `${(smoothSpline.peak.x / 650) * 100}%`, top: `${(smoothSpline.peak.y / 180) * 100}%` }"
-                >
-                  <span>{{ formatPeakValue(smoothSpline.peak.value) }}</span>
+                    <div class="simple-bars-row">
+                      <div
+                        v-for="bar in orderBarItems"
+                        :key="bar.day"
+                        class="simple-bar-col"
+                        @mouseenter="hoveredOrderBar = bar"
+                        @mouseleave="hoveredOrderBar = null"
+                      >
+                        <span class="simple-bar-val" :class="{ zero: bar.value === 0, peak: bar.isPeak }">
+                          {{ bar.shortLabel }}
+                        </span>
+                        <div class="simple-bar-track">
+                          <div
+                            class="simple-bar-fill"
+                            :class="{ peak: bar.isPeak, empty: bar.value === 0 }"
+                            :style="{ height: bar.value > 0 ? bar.pct + '%' : '4px' }"
+                          ></div>
+                        </div>
+                        <span class="simple-bar-xlabel">{{ bar.day }}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Label Hari Sumbu X -->
-                <div class="chart-x-labels-row">
-                  <span v-for="item in chartData" :key="item.day">{{ item.day }}</span>
+                <!-- Ringkasan Angka Jelas di Bawah Grafik -->
+                <div v-if="activeOrderBarSummary" class="simple-chart-summary">
+                  <span class="summary-dot"></span>
+                  <span v-if="activeOrderBarSummary.isPeak">
+                    Tertinggi pada <strong>{{ activeOrderBarSummary.label }}</strong>:
+                    <strong>Rp {{ Number(activeOrderBarSummary.value || 0).toLocaleString('id-ID') }}</strong>
+                  </span>
+                  <span v-else>
+                    Periode <strong>{{ activeOrderBarSummary.label }}</strong>:
+                    <strong>Rp {{ Number(activeOrderBarSummary.value || 0).toLocaleString('id-ID') }}</strong>
+                  </span>
                 </div>
               </div>
             </div>
@@ -2133,50 +2096,161 @@ button {
   color: #4f46e5;
 }
 
-/* CHART SVG & TOOLTIP */
-.chart-canvas-area {
+/* SIMPLE LAYMAN-FRIENDLY BAR CHART */
+.simple-bar-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.simple-bar-body {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  height: 200px;
+}
+
+.simple-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 0 24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-align: right;
+  min-width: 58px;
+  flex-shrink: 0;
+}
+
+.simple-bars-area {
   position: relative;
-  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-.smooth-svg-chart {
-  width: 100%;
-  height: 190px;
-  overflow: visible;
-}
-
-.chart-peak-badge {
+.simple-grid-lines {
   position: absolute;
-  transform: translate(-50%, -130%);
-  background: #10b981;
-  color: #ffffff;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 10px;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  left: 0;
+  right: 0;
+  top: 22px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   pointer-events: none;
 }
 
-.chart-peak-badge::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-width: 4px 4px 0;
-  border-style: solid;
-  border-color: #10b981 transparent;
-  display: block;
+.simple-grid-lines .grid-line {
+  border-top: 1px dashed #e2e8f0;
+  width: 100%;
 }
 
-.chart-x-labels-row {
+.simple-grid-lines .grid-line.solid {
+  border-top: 1.5px solid #cbd5e1;
+}
+
+.simple-bars-row {
+  position: relative;
+  z-index: 1;
   display: flex;
-  justify-content: space-between;
-  padding: 6px 16px 0;
-  font-size: 11px;
+  justify-content: space-around;
+  align-items: stretch;
+  gap: 8px;
+  height: 100%;
+  padding: 0 6px;
+}
+
+.simple-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.simple-bar-val {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #0f172a;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.simple-bar-val.zero {
   color: #94a3b8;
   font-weight: 500;
+}
+
+.simple-bar-val.peak {
+  color: #047857;
+}
+
+.simple-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.simple-bar-fill {
+  width: 100%;
+  max-width: 44px;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  border-radius: 8px 8px 3px 3px;
+  transition: height 0.3s ease, transform 0.2s ease, filter 0.2s ease;
+}
+
+.simple-bar-fill.peak {
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+
+.simple-bar-fill.empty {
+  background: #e2e8f0;
+  border-radius: 3px;
+}
+
+.simple-bar-col:hover .simple-bar-fill:not(.empty) {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.simple-bar-xlabel {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.simple-chart-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.simple-chart-summary .summary-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
 }
 
 /* MONTHLY CATEGORY PIE CHART CARD */

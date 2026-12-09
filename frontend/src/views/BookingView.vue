@@ -236,16 +236,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateDecor"
-                    v-model="formDecor.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateDecor"
+                  v-model="formDecor.eventDate"
+                  category="dekor"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal event dekorasi"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Email Pemesan (PRD 4.5) * -->
@@ -488,13 +486,13 @@
                   </svg>
                   <span>Tanggal Kirim <span class="text-[#E63946]">*</span></span>
                 </label>
-                <input
-                  id="nasiBoxDate"
+                <BookingDatePicker
+                  input-id="nasiBoxDate"
                   v-model="formCatering.eventDate"
-                  :min="minDate"
-                  type="date"
-                  required
-                  class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
+                  category="catering"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal kirim nasi box"
+                  @availability-change="onDateAvailabilityChange"
                 />
               </div>
 
@@ -771,16 +769,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateCatering"
-                    v-model="formCatering.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateCatering"
+                  v-model="formCatering.eventDate"
+                  category="catering"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal event catering"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Jumlah Porsi Prasmanan (People Icon + Pax) -->
@@ -1106,16 +1102,14 @@
                   </svg>
                   <span>Tanggal Event <span class="text-[#E63946]">*</span></span>
                 </label>
-                <div class="relative">
-                  <input
-                    id="eventDateWedding"
-                    v-model="formWedding.eventDate"
-                    :min="minDate"
-                    type="date"
-                    required
-                    class="w-full px-4 py-3 rounded-xl sm:rounded-2xl bg-[#18202C] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#C5A265] transition-colors cursor-pointer"
-                  />
-                </div>
+                <BookingDatePicker
+                  input-id="eventDateWedding"
+                  v-model="formWedding.eventDate"
+                  category="wedding"
+                  :min-date="minDate"
+                  placeholder="Pilih tanggal acara wedding"
+                  @availability-change="onDateAvailabilityChange"
+                />
               </div>
 
               <!-- Row 5 Left: Email Pemesan * -->
@@ -1399,7 +1393,7 @@
               <div class="p-4 rounded-xl bg-[#141A24] border border-white/10 space-y-2 text-xs text-stone-300">
                 <div class="flex justify-between items-center">
                   <span class="text-stone-400">Nomor Pesanan:</span>
-                  <span class="text-white font-mono font-bold">{{ orderCode }}</span>
+                  <span class="text-white font-mono font-bold">{{ orderCode || 'Dibuat Otomatis Saat Order' }}</span>
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-stone-400">Kategori:</span>
@@ -1608,6 +1602,7 @@ import { bookingApi } from "../api/booking.js";
 import { packageApi } from "../api/packages.js";
 import Navbar from "../components/common/Navbar.vue";
 import Footer from "../components/common/Footer.vue";
+import BookingDatePicker from "../components/common/BookingDatePicker.vue";
 
 // Background Assets
 import HeroFloralBg from "../assets/portofolio-bg.png";
@@ -1929,9 +1924,20 @@ const paymentProofFile = ref(null);
 const paymentProofPreview = ref("");
 const isPdf = ref(false);
 
-// Step 1 -> Step 2 (Transition to "Booking Tanggal" page)
+const isSelectedDateAvailable = ref(true);
+const selectedDateErrorMsg = ref("");
+
+const onDateAvailabilityChange = (info) => {
+  isSelectedDateAvailable.value = info?.available !== false;
+  selectedDateErrorMsg.value = info?.message || "";
+};
+
+// Step 1 -> Step 2 (Validasi form lalu pindah ke halaman Pembayaran DP)
 const goToPaymentStep = async () => {
-  const summary = currentOrderSummary.value;
+  if (!isSelectedDateAvailable.value) {
+    alert(selectedDateErrorMsg.value || "Tanggal acara yang dipilih tidak tersedia (diblokir/penuh). Silakan pilih tanggal lain.");
+    return;
+  }
 
   if (activeCategory.value === "catering") {
     if (!formCatering.name || !formCatering.phone || !formCatering.email || !formCatering.eventDate || !formCatering.venue) {
@@ -1970,102 +1976,9 @@ const goToPaymentStep = async () => {
     return;
   }
 
-  isSubmitting.value = true;
-
-  try {
-    if (dbPackages.value.length === 0) {
-      await loadDbPackages();
-    }
-
-    // Ambil paket yang sesuai dari DB
-    let targetPkg = null;
-    if (dbPackages.value.length > 0) {
-      const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
-      const wantedSlug =
-        activeCategory.value === "catering"
-          ? cateringSubType.value === "nasi_box"
-            ? formCatering.nasiBoxSlug
-            : formCatering.prasmananSlug
-          : activeCategory.value === "wedding"
-          ? formWedding.packageSlug
-          : formDecor.packageSlug;
-      const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
-
-      targetPkg =
-        catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
-        catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
-        catPkgs[0] ||
-        dbPackages.value[0];
-    }
-
-    if (!targetPkg || !targetPkg._id) {
-      throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
-    }
-
-    if (targetPkg && targetPkg._id) {
-      const payload = {
-        packageId: targetPkg._id,
-        eventDate: chosenDate,
-        eventName: activeCategory.value === "catering"
-          ? `Catering - ${formCatering.name}`
-          : activeCategory.value === "wedding"
-          ? `Wedding - ${formWedding.name}`
-          : `Dekorasi - ${formDecor.name}`,
-        location: currentOrderSummary.value.venue,
-        contactName: currentOrderSummary.value.name,
-        contactPhone: activeCategory.value === "catering"
-          ? formCatering.phone
-          : activeCategory.value === "wedding"
-          ? formWedding.phone
-          : formDecor.phone,
-        contactEmail: activeCategory.value === "catering"
-          ? formCatering.email
-          : activeCategory.value === "wedding"
-          ? formWedding.email
-          : formDecor.email,
-        notes: (activeCategory.value === "catering"
-          ? formCatering.notes
-          : activeCategory.value === "wedding"
-          ? formWedding.notes
-          : formDecor.notes) || undefined,
-        formData: activeCategory.value === "dekor"
-          ? { decorArea: formDecor.decorArea || `${selectedDecorPackage.value?.stageWidth || '8 Meter'}` }
-          : activeCategory.value === "catering"
-          ? {
-              servingTime: "11:00",
-              stalls: activeStallsList.value.map((s) => `${s.name} (${s.pax} Pax)`),
-            }
-          : { additionalNeeds: formWedding.notes || formWedding.theme || "All-in-One Package" },
-      };
-
-      if (activeCategory.value === "catering") {
-        payload.guestCount =
-          cateringSubType.value === "nasi_box"
-            ? Number(formCatering.nasiBoxPax || 50)
-            : Number(formCatering.prasmananPax || 500);
-      } else if (activeCategory.value === "wedding") {
-        payload.guestCount = Number(formWedding.guestCount || 200);
-      }
-
-      const res = await bookingApi.createBooking(payload);
-      if (res?.data) {
-        orderCode.value = res.data.bookingNumber;
-        currentBookingId.value = res.data._id;
-      } else {
-        throw new Error("Respon server tidak valid saat membuat pesanan.");
-      }
-    }
-
-    // Pindah ke Step 2 (Booking Tanggal & Pembayaran)
-    currentStep.value = 2;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
-    console.error("Booking error:", errorMsg);
-    alert("Gagal membuat pesanan: " + errorMsg);
-  } finally {
-    isSubmitting.value = false;
-  }
+  // Pindah ke Step 2 (Booking Tanggal & Pembayaran) tanpa membuat draft duplikat di DB
+  currentStep.value = 2;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
 // Step 2: Handle File Upload
@@ -2097,7 +2010,7 @@ const clearFile = () => {
   isPdf.value = false;
 };
 
-// Step 2 -> Submit: "Order Sekarang" button
+// Step 2 -> Submit: "Order Sekarang" button (Buat pesanan & unggah bukti DP sekaligus)
 const submitProofAndComplete = async () => {
   if (!paymentProofFile.value) {
     alert("Harap pilih dan unggah file bukti transfer terlebih dahulu.");
@@ -2107,16 +2020,114 @@ const submitProofAndComplete = async () => {
   isSubmitting.value = true;
 
   try {
-    if (currentBookingId.value) {
-      await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
-    } else {
-      throw new Error("ID pesanan tidak ditemukan.");
+    if (!currentBookingId.value) {
+      if (dbPackages.value.length === 0) {
+        await loadDbPackages();
+      }
+
+      let targetPkg = null;
+      if (dbPackages.value.length > 0) {
+        const catPkgs = dbPackages.value.filter((p) => p.category === activeCategory.value);
+        const wantedSlug =
+          activeCategory.value === "catering"
+            ? cateringSubType.value === "nasi_box"
+              ? formCatering.nasiBoxSlug
+              : formCatering.prasmananSlug
+            : activeCategory.value === "wedding"
+            ? formWedding.packageSlug
+            : formDecor.packageSlug;
+        const wantedName = (currentOrderSummary.value.packageName || "").toLowerCase();
+
+        targetPkg =
+          catPkgs.find((p) => p._id === wantedSlug || p.slug === wantedSlug) ||
+          catPkgs.find((p) => (p.name || "").toLowerCase() === wantedName) ||
+          catPkgs[0] ||
+          dbPackages.value[0];
+      }
+
+      if (!targetPkg || !targetPkg._id) {
+        throw new Error("Paket belum tersedia di database server. Silakan hubungi admin.");
+      }
+
+      const payload = {
+        packageId: targetPkg._id,
+        eventDate: currentOrderSummary.value.eventDate,
+        eventName: activeCategory.value === "catering"
+          ? `Catering - ${formCatering.name}`
+          : activeCategory.value === "wedding"
+          ? `Wedding - ${formWedding.name}`
+          : `Dekorasi - ${formDecor.name}`,
+        location: currentOrderSummary.value.venue,
+        contactName: currentOrderSummary.value.name,
+        contactPhone: activeCategory.value === "catering"
+          ? formCatering.phone
+          : activeCategory.value === "wedding"
+          ? formWedding.phone
+          : formDecor.phone,
+        contactEmail: activeCategory.value === "catering"
+          ? formCatering.email
+          : activeCategory.value === "wedding"
+          ? formWedding.email
+          : formDecor.email,
+        notes: (activeCategory.value === "catering"
+          ? formCatering.notes
+          : activeCategory.value === "wedding"
+          ? formWedding.notes
+          : formDecor.notes) || undefined,
+        formData: activeCategory.value === "dekor"
+          ? { decorArea: formDecor.decorArea || `${selectedDecorPackage.value?.stageWidth || '8 Meter'}` }
+          : activeCategory.value === "catering"
+          ? {
+              servingTime: "11:00",
+              prasmananPackageName: cateringSubType.value === "nasi_box"
+                ? (selectedNasiBox.value?.name || targetPkg.name)
+                : (selectedPrasmanan.value?.name || targetPkg.name),
+              prasmananPrice: cateringSubType.value === "nasi_box"
+                ? Number(selectedNasiBox.value?.price ?? targetPkg.price ?? 0)
+                : Number(selectedPrasmanan.value?.price ?? targetPkg.price ?? 0),
+              prasmananPortions: cateringSubType.value === "nasi_box"
+                ? Number(formCatering.nasiBoxPax || 50)
+                : Number(formCatering.prasmananPax || 500),
+              stallItems: cateringSubType.value === "nasi_box"
+                ? []
+                : activeStallsList.value.map((s) => ({
+                    packageId: s._id || s.slug || "",
+                    packageName: s.name,
+                    pricePerPortion: Number(s.price) || 0,
+                    portions: Number(s.pax) || 0,
+                  })),
+            }
+          : { additionalNeeds: formWedding.notes || formWedding.theme || "All-in-One Package" },
+      };
+
+      if (activeCategory.value === "catering") {
+        payload.guestCount =
+          cateringSubType.value === "nasi_box"
+            ? Number(formCatering.nasiBoxPax || 50)
+            : Number(formCatering.prasmananPax || 500);
+      } else if (activeCategory.value === "wedding") {
+        payload.guestCount = Number(formWedding.guestCount || 200);
+      }
+
+      const res = await bookingApi.createBooking(payload);
+      if (res?.data) {
+        orderCode.value = res.data.bookingNumber;
+        currentBookingId.value = res.data._id;
+      } else {
+        throw new Error("Respon server tidak valid saat membuat pesanan.");
+      }
     }
+
+    await bookingApi.uploadPaymentProof(currentBookingId.value, paymentProofFile.value);
     showSuccessModal.value = true;
   } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
-    console.error("Upload proof failed:", errorMsg);
-    alert("Gagal mengunggah bukti transfer: " + errorMsg);
+    const apiErrors = err.response?.data?.errors;
+    const detailText = Array.isArray(apiErrors) && apiErrors.length > 0
+      ? `\n${apiErrors.map((e) => `• ${e.message}`).join("\n")}`
+      : "";
+    const errorMsg = (err.response?.data?.message || err.message) + detailText;
+    console.error("Submit booking/proof failed:", errorMsg);
+    alert("Gagal memproses pesanan & bukti transfer: " + errorMsg);
   } finally {
     isSubmitting.value = false;
   }

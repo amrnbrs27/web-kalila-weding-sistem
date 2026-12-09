@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const SelfDesignComponent = require('../models/SelfDesignComponent');
 const SelfDesign = require('../models/SelfDesign');
+const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 
 async function getComponents({ includeInactive = false, category, q } = {}) {
@@ -64,19 +65,92 @@ async function getDesignById(id, user) {
   return design;
 }
 
+async function assertClientHasConfirmedDecorBooking(user) {
+  if (!user || user.role === 'admin') return null;
+
+  const confirmedDecor = await Booking.findOne({
+    customer: user._id,
+    category: 'dekor',
+    status: { $in: ['terkonfirmasi', 'berlangsung'] },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (confirmedDecor) return confirmedDecor;
+
+  const pendingDecor = await Booking.findOne({
+    customer: user._id,
+    category: 'dekor',
+    status: { $in: ['menunggu_dp', 'menunggu_verifikasi'] },
+  }).lean();
+
+  if (pendingDecor) {
+    throw new AppError(
+      'Fitur Self Design baru dapat digunakan setelah pembayaran DP pesanan dekorasi Anda terkonfirmasi oleh admin.',
+      403
+    );
+  }
+
+  throw new AppError(
+    'Fitur Self Design hanya tersedia untuk klien yang memesan paket Dekorasi (bukan Catering/Wedding) dan telah terkonfirmasi DP.',
+    403
+  );
+}
+
+async function syncDesignToBooking(user, design, previewImage) {
+  try {
+    let targetBooking = null;
+    if (design.bookingCode) {
+      targetBooking = await Booking.findOne({ bookingNumber: design.bookingCode });
+    }
+    if (!targetBooking && user && user.role !== 'admin') {
+      targetBooking = await Booking.findOne({
+        customer: user._id,
+        category: 'dekor',
+        status: { $in: ['terkonfirmasi', 'berlangsung'] },
+      }).sort({ createdAt: -1 });
+    }
+    if (!targetBooking) return;
+
+    if (!design.bookingCode) {
+      design.bookingCode = targetBooking.bookingNumber;
+      await design.save();
+    }
+
+    const nextFormData = {
+      ...(targetBooking.formData || {}),
+      selfDesignId: String(design._id),
+    };
+    if (previewImage) {
+      nextFormData.decorImage = previewImage;
+    }
+
+    targetBooking.formData = nextFormData;
+    targetBooking.markModified('formData');
+    await targetBooking.save();
+  } catch (err) {
+    console.warn('[SelfDesign] Gagal sinkronisasi desain ke booking:', err.message);
+  }
+}
+
 async function createDesign(data, user) {
+  await assertClientHasConfirmedDecorBooking(user);
   const isAdmin = user.role === 'admin';
-  return SelfDesign.create({
+  const design = await SelfDesign.create({
     title: data.title || (isAdmin ? 'Desain Studio Admin' : `Desain ${user.name || 'Client'}`),
     ownerType: isAdmin ? 'admin' : 'client',
     ownerName: user.name || (isAdmin ? 'Admin Kalila' : 'Klien Kalila'),
     user: user._id,
     bookingCode: data.bookingCode || '',
+    previewImage: data.previewImage || '',
     elements: data.elements || [],
   });
+  await syncDesignToBooking(user, design, data.previewImage);
+  return design;
 }
 
 async function updateDesign(id, data, user) {
+  await assertClientHasConfirmedDecorBooking(user);
   if (!mongoose.Types.ObjectId.isValid(id)) {
     throw new AppError('Desain tidak ditemukan', 404);
   }
@@ -87,8 +161,10 @@ async function updateDesign(id, data, user) {
   }
   if (data.title !== undefined) design.title = data.title;
   if (data.bookingCode !== undefined) design.bookingCode = data.bookingCode;
+  if (data.previewImage !== undefined) design.previewImage = data.previewImage;
   if (data.elements !== undefined) design.elements = data.elements;
   await design.save();
+  await syncDesignToBooking(user, design, data.previewImage);
   return design;
 }
 

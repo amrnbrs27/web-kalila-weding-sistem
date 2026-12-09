@@ -162,53 +162,55 @@ const financialStats = computed(() => {
   };
 });
 
-// ==================== CHART DATA & SVG POINTS ====================
+// ==================== CHART DATA (DIAGRAM BATANG MUDAH DIBACA) ====================
+const formatShortRupiah = (val) => {
+  const n = Number(val || 0);
+  if (n <= 0) return 'Rp 0';
+  if (n >= 1000000000) return `Rp ${(n / 1000000000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} M`;
+  if (n >= 1000000) return `Rp ${(n / 1000000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} jt`;
+  if (n >= 1000) return `Rp ${Math.round(n / 1000)} rb`;
+  return `Rp ${n.toLocaleString('id-ID')}`;
+};
+
 const chartDays = computed(() => {
   const raw = ledgerChart.value || [];
   if (!raw.length) return [];
-  return raw.map((item) => ({
-    day: item.label || '-',
-    fullLabel: item.fullLabel || item.label || '-',
-    gross: Number(item.gross || 0),
-    cashReceived: Number(item.cashReceived || 0),
-    total: Number(item.gross || 0) / 1000000,
-    totalJt: Math.round((Number(item.gross || 0) / 1000000) * 10) / 10,
-  }));
+  const maxVal = Math.max(
+    ...raw.map((item) => Math.max(Number(item.gross || 0), Number(item.cashReceived || 0))),
+    1
+  );
+  return raw.map((item) => {
+    const gross = Number(item.gross || 0);
+    const cashReceived = Number(item.cashReceived || 0);
+    return {
+      day: item.label || '-',
+      fullLabel: item.fullLabel || item.label || '-',
+      gross,
+      cashReceived,
+      grossShort: gross > 0 ? formatShortRupiah(gross) : '0',
+      cashShort: cashReceived > 0 ? formatShortRupiah(cashReceived) : '0',
+      grossPct: gross > 0 ? Math.max(8, Math.round((gross / maxVal) * 100)) : 0,
+      cashPct: cashReceived > 0 ? Math.max(8, Math.round((cashReceived / maxVal) * 100)) : 0,
+    };
+  });
 });
 
-const chartPoints = computed(() => {
-  const width = 720;
-  const height = 180;
-  const days = chartDays.value;
-  if (!days.length) return [];
-
-  const maxVal = Math.max(...days.map((item) => item.total), 1);
-
-  return days.map((item, index) => ({
-    x: 20 + (index * (width - 40)) / (days.length > 1 ? days.length - 1 : 1),
-    y: height - (item.total / maxVal) * (height - 20) - 10,
-    day: item.day,
-    fullLabel: item.fullLabel,
-    totalJt: item.totalJt,
-    gross: item.gross,
-    cashReceived: item.cashReceived,
-  }));
-});
-
-const chartLinePath = computed(() => {
-  return chartPoints.value
-    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
-    .join(' ');
-});
-
-const chartAreaPath = computed(() => {
-  if (!chartPoints.value.length) return '';
-  const first = chartPoints.value[0];
-  const last = chartPoints.value[chartPoints.value.length - 1];
-  return `${chartLinePath.value} L ${last.x} 190 L ${first.x} 190 Z`;
+const chartMaxNominal = computed(() => {
+  const raw = ledgerChart.value || [];
+  return Math.max(
+    ...raw.map((item) => Math.max(Number(item.gross || 0), Number(item.cashReceived || 0))),
+    1000000
+  );
 });
 
 const hoveredPoint = ref(null);
+
+const activeChartSummary = computed(() => {
+  if (hoveredPoint.value) return hoveredPoint.value;
+  const list = chartDays.value;
+  if (!list.length) return null;
+  return list.reduce((best, cur) => (cur.gross > best.gross ? cur : best), list[0]);
+});
 
 // ==================== MODAL INPUT PENGELUARAN HARI-H PER EVENT ====================
 const isExpenseModalOpen = ref(false);
@@ -604,61 +606,79 @@ onMounted(() => {
 
     <!-- GRID TENGAH: CHART TREN & PROPORSI KATEGORI -->
     <section class="middle-grid">
-      <!-- CHART PEMASUKAN -->
+      <!-- CHART PEMASUKAN (DIAGRAM BATANG BERDAMPINGAN MUDAH DIBACA) -->
       <article class="panel chart-panel">
         <div class="panel-heading">
           <div>
-            <span class="section-eyebrow">REVENUE TREND ({{ (periodMeta.label || '').toUpperCase() }})</span>
-            <h3>{{ reportMode === 'year' ? 'Grafik Uang Kotor per Bulan' : 'Grafik Uang Kotor per Minggu' }}</h3>
+            <span class="section-eyebrow">TREN KEUANGAN ({{ (periodMeta.label || '').toUpperCase() }})</span>
+            <h3>{{ reportMode === 'year' ? 'Grafik Uang Kotor & Uang Masuk per Bulan' : 'Grafik Uang Kotor & Uang Masuk per Minggu' }}</h3>
           </div>
-          <div class="chart-legend-top">
-            <span class="legend-item"><i class="dot gold"></i> Uang Kotor (Juta Rp)</span>
+          <div class="chart-legend-top" style="display: flex; gap: 14px; flex-wrap: wrap;">
+            <span class="legend-item"><i class="dot indigo"></i> Uang Kotor (Total Order)</span>
+            <span class="legend-item"><i class="dot emerald"></i> Uang Masuk (Sudah Dibayar)</span>
           </div>
         </div>
 
-        <div class="chart-wrapper">
-          <svg viewBox="0 0 740 210" preserveAspectRatio="none" class="chart-svg">
-            <defs>
-              <linearGradient id="goldGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
-              </linearGradient>
-            </defs>
+        <div class="fin-bar-chart-wrap">
+          <div class="fin-bar-body">
+            <!-- Sumbu Y Kiri -->
+            <div class="fin-y-axis">
+              <span>{{ formatShortRupiah(chartMaxNominal) }}</span>
+              <span>{{ formatShortRupiah(chartMaxNominal / 2) }}</span>
+              <span>Rp 0</span>
+            </div>
 
-            <!-- GRID HORIZONTAL LINES -->
-            <line v-for="y in [20, 62, 104, 146, 188]" :key="y" x1="20" :y1="y" x2="720" :y2="y" stroke="#e2e8f0" stroke-dasharray="4 5" />
+            <!-- Area Batang -->
+            <div class="fin-bars-area">
+              <div class="fin-grid-lines">
+                <div class="grid-line"></div>
+                <div class="grid-line"></div>
+                <div class="grid-line solid"></div>
+              </div>
 
-            <!-- AREA FILL -->
-            <path v-if="chartAreaPath" :d="chartAreaPath" fill="url(#goldGradient)" />
-
-            <!-- MAIN LINE -->
-            <path v-if="chartLinePath" :d="chartLinePath" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-            <!-- DATA POINTS -->
-            <circle
-              v-for="(point, idx) in chartPoints"
-              :key="idx"
-              :cx="point.x"
-              :cy="point.y"
-              r="5"
-              fill="#ffffff"
-              stroke="#6366f1"
-              stroke-width="2.5"
-              class="chart-dot"
-              @mouseenter="hoveredPoint = point"
-              @mouseleave="hoveredPoint = null"
-            />
-          </svg>
-
-          <!-- X LABELS -->
-          <div class="chart-x-labels">
-            <span v-for="item in chartDays" :key="item.day">{{ item.day }}</span>
+              <div class="fin-bars-row">
+                <div
+                  v-for="item in chartDays"
+                  :key="item.day"
+                  class="fin-bar-group"
+                  @mouseenter="hoveredPoint = item"
+                  @mouseleave="hoveredPoint = null"
+                >
+                  <span class="fin-bar-top-val" :class="{ zero: item.gross === 0 }">
+                    {{ item.gross > 0 ? item.grossShort : 'Rp 0' }}
+                  </span>
+                  <div class="fin-bar-pair">
+                    <div
+                      class="fin-bar gross"
+                      :class="{ empty: item.gross === 0 }"
+                      :style="{ height: item.gross > 0 ? item.grossPct + '%' : '4px' }"
+                      :title="`Uang Kotor: ${formatRupiah(item.gross)}`"
+                    ></div>
+                    <div
+                      class="fin-bar cash"
+                      :class="{ empty: item.cashReceived === 0 }"
+                      :style="{ height: item.cashReceived > 0 ? item.cashPct + '%' : '4px' }"
+                      :title="`Uang Masuk: ${formatRupiah(item.cashReceived)}`"
+                    ></div>
+                  </div>
+                  <span class="fin-bar-xlabel">{{ item.day }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- TOOLTIP HOVER -->
-          <div v-if="hoveredPoint" class="chart-tooltip" :style="{ left: Math.min(hoveredPoint.x, 560) + 'px', top: Math.max(hoveredPoint.y - 45, 5) + 'px' }">
-            <strong>{{ hoveredPoint.fullLabel }}</strong>: {{ formatRupiah(hoveredPoint.gross) }}
-            <small style="display: block; opacity: 0.85;">Masuk: {{ formatRupiah(hoveredPoint.cashReceived) }}</small>
+          <!-- Ringkasan Detail Angka Jelas di Bawah Grafik -->
+          <div v-if="activeChartSummary" class="fin-chart-summary-bar">
+            <span class="fin-sum-period">📅 {{ activeChartSummary.fullLabel }}:</span>
+            <span class="fin-sum-item indigo">
+              Uang Kotor: <strong>{{ formatRupiah(activeChartSummary.gross) }}</strong>
+            </span>
+            <span class="fin-sum-item emerald">
+              Uang Masuk: <strong>{{ formatRupiah(activeChartSummary.cashReceived) }}</strong>
+            </span>
+            <span class="fin-sum-item muted">
+              Belum Masuk: <strong>{{ formatRupiah(Math.max(0, activeChartSummary.gross - activeChartSummary.cashReceived)) }}</strong>
+            </span>
           </div>
         </div>
       </article>
@@ -1504,51 +1524,175 @@ onMounted(() => {
   display: inline-block;
 }
 
-/* CHART SVG */
-.chart-wrapper {
-  position: relative;
+/* GROUPED BAR CHART KEUANGAN (MUDAH DIBACA ORANG AWAM) */
+.legend-item .dot.indigo {
+  background: #4f46e5;
+}
+.legend-item .dot.emerald {
+  background: #10b981;
+}
+
+.fin-bar-chart-wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
-.chart-svg {
-  width: 100%;
-  height: 200px;
-  overflow: visible;
-}
-
-.chart-dot {
-  cursor: pointer;
-  transition: r 0.2s;
-}
-
-.chart-dot:hover {
-  r: 8;
-  fill: #6366f1;
-}
-
-.chart-x-labels {
+.fin-bar-body {
   display: flex;
+  gap: 10px;
+  align-items: stretch;
+  height: 215px;
+}
+
+.fin-y-axis {
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
+  padding: 20px 0 24px;
   font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-align: right;
+  min-width: 60px;
+  flex-shrink: 0;
+}
+
+.fin-bars-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.fin-grid-lines {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.fin-grid-lines .grid-line {
+  border-top: 1px dashed #e2e8f0;
+  width: 100%;
+}
+
+.fin-grid-lines .grid-line.solid {
+  border-top: 1.5px solid #cbd5e1;
+}
+
+.fin-bars-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  gap: 6px;
+  height: 100%;
+  padding: 0 4px;
+}
+
+.fin-bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.fin-bar-top-val {
+  font-size: 10px;
+  font-weight: 700;
+  color: #1e293b;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.fin-bar-top-val.zero {
   color: #94a3b8;
-  padding: 0 10px;
   font-weight: 500;
 }
 
-.chart-tooltip {
-  position: absolute;
-  transform: translateX(-50%);
-  background: #0f172a;
-  color: #ffffff;
-  padding: 6px 12px;
-  border-radius: 8px;
+.fin-bar-pair {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding-bottom: 2px;
+}
+
+.fin-bar {
+  width: 42%;
+  max-width: 22px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.3s ease, transform 0.2s ease, filter 0.2s ease;
+}
+
+.fin-bar.gross {
+  background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+}
+
+.fin-bar.cash {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+}
+
+.fin-bar.empty {
+  background: #e2e8f0;
+  border-radius: 2px;
+}
+
+.fin-bar-group:hover .fin-bar:not(.empty) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.fin-bar-xlabel {
+  height: 22px;
+  display: flex;
+  align-items: center;
   font-size: 11px;
   font-weight: 600;
-  pointer-events: none;
+  color: #475569;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+}
+
+.fin-chart-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+.fin-sum-period {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.fin-sum-item.indigo {
+  color: #4338ca;
+}
+
+.fin-sum-item.emerald {
+  color: #047857;
+}
+
+.fin-sum-item.muted {
+  color: #64748b;
 }
 
 /* BREAKDOWN PANEL */

@@ -73,6 +73,15 @@ const recordRefund = asyncHandler(async (req, res) => {
   });
 });
 
+const deleteBooking = asyncHandler(async (req, res) => {
+  const data = await bookingService.deleteAdminBooking(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: 'Pesanan berhasil dihapus permanen',
+    data,
+  });
+});
+
 module.exports = {
   getAdminBookings,
   getAdminBookingById,
@@ -82,5 +91,6 @@ module.exports = {
   updateBookingTotalPrice,
   updateBookingDetails,
   recordRefund,
+  deleteBooking,
 };
 

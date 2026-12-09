@@ -61,6 +61,38 @@ export const bookingService = {
   },
 
   /**
+   * Mengambil gambar bukti transfer DP sebagai Blob URL (terautentikasi)
+   */
+  async getPaymentProofBlobUrl(paymentId) {
+    const res = await api.get(`/payments/${paymentId}/proof`, { responseType: 'blob' });
+    return URL.createObjectURL(res.data);
+  },
+
+  /**
+   * Mengonfirmasi / menyetujui pembayaran DP dari website
+   */
+  async approvePayment(paymentId) {
+    const res = await api.patch(`/admin/payments/${paymentId}/approve`);
+    return res.data;
+  },
+
+  /**
+   * Menolak bukti pembayaran DP dengan alasan
+   */
+  async rejectPayment(paymentId, reason) {
+    const res = await api.patch(`/admin/payments/${paymentId}/reject`, { reason });
+    return res.data;
+  },
+
+  /**
+   * Menghapus pesanan secara permanen dari MongoDB
+   */
+  async deleteBooking(id) {
+    const res = await api.delete(`/admin/bookings/${id}`);
+    return res.data;
+  },
+
+  /**
    * Mencatat pengembalian dana (refund)
    */
   async recordRefund(id, payload) {

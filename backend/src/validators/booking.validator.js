@@ -13,6 +13,8 @@ const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
 const allowedFormDataKeys = [
   'decorArea',
   'decorImage',
+  'selfDesignId',
+  'spkAttachments',
   'servingTime',
   'additionalNeeds',
   'prasmananPackageName',

@@ -1,8 +1,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import bookingService from '../../services/bookingService';
 import packageService from '../../services/packageService';
 import logoImg from '../../assets/logo.png';
+
+const router = useRouter();
 
 const props = defineProps({
   openManualBookingOnMount: {
@@ -42,7 +45,7 @@ const selectedStatus = ref('all'); // 'all' | 'menunggu_dp' | 'terkonfirmasi' | 
 const selectedPayment = ref('all'); // 'all' | 'belum_dp' | 'dp_dibayar' | 'lunas'
 const searchQuery = ref('');
 const filterDate = ref('');
-const sortBy = ref('terbaru'); // 'terbaru' | 'tanggal_asc' | 'tanggal_desc'
+const sortBy = ref('tanggal_asc'); // 'tanggal_asc' | 'tanggal_desc' | 'terbaru'
 const viewMode = ref('table'); // 'table' | 'grid'
 
 // Data Pesanan (Dari Database MongoDB)
@@ -101,9 +104,13 @@ const stallPackages = computed(() =>
 // Computed Stats
 const stats = computed(() => {
   const all = bookings.value;
+  const menungguDp = all.filter((b) => b.status === 'menunggu_dp').length;
+  const menungguVerif = all.filter((b) => b.status === 'menunggu_verifikasi').length;
   return {
     total: all.length,
-    menunggu_dp: all.filter((b) => b.status === 'menunggu_dp').length,
+    menunggu_dp: menungguDp,
+    menunggu_verifikasi: menungguVerif,
+    belum_terkonfirmasi: menungguVerif,
     terkonfirmasi: all.filter((b) => b.status === 'terkonfirmasi').length,
     berlangsung: all.filter((b) => b.status === 'berlangsung').length,
     selesai: all.filter((b) => b.status === 'selesai').length,
@@ -111,9 +118,36 @@ const stats = computed(() => {
   };
 });
 
-// State Riwayat Pesanan (Selesai)
+const ITEMS_PER_PAGE = 5;
+const incomingPage = ref(1);
+const ordersPage = ref(1);
+const historyPage = ref(1);
+const cancelledPage = ref(1);
+
+const sortByNearestDate = (a, b) => {
+  const dateA = a.eventDate ? new Date(a.eventDate).getTime() : new Date(a.createdAt || 0).getTime();
+  const dateB = b.eventDate ? new Date(b.eventDate).getTime() : new Date(b.createdAt || 0).getTime();
+  return dateA - dateB;
+};
+
+// List Pesanan Masuk Website (Sudah unggah bukti DP, Menunggu Konfirmasi Admin)
+const unconfirmedBookings = computed(() => {
+  return bookings.value
+    .filter((b) => b.status === 'menunggu_verifikasi')
+    .sort(sortByNearestDate);
+});
+
+const incomingTotalPages = computed(() => Math.max(1, Math.ceil(unconfirmedBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedUnconfirmedBookings = computed(() => {
+  const start = (incomingPage.value - 1) * ITEMS_PER_PAGE;
+  return unconfirmedBookings.value.slice(start, start + ITEMS_PER_PAGE);
+});
+
+// State Riwayat Pesanan (Selesai) & Pesanan Dibatalkan (Terpisah)
 const showOrderHistory = ref(false);
 const historySearchQuery = ref('');
+const showCancelledOrders = ref(false);
+const cancelledSearchQuery = ref('');
 
 // Helper cek apakah tanggal acara sudah lewat dari hari ini
 const getTodayStr = () => {
@@ -129,11 +163,11 @@ const isPastEvent = (eventDate) => {
   return eventDate < getTodayStr();
 };
 
-// Filtered Bookings (Daftar Pesanan Aktif - secara default menyembunyikan yang sudah Selesai agar masuk Riwayat)
+// Filtered Bookings (Daftar Pesanan Terkonfirmasi & Aktif - secara default menyembunyikan yang sudah Selesai, Dibatalkan, dan Belum Terkonfirmasi)
 const filteredBookings = computed(() => {
   return bookings.value.filter((b) => {
-    // Jika filter status = 'all', tampilkan pesanan yang belum selesai (pesanan selesai ada di Riwayat Pesanan)
-    if (selectedStatus.value === 'all' && b.status === 'selesai') {
+    // Jika filter status = 'all', tampilkan pesanan yang sudah dikonfirmasi/aktif (belum terkonfirmasi ada di panel atas, selesai & dibatalkan ada di Riwayat)
+    if (selectedStatus.value === 'all' && (b.status === 'selesai' || b.status === 'dibatalkan' || b.status === 'menunggu_dp' || b.status === 'menunggu_verifikasi')) {
       return false;
     }
     // Kategori
@@ -141,7 +175,9 @@ const filteredBookings = computed(() => {
       return false;
     }
     // Status Pesanan
-    if (selectedStatus.value !== 'all' && b.status !== selectedStatus.value) {
+    if (selectedStatus.value === 'belum_terkonfirmasi') {
+      if (b.status !== 'menunggu_dp' && b.status !== 'menunggu_verifikasi') return false;
+    } else if (selectedStatus.value !== 'all' && b.status !== selectedStatus.value) {
       return false;
     }
     // Status Pembayaran
@@ -163,13 +199,19 @@ const filteredBookings = computed(() => {
     }
     return true;
   }).sort((a, b) => {
-    if (sortBy.value === 'tanggal_asc') return new Date(a.eventDate) - new Date(b.eventDate);
-    if (sortBy.value === 'tanggal_desc') return new Date(b.eventDate) - new Date(a.eventDate);
+    if (sortBy.value === 'tanggal_asc') return sortByNearestDate(a, b);
+    if (sortBy.value === 'tanggal_desc') return sortByNearestDate(b, a);
     return new Date(b.createdAt) - new Date(a.createdAt);
   });
 });
 
-// Daftar Riwayat Pesanan (Pesanan yang sudah Selesai)
+const ordersTotalPages = computed(() => Math.max(1, Math.ceil(filteredBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedFilteredBookings = computed(() => {
+  const start = (ordersPage.value - 1) * ITEMS_PER_PAGE;
+  return filteredBookings.value.slice(start, start + ITEMS_PER_PAGE);
+});
+
+// Daftar Riwayat Pesanan (Khusus Pesanan Selesai)
 const completedBookings = computed(() => {
   return bookings.value
     .filter((b) => {
@@ -185,8 +227,89 @@ const completedBookings = computed(() => {
       }
       return true;
     })
-    .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
+    .sort(sortByNearestDate);
 });
+
+const historyTotalPages = computed(() => Math.max(1, Math.ceil(completedBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedCompletedBookings = computed(() => {
+  const start = (historyPage.value - 1) * ITEMS_PER_PAGE;
+  return completedBookings.value.slice(start, start + ITEMS_PER_PAGE);
+});
+
+// Daftar Pesanan Dibatalkan (List Terpisah setelah Riwayat Pesanan)
+const cancelledBookings = computed(() => {
+  return bookings.value
+    .filter((b) => {
+      if (b.status !== 'dibatalkan') return false;
+      if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) return false;
+      if (cancelledSearchQuery.value.trim()) {
+        const q = cancelledSearchQuery.value.toLowerCase().trim();
+        const matchNumber = b.id.toLowerCase().includes(q) || b.bookingNumber.toLowerCase().includes(q);
+        const matchCustomer = b.customer.name.toLowerCase().includes(q) || b.customer.phone.includes(q);
+        const matchEvent = b.eventName.toLowerCase().includes(q) || b.location.toLowerCase().includes(q);
+        const matchPkg = b.package.name.toLowerCase().includes(q);
+        if (!matchNumber && !matchCustomer && !matchEvent && !matchPkg) return false;
+      }
+      return true;
+    })
+    .sort(sortByNearestDate);
+});
+
+const cancelledTotalPages = computed(() => Math.max(1, Math.ceil(cancelledBookings.value.length / ITEMS_PER_PAGE)));
+const paginatedCancelledBookings = computed(() => {
+  const start = (cancelledPage.value - 1) * ITEMS_PER_PAGE;
+  return cancelledBookings.value.slice(start, start + ITEMS_PER_PAGE);
+});
+
+watch([selectedCategory, selectedStatus, selectedPayment, filterDate, searchQuery, sortBy], () => {
+  ordersPage.value = 1;
+});
+watch([selectedCategory, historySearchQuery], () => {
+  historyPage.value = 1;
+});
+watch([selectedCategory, cancelledSearchQuery], () => {
+  cancelledPage.value = 1;
+});
+watch(incomingTotalPages, (maxP) => {
+  if (incomingPage.value > maxP) incomingPage.value = maxP;
+});
+watch(ordersTotalPages, (maxP) => {
+  if (ordersPage.value > maxP) ordersPage.value = maxP;
+});
+watch(historyTotalPages, (maxP) => {
+  if (historyPage.value > maxP) historyPage.value = maxP;
+});
+watch(cancelledTotalPages, (maxP) => {
+  if (cancelledPage.value > maxP) cancelledPage.value = maxP;
+});
+
+const deletingOrderId = ref('');
+const deleteOrderPermanently = async (b) => {
+  const targetId = b?._id || b?.id;
+  if (!targetId) return;
+  if (!confirm(`Hapus permanen pesanan ${b.id} (${b.customer?.name}) dari database MongoDB?\n\nData pesanan dan catatan pembayarannya akan dihapus permanen dan tidak bisa dikembalikan.`)) {
+    return;
+  }
+
+  deletingOrderId.value = targetId;
+  try {
+    if (b._id) {
+      await bookingService.deleteBooking(b._id);
+    }
+    showToast(`Pesanan ${b.id} berhasil dihapus permanen dari database.`);
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      isDetailModalOpen.value = false;
+      activeDetailBooking.value = null;
+    }
+    await fetchBookings();
+    emit('order-updated');
+  } catch (err) {
+    const errMsg = err?.response?.data?.message || err?.message || 'Gagal menghapus pesanan.';
+    showToast(errMsg, 'error');
+  } finally {
+    deletingOrderId.value = '';
+  }
+};
 
 // Format Helper
 const formatRupiah = (val) => {
@@ -337,6 +460,186 @@ const printInvoice = () => {
   }, 120);
 };
 
+// ==================== MODAL SPK (SURAT PERINTAH KERJA) ====================
+const isSpkModalOpen = ref(false);
+const activeSpkBooking = ref(null);
+const spkAttachmentFileInput = ref(null);
+const isUpdatingSpkAttachments = ref(false);
+
+const openSpkModal = (b) => {
+  if (!b) return;
+  activeSpkBooking.value = b;
+  isSpkModalOpen.value = true;
+};
+
+const printSpk = () => {
+  setTimeout(() => {
+    window.print();
+  }, 120);
+};
+
+// Gambar dekorasi hanya untuk non-catering (Dekorasi & Wedding); Catering tidak ada gambar apapun
+const spkDecorImage = computed(() => {
+  const b = activeSpkBooking.value;
+  if (!b || b.category === 'catering') return '';
+  return b.formData?.decorImage || b.design?.pngUrl || '';
+});
+
+const spkAttachments = computed(() => {
+  const list = activeSpkBooking.value?.formData?.spkAttachments;
+  return Array.isArray(list) ? list : [];
+});
+
+const saveSpkAttachments = async (nextAttachments) => {
+  const target = activeSpkBooking.value;
+  if (!target?._id) return;
+  isUpdatingSpkAttachments.value = true;
+  try {
+    const nextFormData = {
+      ...(target.formData || {}),
+      spkAttachments: nextAttachments,
+    };
+    await bookingService.updateBooking(target._id, { formData: nextFormData });
+    target.formData = nextFormData;
+    showToast('Lampiran gambar SPK berhasil diperbarui!');
+    await fetchBookings();
+    const refreshed = rawBookings.value.find((item) => item._id === target._id);
+    if (refreshed) activeSpkBooking.value = refreshed;
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal menyimpan lampiran SPK.', 'error');
+  } finally {
+    isUpdatingSpkAttachments.value = false;
+  }
+};
+
+const compressImageFile = (file, maxDim = 1100, quality = 0.78) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+const handleSpkAttachmentFilesChange = async (event) => {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+  const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+  if (imageFiles.length === 0) {
+    showToast('Harap pilih file gambar (JPG, PNG, atau WebP).', 'error');
+    return;
+  }
+  isUpdatingSpkAttachments.value = true;
+  try {
+    const uploaded = [];
+    for (const file of imageFiles) {
+      const url = await compressImageFile(file);
+      uploaded.push({
+        url,
+        caption: file.name.replace(/\.[^/.]+$/, ''),
+      });
+    }
+    const nextList = [...spkAttachments.value, ...uploaded];
+    await saveSpkAttachments(nextList);
+  } catch {
+    showToast('Gagal memproses gambar lampiran.', 'error');
+  } finally {
+    isUpdatingSpkAttachments.value = false;
+    if (event.target) event.target.value = '';
+  }
+};
+
+const removeSpkAttachment = async (idx) => {
+  const nextList = spkAttachments.value.filter((_, i) => i !== idx);
+  await saveSpkAttachments(nextList);
+};
+
+const spkPackageItems = computed(() => {
+  const b = activeSpkBooking.value;
+  if (!b) return [];
+  const fd = b.formData || {};
+  const lines = [];
+
+  if (b.category === 'catering') {
+    const stallList = Array.isArray(fd.stallItems) ? fd.stallItems : [];
+    const hasStalls = stallList.length > 0;
+    const hasPrasmanan = Boolean(
+      fd.prasmananPackageName ||
+      fd.prasmananPortions ||
+      fd.prasmananPrice !== undefined ||
+      !hasStalls
+    );
+    if (hasPrasmanan) {
+      const pName = fd.prasmananPackageName || b.package?.name || 'Paket Prasmanan / Catering';
+      const pPax = fd.prasmananPortions || b.guestCount || '-';
+      lines.push(`Prasmanan: ${pName} (${pPax} Pax)`);
+    }
+    if (hasStalls) {
+      stallList.forEach((st, idx) => {
+        lines.push(`Stall ${idx + 1}: ${st.packageName || 'Paket Stall'} (${st.portions || '-'} Pax)`);
+      });
+    }
+  } else {
+    if (b.package?.name) {
+      lines.push(`Paket Utama: ${b.package.name}`);
+    }
+    if (fd.concept || fd.theme) {
+      lines.push(`Konsep / Tema Dekorasi: ${fd.concept || fd.theme}`);
+    }
+    if (fd.decorArea) {
+      lines.push(`Ukuran / Area Dekorasi: ${fd.decorArea}`);
+    }
+    if (fd.colorTone) {
+      lines.push(`Nuansa Warna: ${fd.colorTone}`);
+    }
+    if (b.category === 'wedding' && b.guestCount) {
+      lines.push(`Estimasi Tamu: ${b.guestCount} Pax`);
+    }
+  }
+
+  if (Array.isArray(b.package?.items) && b.package.items.length > 0) {
+    b.package.items.forEach((item) => {
+      const text = typeof item === 'string' ? item : item?.name || item?.title || '';
+      if (text && text.trim()) lines.push(text.trim());
+    });
+  } else if (b.package?.description) {
+    String(b.package.description)
+      .split(/\r?\n|•|;/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((s) => lines.push(s));
+  }
+
+  if (lines.length === 0) {
+    lines.push(b.package?.name || 'Sesuai rincian paket pesanan');
+  }
+
+  return lines;
+});
+
 // Susun baris item invoice terpisah (memisahkan Prasmanan, masing-masing Paket Stall, maupun Dekor/Wedding)
 const invoiceLineItems = computed(() => {
   const b = activeInvoiceBooking.value;
@@ -424,9 +727,107 @@ const invoiceLineItems = computed(() => {
 const isDetailModalOpen = ref(false);
 const activeDetailBooking = ref(null);
 
-const openDetailModal = (b) => {
+const confirmingPaymentId = ref('');
+const dpProofBlobUrl = ref('');
+const loadingDpProof = ref(false);
+
+const confirmDpPayment = async (b) => {
+  const paymentId = b?.pendingDpPayment?._id;
+  if (!paymentId) {
+    showToast('Bukti transfer DP belum diunggah oleh client. Minta client unggah bukti DP terlebih dahulu.', 'error');
+    return;
+  }
+  if (!confirm(`Konfirmasi bahwa DP masuk untuk pesanan ${b.id} (${b.customer?.name})?\n\nSetelah dikonfirmasi, tanggal acara (${formatDateIndo(b.eventDate)}) dan paket (${b.package?.name}) akan langsung masuk ke Jadwal Kalender dan List Pesanan.`)) {
+    return;
+  }
+
+  confirmingPaymentId.value = paymentId;
+  try {
+    await bookingService.approvePayment(paymentId);
+    showToast(`DP pesanan ${b.id} terkonfirmasi! Jadwal dan list pesanan telah diperbarui.`);
+    await fetchBookings();
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      const updated = bookings.value.find((item) => item._id === b._id || item.id === b.id);
+      if (updated) activeDetailBooking.value = updated;
+    }
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal mengonfirmasi DP.', 'error');
+  } finally {
+    confirmingPaymentId.value = '';
+  }
+};
+
+const rejectDpPayment = async (b) => {
+  const paymentId = b?.pendingDpPayment?._id;
+  if (!paymentId) return;
+  const reason = prompt(`Masukkan alasan penolakan bukti transfer DP untuk pesanan ${b.id}:`, 'Bukti transfer kurang jelas / nominal tidak sesuai');
+  if (reason === null) return;
+  if (!reason.trim()) {
+    showToast('Alasan penolakan wajib diisi.', 'error');
+    return;
+  }
+
+  confirmingPaymentId.value = paymentId;
+  try {
+    await bookingService.rejectPayment(paymentId, reason.trim());
+    showToast(`Bukti DP pesanan ${b.id} ditolak. Client dapat mengunggah ulang bukti transfer.`);
+    await fetchBookings();
+    if (isDetailModalOpen.value && activeDetailBooking.value && (activeDetailBooking.value._id === b._id || activeDetailBooking.value.id === b.id)) {
+      const updated = bookings.value.find((item) => item._id === b._id || item.id === b.id);
+      if (updated) activeDetailBooking.value = updated;
+    }
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal menolak bukti DP.', 'error');
+  } finally {
+    confirmingPaymentId.value = '';
+  }
+};
+
+const openDetailModal = async (b) => {
   activeDetailBooking.value = b;
   isDetailModalOpen.value = true;
+  if (dpProofBlobUrl.value) {
+    URL.revokeObjectURL(dpProofBlobUrl.value);
+    dpProofBlobUrl.value = '';
+  }
+
+  if (b?._id) {
+    loadingDpProof.value = true;
+    try {
+      const res = await bookingService.getBookingById(b._id);
+      const payments = res?.data?.payments || [];
+      const pendingDp = payments.find((p) => p.type === 'dp' && p.status === 'pending');
+      const approvedDp = payments.find((p) => p.type === 'dp' && p.status === 'approved');
+      const targetDp = pendingDp || approvedDp;
+
+      if (pendingDp) {
+        activeDetailBooking.value = {
+          ...b,
+          pendingDpPayment: {
+            _id: pendingDp._id,
+            amount: pendingDp.amount,
+            method: pendingDp.method || 'transfer',
+            proofUrl: pendingDp.proof?.url || '',
+            createdAt: pendingDp.createdAt,
+          },
+        };
+      }
+
+      if (targetDp?._id) {
+        try {
+          dpProofBlobUrl.value = await bookingService.getPaymentProofBlobUrl(targetDp._id);
+        } catch {
+          dpProofBlobUrl.value = targetDp.proof?.url || '';
+        }
+      }
+    } catch {
+      // Abaikan jika gagal fetch detail pembayaran
+    } finally {
+      loadingDpProof.value = false;
+    }
+  }
 };
 
 // WhatsApp Link Generator
@@ -498,6 +899,10 @@ const completingOrderId = ref(null);
 
 const markOrderCompleted = async (b) => {
   if (!b || b.status === 'selesai' || b.status === 'dibatalkan') return;
+  if (!isPastEvent(b.eventDate)) {
+    showToast('Tombol Selesai baru dapat diklik setelah tanggal acara client terlewatkan.', 'error');
+    return;
+  }
   completingOrderId.value = b._id || b.id;
   const note = isPastEvent(b.eventDate)
     ? 'Acara sudah lewat tanggal & ditandai selesai oleh admin'
@@ -567,25 +972,31 @@ const openCancelModal = (b) => {
   isCancelModalOpen.value = true;
 };
 
+const isCancelling = ref(false);
 const confirmCancelBooking = async () => {
   if (!activeDetailBooking.value) return;
   const b = activeDetailBooking.value;
+  if (!cancelForm.value.reason.trim()) {
+    showToast('Alasan pembatalan wajib diisi.', 'error');
+    return;
+  }
+  isCancelling.value = true;
   try {
     if (b._id) {
-      await bookingService.updateStatus(b._id, 'dibatalkan', cancelForm.value.reason);
+      await bookingService.updateStatus(b._id, 'dibatalkan', cancelForm.value.reason.trim());
     }
+    showToast(`Pesanan ${b.id} berhasil dibatalkan.`);
+    isCancelModalOpen.value = false;
+    isDetailModalOpen.value = false;
+    await fetchBookings();
+    emit('order-updated');
   } catch (err) {
-    console.warn('[confirmCancelBooking] Backend sync notice:', err?.response?.data?.message || err?.message);
+    const errMsg = err?.response?.data?.message || err?.message || 'Gagal membatalkan pesanan.';
+    console.warn('[confirmCancelBooking] Error:', errMsg);
+    showToast(errMsg, 'error');
+  } finally {
+    isCancelling.value = false;
   }
-  b.status = 'dibatalkan';
-  b.statusHistory.push({
-    status: 'dibatalkan',
-    time: 'Hari ini',
-    note: `Pesanan dibatalkan: ${cancelForm.value.reason}`,
-  });
-  showToast(`Pesanan ${b.id} berhasil dibatalkan.`);
-  isCancelModalOpen.value = false;
-  emit('order-updated');
 };
 
 // ==================== MODAL BUAT / EDIT PESANAN (DEKORASI, CATERING, WEDDING) ====================
@@ -883,6 +1294,92 @@ const applyDecorImageUrl = () => {
 const removeDecorImage = () => {
   manualForm.value.decorImage = '';
   manualForm.value.decorImageUrlInput = '';
+};
+
+const isUpdatingDetailDecor = ref(false);
+const detailDecorFileInput = ref(null);
+const detailDecorUrlInput = ref('');
+
+const saveDetailDecorImage = async (imageVal) => {
+  const target = activeDetailBooking.value;
+  if (!target?._id) return;
+  isUpdatingDetailDecor.value = true;
+  try {
+    const nextFormData = {
+      ...(target.formData || {}),
+      decorImage: imageVal,
+    };
+    await bookingService.updateBooking(target._id, { formData: nextFormData });
+    target.formData = nextFormData;
+    detailDecorUrlInput.value = '';
+    showToast(imageVal ? 'Gambar dekorasi berhasil disimpan ke pesanan!' : 'Gambar dekorasi dihapus dari pesanan.');
+    await fetchBookings();
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal memperbarui gambar dekorasi.', 'error');
+  } finally {
+    isUpdatingDetailDecor.value = false;
+  }
+};
+
+const openAdminSelfDesignCanvas = (booking) => {
+  if (!booking) return;
+  const bookingCode = booking.id || booking.bookingNumber || '';
+  const designId = booking.formData?.selfDesignId || '';
+  router.push({
+    path: '/self-design',
+    query: {
+      mode: 'admin',
+      ...(bookingCode ? { bookingCode } : {}),
+      ...(designId ? { designId } : {}),
+    },
+  });
+};
+
+const handleDetailDecorFileChange = (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showToast('Harap pilih file gambar (JPG, PNG, atau WebP).', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxDim = 1200;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      saveDetailDecorImage(dataUrl);
+    };
+    img.src = e.target?.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+};
+
+const applyDetailDecorUrl = () => {
+  const url = detailDecorUrlInput.value.trim();
+  if (!url) {
+    showToast('Masukkan URL gambar yang valid.', 'error');
+    return;
+  }
+  saveDetailDecorImage(url);
 };
 
 // Simpan Pesanan Manual (Buat Baru atau Edit Detail Pesanan) ke Database MongoDB & Kalender
@@ -1212,7 +1709,8 @@ const saveManualBooking = async () => {
 // Status Helpers
 const statusLabel = (st) => {
   switch (st) {
-    case 'menunggu_dp': return 'Menunggu DP';
+    case 'menunggu_dp': return 'Menunggu Upload DP';
+    case 'menunggu_verifikasi': return 'Menunggu Konfirmasi DP';
     case 'terkonfirmasi': return 'Terkonfirmasi';
     case 'berlangsung': return 'Berlangsung';
     case 'selesai': return 'Selesai';
@@ -1276,6 +1774,7 @@ const fetchBookings = async () => {
           paidAt: b.dpPaidAt,
           method: b.dpMethod,
         },
+        pendingDpPayment: b.pendingDpPayment || null,
         settlementPayment: {
           amount: Math.max(0, (b.totalPrice || b.packageSnapshot?.price || 0) - (b.dpAmount || 1000000)),
           paidAt: b.settlementPaidAt,
@@ -1381,11 +1880,11 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="stat-pill" :class="{ active: selectedStatus === 'menunggu_dp' }" @click="selectedStatus = 'menunggu_dp'">
+      <div class="stat-pill" :class="{ active: selectedStatus === 'belum_terkonfirmasi' }" @click="selectedStatus = 'belum_terkonfirmasi'">
         <div class="pill-icon red">⏳</div>
         <div class="pill-info">
-          <span class="pill-label">Menunggu DP (24 Jam)</span>
-          <strong class="pill-value text-red">{{ stats.menunggu_dp }}</strong>
+          <span class="pill-label">Pesanan Masuk (Belum Konfirmasi)</span>
+          <strong class="pill-value text-red">{{ stats.belum_terkonfirmasi }}</strong>
         </div>
       </div>
 
@@ -1405,6 +1904,95 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- PANEL KHUSUS: PESANAN MASUK WEBSITE (BELUM TERKONFIRMASI DP) -->
+    <section v-if="unconfirmedBookings.length > 0" class="incoming-orders-panel">
+      <div class="incoming-panel-header">
+        <div>
+          <h3 class="incoming-title">
+            <span>📥 Pesanan Masuk Website (Menunggu Konfirmasi DP)</span>
+            <span class="incoming-count-badge">{{ unconfirmedBookings.length }}</span>
+          </h3>
+          <p class="incoming-subtitle">
+            Periksa bukti transfer DP dari client. Klik <strong>Konfirmasi DP Masuk</strong> agar tanggal acara &amp; paket resmi masuk ke <strong>Jadwal Kalender</strong> dan <strong>List Pesanan</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="incoming-cards-list">
+        <div
+          v-for="item in paginatedUnconfirmedBookings"
+          :key="'inc-' + item.id"
+          class="incoming-order-card"
+          :class="{ 'ready-confirm': item.status === 'menunggu_verifikasi' }"
+          @click="openDetailModal(item)"
+        >
+          <div class="incoming-card-main">
+            <div class="incoming-card-top">
+              <span class="order-card-id">{{ item.id }}</span>
+              <span class="status-badge" :class="item.status">{{ statusLabel(item.status) }}</span>
+              <span class="cat-micro-pill" :class="item.category">
+                {{ item.category === 'dekor' ? '🌸 Dekor' : item.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+              </span>
+            </div>
+
+            <div class="incoming-card-info">
+              <strong class="incoming-pkg">{{ item.package.name }}</strong>
+              <span class="incoming-meta">
+                👤 {{ item.customer.name }} ({{ item.customer.phone }}) • 📅 {{ formatDateIndo(item.eventDate) }} • 📍 {{ item.location }}
+              </span>
+              <span class="incoming-price">Total: {{ formatRupiah(getOrderTotalPayment(item)) }} • DP: {{ formatRupiah(item.dpPayment?.amount || 1000000) }}</span>
+            </div>
+          </div>
+
+          <div class="incoming-card-actions" @click.stop>
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
+              class="btn-action info"
+              title="Lihat Foto Bukti Transfer DP"
+              @click="openDetailModal(item)"
+            >
+              🖼️ Lihat Bukti DP
+            </button>
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
+              class="btn-confirm-dp"
+              :disabled="confirmingPaymentId === item.pendingDpPayment._id"
+              @click="confirmDpPayment(item)"
+            >
+              ✓ {{ confirmingPaymentId === item.pendingDpPayment._id ? 'Mengonfirmasi...' : 'Konfirmasi DP Masuk' }}
+            </button>
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
+              class="btn-action danger"
+              :disabled="confirmingPaymentId === item.pendingDpPayment._id"
+              @click="rejectDpPayment(item)"
+            >
+              ✕ Tolak
+            </button>
+            <span v-else class="waiting-proof-tag">Menunggu client unggah bukti DP</span>
+            <button type="button" class="btn-action primary" @click="openDetailModal(item)">
+              Detail ➔
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination Panah Kiri/Kanan Pesanan Masuk -->
+      <div v-if="unconfirmedBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+        <span class="pagination-info">
+          Menampilkan {{ (incomingPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(incomingPage * ITEMS_PER_PAGE, unconfirmedBookings.length) }} dari {{ unconfirmedBookings.length }} pesanan masuk
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="incomingPage <= 1" @click="incomingPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ incomingPage }} / {{ incomingTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="incomingPage >= incomingTotalPages" @click="incomingPage++" title="Selanjutnya">›</button>
+        </div>
+      </div>
+    </section>
 
     <!-- TOOLBAR: FILTER & SEARCH -->
     <div class="toolbar-panel">
@@ -1455,8 +2043,10 @@ onMounted(async () => {
 
         <!-- STATUS PESANAN -->
         <select v-model="selectedStatus" class="select-dropdown">
-          <option value="all">Semua Status</option>
-          <option value="menunggu_dp">Menunggu DP</option>
+          <option value="all">Pesanan Terkonfirmasi & Aktif</option>
+          <option value="belum_terkonfirmasi">Pesanan Masuk (Belum Konfirmasi)</option>
+          <option value="menunggu_verifikasi">Menunggu Konfirmasi DP</option>
+          <option value="menunggu_dp">Menunggu Upload DP</option>
           <option value="terkonfirmasi">Terkonfirmasi</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
@@ -1528,7 +2118,7 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr
-              v-for="b in filteredBookings"
+              v-for="b in paginatedFilteredBookings"
               :key="b.id"
               class="clickable-row order-row"
               title="Klik baris untuk membuka detail pesanan"
@@ -1627,18 +2217,30 @@ onMounted(async () => {
               <!-- AKSI CEPAT -->
               <td class="text-right" @click.stop>
                 <div class="action-btn-group">
+                  <button
+                    v-if="b.pendingDpPayment?._id && b.status === 'menunggu_verifikasi'"
+                    class="btn-confirm-dp-sm"
+                    :disabled="confirmingPaymentId === b.pendingDpPayment._id"
+                    title="Konfirmasi DP Masuk & Kunci Jadwal"
+                    @click="confirmDpPayment(b)"
+                  >
+                    ✓ {{ confirmingPaymentId === b.pendingDpPayment._id ? '...' : 'Konfirmasi DP' }}
+                  </button>
                   <button class="btn-action primary" title="Lihat Detail Pesanan" @click="openDetailModal(b)">
                     Detail ➔
                   </button>
                   <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
                     ✏️ Edit
                   </button>
+                  <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(b)">
+                    📋 SPK
+                  </button>
                   <button
                     v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
                     class="btn-action complete"
                     :class="{ highlighted: isPastEvent(b.eventDate) }"
-                    :disabled="completingOrderId === (b._id || b.id)"
-                    title="Tandai Pesanan Sudah Selesai"
+                    :disabled="!isPastEvent(b.eventDate) || completingOrderId === (b._id || b.id)"
+                    :title="isPastEvent(b.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
                     @click="markOrderCompleted(b)"
                   >
                     {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
@@ -1659,19 +2261,40 @@ onMounted(async () => {
                   >
                     Batal
                   </button>
+                  <button
+                    class="btn-action danger"
+                    title="Hapus Pesanan Permanen dari Database"
+                    :disabled="deletingOrderId === (b._id || b.id)"
+                    @click="deleteOrderPermanently(b)"
+                  >
+                    {{ deletingOrderId === (b._id || b.id) ? '...' : '🗑️ Hapus' }}
+                  </button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <!-- Pagination Panah Kiri/Kanan List Pesanan (Table) -->
+      <div v-if="filteredBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+        <span class="pagination-info">
+          Menampilkan {{ (ordersPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(ordersPage * ITEMS_PER_PAGE, filteredBookings.length) }} dari {{ filteredBookings.length }} pesanan
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage <= 1" @click="ordersPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ ordersPage }} / {{ ordersTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage >= ordersTotalPages" @click="ordersPage++" title="Selanjutnya">›</button>
+        </div>
+      </div>
     </div>
 
     <!-- DATA DISPLAY: GRID CARDS VIEW -->
-    <div v-else class="orders-grid">
-      <article
-        v-for="b in filteredBookings"
-        :key="b.id"
+    <div v-else>
+      <div class="orders-grid">
+        <article
+          v-for="b in paginatedFilteredBookings"
+          :key="b.id"
         class="order-card"
         :class="b.status"
       >
@@ -1738,11 +2361,15 @@ onMounted(async () => {
           <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(b)">
             ✏️ Edit
           </button>
+          <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(b)">
+            📋 SPK
+          </button>
           <button
             v-if="b.status !== 'selesai' && b.status !== 'dibatalkan'"
             class="btn-action complete"
             :class="{ highlighted: isPastEvent(b.eventDate) }"
-            :disabled="completingOrderId === (b._id || b.id)"
+            :disabled="!isPastEvent(b.eventDate) || completingOrderId === (b._id || b.id)"
+            :title="isPastEvent(b.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
             @click="markOrderCompleted(b)"
           >
             {{ completingOrderId === (b._id || b.id) ? '...' : '✓ Selesai' }}
@@ -1754,8 +2381,29 @@ onMounted(async () => {
           >
             Catat Pelunasan
           </button>
+          <button
+            class="btn-action danger"
+            title="Hapus Pesanan Permanen"
+            :disabled="deletingOrderId === (b._id || b.id)"
+            @click="deleteOrderPermanently(b)"
+          >
+            {{ deletingOrderId === (b._id || b.id) ? '...' : '🗑️ Hapus' }}
+          </button>
         </div>
       </article>
+      </div>
+
+      <!-- Pagination Panah Kiri/Kanan List Pesanan (Grid) -->
+      <div v-if="filteredBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar" style="margin-top: 14px;">
+        <span class="pagination-info">
+          Menampilkan {{ (ordersPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(ordersPage * ITEMS_PER_PAGE, filteredBookings.length) }} dari {{ filteredBookings.length }} pesanan
+        </span>
+        <div class="pagination-arrows">
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage <= 1" @click="ordersPage--" title="Sebelumnya">‹</button>
+          <span class="page-indicator">{{ ordersPage }} / {{ ordersTotalPages }}</span>
+          <button type="button" class="btn-page-arrow" :disabled="ordersPage >= ordersTotalPages" @click="ordersPage++" title="Selanjutnya">›</button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== TOMBOL & PANEL RIWAYAT PESANAN SELESAI ==================== -->
@@ -1778,7 +2426,7 @@ onMounted(async () => {
         </button>
       </div>
 
-      <!-- PANEL DAFTAR RIWAYAT PESANAN YANG SUDAH SELESAI -->
+      <!-- PANEL DAFTAR RIWAYAT PESANAN SELESAI -->
       <div v-if="showOrderHistory" class="panel table-panel history-panel">
         <div class="history-panel-header">
           <div>
@@ -1806,17 +2454,17 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th style="width: 140px;">Tanggal Acara</th>
-                <th style="width: 170px;">Nama Pemesan</th>
-                <th style="width: 190px;">Nama Acara</th>
-                <th style="width: 170px;">Lokasi / Venue</th>
+                <th style="width: 160px;">Nama Pemesan</th>
+                <th style="width: 180px;">Nama Acara</th>
+                <th style="width: 150px;">Lokasi / Venue</th>
                 <th style="width: 140px;">Paket &amp; Harga</th>
-                <th style="width: 130px;">Status</th>
-                <th style="width: 160px; text-align: right;">Aksi</th>
+                <th style="width: 120px;">Status</th>
+                <th style="width: 240px; text-align: right;">Aksi</th>
               </tr>
             </thead>
             <tbody>
               <tr
-                v-for="hb in completedBookings"
+                v-for="hb in paginatedCompletedBookings"
                 :key="hb.id"
                 class="clickable-row order-row history-row"
                 @click="openDetailModal(hb)"
@@ -1858,7 +2506,9 @@ onMounted(async () => {
                 </td>
                 <td>
                   <div class="status-stack">
-                    <span class="status-badge selesai">✓ Selesai</span>
+                    <span class="status-badge" :class="hb.status">
+                      {{ hb.status === 'selesai' ? '✓ Selesai' : '✕ Dibatalkan' }}
+                    </span>
                     <span class="payment-badge" :class="hb.paymentStatus">{{ paymentLabel(hb.paymentStatus) }}</span>
                   </div>
                 </td>
@@ -1866,12 +2516,168 @@ onMounted(async () => {
                   <div class="action-btn-group">
                     <button class="btn-action primary" @click="openDetailModal(hb)">Detail</button>
                     <button class="btn-action edit" title="Edit Detail Pesanan" @click="openEditOrderModal(hb)">✏️ Edit</button>
+                    <button class="btn-action spk" title="Surat Perintah Kerja (SPK)" @click="openSpkModal(hb)">📋 SPK</button>
                     <button class="btn-action" title="Cetak Invoice" @click="openInvoiceModal(hb)">🖨️ Invoice</button>
+                    <button
+                      class="btn-action danger"
+                      title="Hapus Pesanan Permanen dari Database"
+                      :disabled="deletingOrderId === (hb._id || hb.id)"
+                      @click="deleteOrderPermanently(hb)"
+                    >
+                      {{ deletingOrderId === (hb._id || hb.id) ? '...' : '🗑️ Hapus' }}
+                    </button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- Pagination Panah Kiri/Kanan Riwayat Pesanan -->
+        <div v-if="completedBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+          <span class="pagination-info">
+            Menampilkan {{ (historyPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(historyPage * ITEMS_PER_PAGE, completedBookings.length) }} dari {{ completedBookings.length }} riwayat
+          </span>
+          <div class="pagination-arrows">
+            <button type="button" class="btn-page-arrow" :disabled="historyPage <= 1" @click="historyPage--" title="Sebelumnya">‹</button>
+            <span class="page-indicator">{{ historyPage }} / {{ historyTotalPages }}</span>
+            <button type="button" class="btn-page-arrow" :disabled="historyPage >= historyTotalPages" @click="historyPage++" title="Selanjutnya">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOMBOL & PANEL LIST PESANAN DIBATALKAN ==================== -->
+    <div class="history-section-wrapper">
+      <div class="history-toggle-bar">
+        <button
+          type="button"
+          class="btn-history-toggle"
+          :class="{ active: showCancelledOrders }"
+          @click="showCancelledOrders = !showCancelledOrders"
+        >
+          <span class="history-btn-left">
+            <span class="history-icon">✕</span>
+            <span>{{ showCancelledOrders ? 'Sembunyikan Pesanan Dibatalkan' : 'Pesanan Dibatalkan' }}</span>
+          </span>
+          <span class="history-btn-right">
+            <span class="history-count-pill" style="background: #fee2e2; color: #b91c1c;">{{ cancelledBookings.length }} Dibatalkan</span>
+            <span class="history-chevron">{{ showCancelledOrders ? '▲' : '▼' }}</span>
+          </span>
+        </button>
+      </div>
+
+      <div v-if="showCancelledOrders" class="panel table-panel history-panel">
+        <div class="history-panel-header">
+          <div>
+            <h3>✕ Daftar Pesanan Dibatalkan</h3>
+            <p>Daftar seluruh pesanan yang telah dibatalkan. Klik <strong>🗑️ Hapus</strong> untuk menghapus data pesanan dari MongoDB.</p>
+          </div>
+          <div class="search-input-wrap history-search">
+            <span class="search-icon">🔍</span>
+            <input
+              v-model="cancelledSearchQuery"
+              type="text"
+              placeholder="Cari pesanan dibatalkan..."
+            />
+            <button v-if="cancelledSearchQuery" class="clear-search" @click="cancelledSearchQuery = ''">×</button>
+          </div>
+        </div>
+
+        <div v-if="!cancelledBookings.length" class="history-empty-state">
+          <p>Tidak ada pesanan yang dibatalkan.</p>
+          <small>Pesanan yang dibatalkan akan muncul di daftar ini.</small>
+        </div>
+
+        <div v-else class="table-wrapper">
+          <table class="orders-table-synced">
+            <thead>
+              <tr>
+                <th style="width: 140px;">Tanggal Acara</th>
+                <th style="width: 160px;">Nama Pemesan</th>
+                <th style="width: 180px;">Nama Acara</th>
+                <th style="width: 150px;">Lokasi / Venue</th>
+                <th style="width: 140px;">Paket &amp; Harga</th>
+                <th style="width: 120px;">Status</th>
+                <th style="width: 190px; text-align: right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="cb in paginatedCancelledBookings"
+                :key="'cancel-' + cb.id"
+                class="clickable-row order-row history-row"
+                @click="openDetailModal(cb)"
+              >
+                <td>
+                  <div class="draft-date-badge">
+                    <span class="cal-icon">📅</span>
+                    <strong>{{ formatDateIndo(cb.eventDate) }}</strong>
+                  </div>
+                  <div class="order-sub-id">
+                    <small>{{ cb.id }}</small>
+                    <span class="source-micro-tag" :class="cb.source">
+                      {{ cb.source === 'manual' ? 'Manual' : 'Web' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-customer-cell">
+                    <strong>👤 {{ cb.customer.name }}</strong>
+                    <small class="text-muted">{{ cb.customer.phone }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-event-name">
+                    <strong>{{ cb.eventName }}</strong>
+                    <span class="cat-micro-pill" :class="cb.category">
+                      {{ cb.category === 'dekor' ? '🌸 Dekor' : cb.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="venue-text">{{ cb.location }}</span>
+                </td>
+                <td>
+                  <div class="draft-desc-cell">
+                    <strong class="pkg-name-highlight">{{ cb.package.name }}</strong>
+                    <small class="draft-price-text">Total: {{ formatRupiah(getOrderTotalPayment(cb)) }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="status-stack">
+                    <span class="status-badge dibatalkan">✕ Dibatalkan</span>
+                    <span class="payment-badge" :class="cb.paymentStatus">{{ paymentLabel(cb.paymentStatus) }}</span>
+                  </div>
+                </td>
+                <td class="text-right" @click.stop>
+                  <div class="action-btn-group">
+                    <button class="btn-action primary" @click="openDetailModal(cb)">Detail</button>
+                    <button
+                      class="btn-action danger"
+                      title="Hapus Pesanan Permanen dari Database"
+                      :disabled="deletingOrderId === (cb._id || cb.id)"
+                      @click="deleteOrderPermanently(cb)"
+                    >
+                      {{ deletingOrderId === (cb._id || cb.id) ? '...' : '🗑️ Hapus' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Panah Kiri/Kanan Pesanan Dibatalkan -->
+        <div v-if="cancelledBookings.length > ITEMS_PER_PAGE" class="list-pagination-bar">
+          <span class="pagination-info">
+            Menampilkan {{ (cancelledPage - 1) * ITEMS_PER_PAGE + 1 }}–{{ Math.min(cancelledPage * ITEMS_PER_PAGE, cancelledBookings.length) }} dari {{ cancelledBookings.length }} pesanan dibatalkan
+          </span>
+          <div class="pagination-arrows">
+            <button type="button" class="btn-page-arrow" :disabled="cancelledPage <= 1" @click="cancelledPage--" title="Sebelumnya">‹</button>
+            <span class="page-indicator">{{ cancelledPage }} / {{ cancelledTotalPages }}</span>
+            <button type="button" class="btn-page-arrow" :disabled="cancelledPage >= cancelledTotalPages" @click="cancelledPage++" title="Selanjutnya">›</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2051,6 +2857,59 @@ onMounted(async () => {
                   </div>
                 </div>
 
+                <!-- VERIFIKASI & PREVIEW BUKTI TRANSFER DP (PESANAN MASUK WEBSITE) -->
+                <div
+                  v-if="(activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id) || dpProofBlobUrl || loadingDpProof"
+                  class="dp-verify-box"
+                >
+                  <div class="dp-verify-header">
+                    <strong>
+                      {{ activeDetailBooking.status === 'menunggu_verifikasi' ? '🧾 Bukti Transfer DP Menunggu Konfirmasi' : '🧾 Foto Bukti Transfer DP Client' }}
+                    </strong>
+                    <span>{{ formatRupiah(activeDetailBooking.pendingDpPayment?.amount || activeDetailBooking.dpPayment?.amount || 1000000) }}</span>
+                  </div>
+                  <div v-if="loadingDpProof" class="dp-proof-loading">
+                    Memuat gambar bukti transfer dari client...
+                  </div>
+                  <div v-else-if="dpProofBlobUrl" class="dp-proof-preview-large">
+                    <a :href="dpProofBlobUrl" target="_blank" rel="noopener noreferrer" title="Klik untuk buka ukuran penuh">
+                      <img :src="dpProofBlobUrl" alt="Bukti Transfer DP Client" class="dp-proof-img-full" />
+                    </a>
+                    <a
+                      :href="dpProofBlobUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="dp-proof-link"
+                    >
+                      🔍 Buka Gambar Bukti Transfer (Ukuran Penuh)
+                    </a>
+                  </div>
+                  <div v-else class="dp-proof-loading">
+                    Belum ada foto bukti transfer yang diunggah.
+                  </div>
+                  <div
+                    v-if="activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id"
+                    class="dp-verify-actions"
+                  >
+                    <button
+                      type="button"
+                      class="btn-confirm-dp"
+                      :disabled="confirmingPaymentId === activeDetailBooking.pendingDpPayment._id"
+                      @click="confirmDpPayment(activeDetailBooking)"
+                    >
+                      ✓ {{ confirmingPaymentId === activeDetailBooking.pendingDpPayment._id ? 'Memproses...' : 'Konfirmasi DP Masuk' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action danger"
+                      :disabled="confirmingPaymentId === activeDetailBooking.pendingDpPayment._id"
+                      @click="rejectDpPayment(activeDetailBooking)"
+                    >
+                      ✕ Tolak Bukti
+                    </button>
+                  </div>
+                </div>
+
                 <!-- TOMBOL CEPAT CATAT PELUNASAN (JIKA BELUM LUNAS) -->
                 <div v-if="activeDetailBooking.paymentStatus !== 'lunas' && activeDetailBooking.status !== 'dibatalkan'" class="settle-box-action">
                   <button class="btn-primary w-full" @click="openSettlementModal(activeDetailBooking)">
@@ -2083,17 +2942,82 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- FOTO / GAMBAR DEKORASI TERPILIH (MANUAL / FORM CLIENT PRD 4.5) -->
-              <div v-if="activeDetailBooking.category === 'dekor' && activeDetailBooking.formData?.decorImage" class="detail-section-box">
-                <div class="flex-between">
+              <!-- FOTO / GAMBAR DEKORASI TERPILIH (UPLOAD / GANTI OLEH ADMIN ATAU DARI SELF DESIGN) -->
+              <div v-if="activeDetailBooking.category === 'dekor'" class="detail-section-box">
+                <div class="flex-between" style="margin-bottom: 10px;">
                   <h4 class="section-box-title">🖼️ Desain / Foto Acuan Dekorasi</h4>
-                  <span class="badge-gold">Foto Acuan Terpilih</span>
+                  <span class="badge-gold">
+                    {{ activeDetailBooking.formData?.decorImage ? 'Terpasang' : 'Belum Ada Foto' }}
+                  </span>
                 </div>
-                <div class="detail-decor-thumb-wrap" title="Klik untuk memperbesar gambar" @click="previewFullImage(activeDetailBooking.formData.decorImage)">
+
+                <input
+                  ref="detailDecorFileInput"
+                  type="file"
+                  accept="image/*"
+                  style="display: none;"
+                  @change="handleDetailDecorFileChange"
+                />
+
+                <div
+                  v-if="activeDetailBooking.formData?.decorImage"
+                  class="detail-decor-thumb-wrap"
+                  title="Klik untuk memperbesar gambar"
+                  @click="previewFullImage(activeDetailBooking.formData.decorImage)"
+                >
                   <img :src="activeDetailBooking.formData.decorImage" alt="Desain Dekorasi" class="detail-decor-img" />
                   <div class="decor-thumb-hover">
                     <span>🔍 Klik untuk Perbesar</span>
                   </div>
+                </div>
+                <div v-else class="design-locked-box" style="margin-bottom: 10px;">
+                  <span class="lock-icon">📷</span>
+                  <p>Belum ada gambar dekorasi untuk pesanan ini. Unggah foto acuan dekorasi agar terlihat juga di halaman Progress Client.</p>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center;">
+                  <button
+                    type="button"
+                    class="btn-action edit"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="detailDecorFileInput?.click()"
+                  >
+                    {{ isUpdatingDetailDecor ? 'Menyimpan...' : activeDetailBooking.formData?.decorImage ? '🔄 Ganti Gambar Dekorasi' : '📤 Upload Gambar Dekorasi' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action edit"
+                    @click="openAdminSelfDesignCanvas(activeDetailBooking)"
+                  >
+                    🎨 Edit di Canvas
+                  </button>
+                  <button
+                    v-if="activeDetailBooking.formData?.decorImage"
+                    type="button"
+                    class="btn-action danger"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="saveDetailDecorImage('')"
+                  >
+                    🗑️ Hapus Gambar
+                  </button>
+                </div>
+
+                <div class="url-input-wrap" style="margin-top: 8px; display: flex; gap: 8px;">
+                  <input
+                    v-model="detailDecorUrlInput"
+                    type="url"
+                    class="form-control"
+                    placeholder="Atau tempel URL gambar dekorasi (https://...)"
+                    style="flex: 1;"
+                  />
+                  <button
+                    type="button"
+                    class="btn-apply-url"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="applyDetailDecorUrl"
+                  >
+                    Pasang URL
+                  </button>
                 </div>
               </div>
 
@@ -2155,7 +3079,7 @@ onMounted(async () => {
               <option value="menunggu_dp">Menunggu DP</option>
               <option value="terkonfirmasi">Terkonfirmasi</option>
               <option value="berlangsung">Berlangsung</option>
-              <option value="selesai">Selesai</option>
+              <option value="selesai" :disabled="!isPastEvent(activeDetailBooking.eventDate)">Selesai</option>
             </select>
           </div>
 
@@ -2172,7 +3096,8 @@ onMounted(async () => {
               v-if="activeDetailBooking.status !== 'selesai' && activeDetailBooking.status !== 'dibatalkan'"
               type="button"
               class="btn-complete-detail"
-              :disabled="completingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              :disabled="!isPastEvent(activeDetailBooking.eventDate) || completingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              :title="isPastEvent(activeDetailBooking.eventDate) ? 'Tandai Pesanan Sudah Selesai' : 'Baru dapat diklik setelah tanggal acara terlewatkan'"
               @click="markOrderCompleted(activeDetailBooking)"
             >
               ✓ {{ completingOrderId === (activeDetailBooking._id || activeDetailBooking.id) ? 'Memproses...' : 'Tandai Selesai' }}
@@ -2193,11 +3118,57 @@ onMounted(async () => {
             >
               Batalkan Pesanan
             </button>
+            <button
+              type="button"
+              class="btn-danger"
+              :disabled="deletingOrderId === (activeDetailBooking._id || activeDetailBooking.id)"
+              @click="deleteOrderPermanently(activeDetailBooking)"
+            >
+              {{ deletingOrderId === (activeDetailBooking._id || activeDetailBooking.id) ? 'Menghapus...' : '🗑️ Hapus Pesanan' }}
+            </button>
             <button class="btn-secondary" @click="isDetailModalOpen = false">
               Tutup
             </button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI BATALKAN PESANAN ==================== -->
+    <div v-if="isCancelModalOpen && activeDetailBooking" class="modal-backdrop" style="z-index: 1200;" @click.self="isCancelModalOpen = false">
+      <div class="modal-box modal-md">
+        <div class="modal-header">
+          <div>
+            <span class="modal-eyebrow text-red">PEMBATALAN PESANAN</span>
+            <h3 class="modal-title">Batalkan Pesanan Ini?</h3>
+            <small class="text-muted">{{ activeDetailBooking.id }} - {{ activeDetailBooking.customer?.name }}</small>
+          </div>
+          <button class="modal-close" @click="isCancelModalOpen = false">✕</button>
+        </div>
+
+        <form class="modal-body" @submit.prevent="confirmCancelBooking">
+          <p class="text-muted" style="font-size: 13px; margin-bottom: 12px;">
+            Pesanan yang dibatalkan tidak akan mengunci jadwal kalender dan statusnya akan berubah menjadi <strong>Dibatalkan</strong>.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Alasan Pembatalan <span class="req">*</span></label>
+            <textarea
+              v-model="cancelForm.reason"
+              rows="3"
+              class="form-control"
+              placeholder="Tuliskan alasan pembatalan pesanan..."
+              required
+            ></textarea>
+          </div>
+          <div class="modal-footer" style="padding: 12px 0 0; border-top: none;">
+            <button type="button" class="btn-secondary" @click="isCancelModalOpen = false" :disabled="isCancelling">
+              Kembali
+            </button>
+            <button type="submit" class="btn-danger" :disabled="isCancelling">
+              {{ isCancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan' }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -3291,6 +4262,157 @@ onMounted(async () => {
       </div>
     </div>
 
+    <!-- ==================== MODAL SPK (SURAT PERINTAH KERJA) ==================== -->
+    <div v-if="isSpkModalOpen && activeSpkBooking" class="modal-backdrop invoice-modal-backdrop" @click.self="isSpkModalOpen = false">
+      <div class="modal-box invoice-modal-box spk-modal-box">
+        <div class="invoice-modal-topbar no-print">
+          <div class="topbar-left-meta">
+            <div class="meta-badge-row">
+              <span class="meta-tag-official">📋 SURAT PERINTAH KERJA (SPK)</span>
+            </div>
+            <h3>Pratinjau SPK — {{ activeSpkBooking.id }}</h3>
+            <p>Instruksi kerja tim lapangan ({{ activeSpkBooking.category === 'dekor' ? 'Dekorasi' : activeSpkBooking.category === 'catering' ? 'Catering' : 'Wedding' }}).</p>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="btn-print-now" @click="printSpk">
+              <span>🖨️ Unduh PDF / Cetak SPK</span>
+            </button>
+            <button type="button" class="btn-close-invoice" @click="isSpkModalOpen = false">
+              ✕ Tutup
+            </button>
+          </div>
+        </div>
+
+        <div id="printable-spk-content" class="spk-paper-sheet">
+          <header class="spk-header">
+            <div class="spk-brand">
+              <img :src="logoImg" alt="Logo Kalila" class="spk-logo" />
+              <div>
+                <h2 class="spk-company">Kalila Catering &amp; Dekorasi</h2>
+                <p class="spk-subtitle">Dokumen Instruksi Kerja Tim Lapangan</p>
+              </div>
+            </div>
+            <div class="spk-doc-meta">
+              <span class="spk-doc-title">SURAT PERINTAH KERJA (SPK)</span>
+              <span class="spk-code-pill">{{ activeSpkBooking.id }}</span>
+              <span class="spk-cat-pill">
+                {{ activeSpkBooking.category === 'dekor' ? 'DEKORASI' : activeSpkBooking.category === 'catering' ? 'CATERING' : 'WEDDING' }}
+              </span>
+            </div>
+          </header>
+
+          <section class="spk-info-grid">
+            <div class="spk-info-item">
+              <span class="spk-info-label">Nama Pengantin / Acara</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.eventName || activeSpkBooking.customer?.name || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Tanggal Event</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.eventDate || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Lokasi Acara</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.venue || '-' }}</strong>
+            </div>
+            <div class="spk-info-item">
+              <span class="spk-info-label">Pemesan / Kontak</span>
+              <strong class="spk-info-val">{{ activeSpkBooking.customer?.name || '-' }} ({{ activeSpkBooking.customer?.phone || '-' }})</strong>
+            </div>
+          </section>
+
+          <!-- Gambar Dekorasi (Hanya untuk Dekorasi & Wedding; Catering tidak ada gambar apapun) -->
+          <section v-if="activeSpkBooking.category !== 'catering'" class="spk-section">
+            <h4 class="spk-section-title">🖼️ Gambar Dekorasi</h4>
+            <div v-if="spkDecorImage" class="spk-decor-img-box">
+              <img :src="spkDecorImage" alt="Gambar Dekorasi SPK" class="spk-decor-img" />
+            </div>
+            <div v-else class="spk-empty-box">
+              Belum ada gambar dekorasi yang dilampirkan pada pesanan ini.
+            </div>
+          </section>
+
+          <section class="spk-section">
+            <h4 class="spk-section-title">📦 List Isi Paket</h4>
+            <ul class="spk-items-list">
+              <li v-for="(item, idx) in spkPackageItems" :key="idx">
+                <span class="spk-item-num">{{ idx + 1 }}.</span>
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="spk-section">
+            <h4 class="spk-section-title">📝 Catatan</h4>
+            <div class="spk-notes-box">
+              {{ activeSpkBooking.notes || 'Tidak ada catatan tambahan.' }}
+            </div>
+          </section>
+
+          <!-- LAMPIRAN GAMBAR TAMBAHAN (BISA LEBIH DARI 1) -->
+          <section class="spk-section" :class="{ 'no-print': spkAttachments.length === 0 }">
+            <div class="spk-attach-header">
+              <h4 class="spk-section-title" style="margin: 0;">📎 Lampiran Gambar Tambahan ({{ spkAttachments.length }})</h4>
+              <input
+                ref="spkAttachmentFileInput"
+                type="file"
+                accept="image/*"
+                multiple
+                style="display: none;"
+                @change="handleSpkAttachmentFilesChange"
+              />
+              <button
+                type="button"
+                class="btn-spk-upload no-print"
+                :disabled="isUpdatingSpkAttachments"
+                @click="spkAttachmentFileInput?.click()"
+              >
+                {{ isUpdatingSpkAttachments ? 'Mengunggah...' : '+ Tambah Gambar Lampiran' }}
+              </button>
+            </div>
+
+            <div v-if="spkAttachments.length > 0" class="spk-attachments-grid">
+              <div v-for="(att, idx) in spkAttachments" :key="idx" class="spk-attachment-card">
+                <img
+                  :src="att.url"
+                  :alt="att.caption || `Lampiran ${idx + 1}`"
+                  class="spk-attachment-img"
+                  @click="previewFullImage(att.url)"
+                />
+                <div class="spk-attachment-meta">
+                  <span>#{{ idx + 1 }} {{ att.caption || 'Lampiran Lapangan' }}</span>
+                  <button
+                    type="button"
+                    class="btn-spk-del no-print"
+                    title="Hapus Lampiran"
+                    :disabled="isUpdatingSpkAttachments"
+                    @click="removeSpkAttachment(idx)"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else class="spk-empty-box no-print">
+              Belum ada gambar lampiran tambahan. Klik <strong>+ Tambah Gambar Lampiran</strong> untuk mengunggah 1 atau beberapa gambar sekaligus bagi karyawan lapangan.
+            </div>
+          </section>
+
+          <footer class="spk-footer-sign">
+            <div class="spk-sign-col">
+              <span>Disiapkan Oleh (Admin)</span>
+              <div class="spk-sign-line"></div>
+              <strong>Manajemen Kalila</strong>
+            </div>
+            <div class="spk-sign-col">
+              <span>Diterima Oleh (Tim Lapangan)</span>
+              <div class="spk-sign-line"></div>
+              <strong>Koordinator Lapangan</strong>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL PREVIEW FULL IMAGE (LIGHTBOX) -->
     <transition name="fade">
       <div v-if="fullImageUrl" class="image-lightbox-backdrop" @click="fullImageUrl = ''">
@@ -3780,7 +4902,284 @@ tr:hover td {
 }
 
 .status-badge.menunggu_dp { background: #fef3c7; color: #b45309; }
+.status-badge.menunggu_verifikasi { background: #dbeafe; color: #1d4ed8; }
 .status-badge.terkonfirmasi { background: #dcfce7; color: #15803d; }
+
+.incoming-orders-panel {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.incoming-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.incoming-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #92400e;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.incoming-count-badge {
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.incoming-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #78350f;
+}
+
+.incoming-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.incoming-order-card {
+  background: #ffffff;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.incoming-order-card.ready-confirm {
+  border-left: 4px solid #2563eb;
+}
+
+.incoming-order-card:hover {
+  border-color: #d97706;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.08);
+}
+
+.incoming-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.incoming-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.incoming-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.incoming-pkg {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.incoming-meta {
+  font-size: 12px;
+  color: #475569;
+}
+
+.incoming-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b1e2f;
+}
+
+.incoming-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-confirm-dp {
+  background: #15803d;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.btn-confirm-dp:hover:not(:disabled) {
+  background: #166534;
+}
+.btn-confirm-dp:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-confirm-dp-sm {
+  background: #15803d;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-confirm-dp-sm:hover:not(:disabled) {
+  background: #166534;
+}
+
+.waiting-proof-tag {
+  font-size: 11px;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.dp-verify-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dp-verify-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #1e3a8a;
+}
+
+.dp-proof-preview-large {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dp-proof-img-full {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  padding: 4px;
+}
+
+.dp-proof-loading {
+  font-size: 12px;
+  color: #475569;
+  padding: 8px 0;
+}
+
+.dp-proof-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.dp-verify-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-action.complete:disabled,
+.btn-complete-detail:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.list-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0 0 12px 12px;
+}
+
+.pagination-info {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pagination-arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-page-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-page-arrow:hover:not(:disabled) {
+  background: #8b1e2f;
+  color: #ffffff;
+  border-color: #8b1e2f;
+}
+
+.btn-page-arrow:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-indicator {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  min-width: 48px;
+  text-align: center;
+}
 .status-badge.berlangsung { background: #e0f2fe; color: #0369a1; }
 .status-badge.selesai { background: #f1f5f9; color: #475569; }
 .status-badge.dibatalkan { background: #fee2e2; color: #b91c1c; }
@@ -5675,13 +7074,16 @@ tr:hover td {
     display: none !important;
   }
 
-  /* Tampilkan hanya lembar invoice */
+  /* Tampilkan hanya lembar invoice atau SPK */
   #printable-invoice-content,
-  #printable-invoice-content * {
+  #printable-invoice-content *,
+  #printable-spk-content,
+  #printable-spk-content * {
     visibility: visible;
   }
 
-  #printable-invoice-content {
+  #printable-invoice-content,
+  #printable-spk-content {
     position: fixed;
     left: 0;
     top: 0;
@@ -5714,6 +7116,262 @@ tr:hover td {
     size: A4 portrait;
     margin: 10mm;
   }
+}
+
+/* ==================== SPK (SURAT PERINTAH KERJA) STYLING ==================== */
+.btn-action.spk {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+.btn-action.spk:hover {
+  background: #fde68a;
+  color: #78350f;
+}
+.spk-modal-box {
+  max-width: 820px;
+}
+.spk-paper-sheet {
+  background: #ffffff;
+  color: #1e293b;
+  padding: 32px 36px;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow-y: auto;
+  flex: 1;
+}
+.spk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid #0f172a;
+  margin-bottom: 20px;
+}
+.spk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.spk-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.spk-company {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.spk-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+.spk-doc-meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.spk-doc-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #700b11;
+}
+.spk-code-pill {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.spk-cat-pill {
+  font-size: 10px;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.spk-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.spk-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.spk-info-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.spk-info-val {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.spk-section {
+  margin-bottom: 18px;
+}
+.spk-section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.spk-decor-img-box {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #0f172a;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.spk-decor-img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.spk-empty-box {
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #64748b;
+  background: #f8fafc;
+}
+.spk-items-list {
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.spk-items-list li {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+.spk-item-num {
+  font-weight: 700;
+  color: #700b11;
+  min-width: 20px;
+}
+.spk-notes-box {
+  border: 1px solid #e2e8f0;
+  background: #fffbeb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #334155;
+  white-space: pre-wrap;
+}
+.spk-footer-sign {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px dashed #cbd5e1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  text-align: center;
+  font-size: 12px;
+  color: #475569;
+}
+.spk-sign-line {
+  height: 54px;
+  border-bottom: 1px solid #94a3b8;
+  margin: 6px 24px;
+}
+.spk-attach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.btn-spk-upload {
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-spk-upload:hover:not(:disabled) {
+  background: #1e293b;
+}
+.btn-spk-upload:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.spk-attachments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.spk-attachment-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+.spk-attachment-img {
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+  background: #0f172a;
+  cursor: pointer;
+}
+.spk-attachment-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+  border-top: 1px solid #e2e8f0;
+}
+.btn-spk-del {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+.btn-spk-del:hover {
+  transform: scale(1.1);
 }
 
 

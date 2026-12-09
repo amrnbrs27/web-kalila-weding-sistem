@@ -13,7 +13,7 @@ async function getAdminCalendar(month, category) {
   const monthRegex = new RegExp(`^${month}-`);
   const filter = {
     eventDate: { $regex: monthRegex },
-    status: { $in: ['menunggu_dp', 'menunggu_verifikasi', 'terkonfirmasi', 'berlangsung', 'selesai'] },
+    status: { $in: ['terkonfirmasi', 'berlangsung', 'selesai'] },
   };
   if (category && category !== 'semua') {
     filter.category = category;

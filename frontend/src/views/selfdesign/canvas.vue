@@ -345,13 +345,6 @@
               </svg>
               <span>Preview Desain</span>
             </button>
-
-            <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">
-              <span>Lanjut ke Konfirmasi</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7" />
-              </svg>
-            </button>
           </div>
         </footer>
       </main>
@@ -506,18 +499,16 @@
       </aside>
     </div>
 
-    <!-- ==================== POPUP PERINGATAN LOGIN ==================== -->
+    <!-- ==================== POPUP PERINGATAN AKSES SELF DESIGN ==================== -->
     <div v-if="showAccessGateModal" class="sd-modal-backdrop" @click.self="showAccessGateModal = false">
       <div class="sd-gate-modal">
         <div class="gate-icon-circle">🔒</div>
-        <h3>Login Diperlukan</h3>
-        <p>
-          Untuk menggunakan fitur dan komponen Self Design, Anda <strong>wajib login akun</strong> terlebih dahulu.
-        </p>
+        <h3>{{ accessGateInfo.title }}</h3>
+        <p>{{ accessGateInfo.message }}</p>
         <div class="gate-actions">
           <button type="button" class="btn-preview-outline" @click="showAccessGateModal = false">Tutup</button>
-          <router-link to="/login" class="btn-confirm-gold">
-            Login Akun →
+          <router-link :to="accessGateInfo.ctaTo" class="btn-confirm-gold">
+            {{ accessGateInfo.ctaText }}
           </router-link>
         </div>
       </div>
@@ -569,7 +560,46 @@
 
         <div class="sd-modal-footer">
           <button type="button" class="btn-preview-outline" @click="showPreviewModal = false">Tutup</button>
-          <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">Lanjut ke Booking →</button>
+          <button type="button" class="btn-confirm-gold" :disabled="isSavingDesign" @click="saveDesign">
+            {{ isSavingDesign ? 'Menyimpan...' : 'Simpan Desain' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL PREVIEW HASIL SIMPAN + SELESAI ==================== -->
+    <div v-if="showSavedPreviewModal" class="sd-modal-backdrop" @click.self="showSavedPreviewModal = false">
+      <div class="sd-modal-card">
+        <div class="sd-modal-header">
+          <div>
+            <h3>✅ Desain Berhasil Disimpan</h3>
+            <p>
+              {{ currentDesignTitle || 'Preview Hasil Desain Pelaminan 2D' }} •
+              {{ elements.length }} elemen • Panjang: {{ totalDesignLengthCm }} cm
+            </p>
+          </div>
+          <button type="button" class="modal-close-btn" @click="showSavedPreviewModal = false">✕</button>
+        </div>
+
+        <div class="sd-preview-stage" style="align-items: center; min-height: 280px;">
+          <img
+            v-if="savedPreviewImageUrl"
+            :src="savedPreviewImageUrl"
+            alt="Preview Hasil Desain"
+            style="max-width: 100%; max-height: 440px; object-fit: contain; border-radius: 12px; border: 1px solid rgba(223, 186, 115, 0.3);"
+          />
+          <div v-else class="preview-empty-msg" style="position: static;">
+            Desain tersimpan ke pesanan Anda.
+          </div>
+        </div>
+
+        <div class="sd-modal-footer">
+          <button type="button" class="btn-preview-outline" @click="showSavedPreviewModal = false">
+            Lanjut Edit
+          </button>
+          <button type="button" class="btn-confirm-gold" @click="finishAndExit">
+            Selesai
+          </button>
         </div>
       </div>
     </div>
@@ -581,6 +611,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import selfDesignService from '../../services/selfDesignService';
+import { bookingApi } from '../../api/booking';
 import logoImg from '../../assets/logo.png';
 
 const route = useRoute();
@@ -589,7 +620,11 @@ const authStore = useAuthStore();
 
 const isAdminMode = computed(() => route.query.mode === 'admin');
 const editingDesignId = ref(route.query.designId || null);
+const targetBookingCode = ref(route.query.bookingCode ? String(route.query.bookingCode) : '');
 const currentDesignTitle = ref('');
+const isSavingDesign = ref(false);
+const showSavedPreviewModal = ref(false);
+const savedPreviewImageUrl = ref('');
 
 const userName = computed(() => authStore.userName || 'Klien Kalila');
 const userInitials = computed(() => authStore.userInitials || 'KL');
@@ -616,7 +651,17 @@ const showPreviewModal = ref(false);
 const showAccessGateModal = ref(false);
 const canvasBoardRef = ref(null);
 
-const canUseSelfDesign = computed(() => isAdminMode.value || authStore.isAuthenticated);
+const hasConfirmedDecorBooking = ref(false);
+const accessGateInfo = ref({
+  title: 'Login Diperlukan',
+  message: 'Untuk menggunakan fitur dan komponen Self Design, Anda wajib login akun terlebih dahulu.',
+  ctaText: 'Login Akun →',
+  ctaTo: '/login',
+});
+
+const canUseSelfDesign = computed(
+  () => isAdminMode.value || (authStore.isAuthenticated && hasConfirmedDecorBooking.value)
+);
 
 const ensureDesignAccess = () => {
   if (canUseSelfDesign.value) return true;
@@ -1059,27 +1104,164 @@ const resetCanvas = () => {
   showToast('Kanvas berhasil direset.', 'warning');
 };
 
-const saveDesign = async () => {
-  const payload = {
-    title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
-    elements: elements.value.map((el) => ({
-      uid: el.uid,
-      componentId: el.componentId || '',
-      category: el.category || '',
-      type: el.type,
-      name: el.name || '',
-      width: Number(el.width) || 120,
-      height: Number(el.height) || 100,
-      x: Number(el.x) || 0,
-      y: Number(el.y) || 0,
-      rotation: Number(el.rotation) || 0,
-      color: el.color || '#D4AF6B',
-      customImage: el.customImage || '',
-      zIndex: Number(el.zIndex) || 1,
-    })),
-  };
-
+const renderDesignSnapshotDataUrl = async () => {
   try {
+    const canvas = document.createElement('canvas');
+    const w = 960;
+    const h = 540;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+
+    // Background panggung gelap elegan
+    ctx.fillStyle = '#121822';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lantai & bingkai panggung
+    ctx.fillStyle = '#1e2736';
+    ctx.fillRect(36, h - 56, w - 72, 28);
+    ctx.strokeStyle = '#C5A265';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 28, w - 72, h - 56);
+
+    const list = elements.value || [];
+    if (!list.length) {
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const el of list) {
+      const ex = Number(el.x) || 0;
+      const ey = Number(el.y) || 0;
+      const ew = Number(el.width) || 120;
+      const eh = Number(el.height) || 100;
+      minX = Math.min(minX, ex);
+      minY = Math.min(minY, ey);
+      maxX = Math.max(maxX, ex + ew);
+      maxY = Math.max(maxY, ey + eh);
+    }
+
+    const padX = 64;
+    const padTop = 44;
+    const padBottom = 64;
+    const availW = w - padX * 2;
+    const availH = h - padTop - padBottom;
+    const contentW = Math.max(1, maxX - minX);
+    const contentH = Math.max(1, maxY - minY);
+    const scale = Math.min(availW / contentW, availH / contentH, 1.5);
+
+    const offsetX = (w - contentW * scale) / 2 - minX * scale;
+    const offsetY = padTop + (availH - contentH * scale) / 2 - minY * scale;
+
+    const loadImg = (src) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+
+    const sorted = [...list].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
+    for (const el of sorted) {
+      const ex = Number(el.x) || 0;
+      const ey = Number(el.y) || 0;
+      const ew = Number(el.width) || 120;
+      const eh = Number(el.height) || 100;
+      const rot = ((Number(el.rotation) || 0) * Math.PI) / 180;
+
+      const cx = offsetX + (ex + ew / 2) * scale;
+      const cy = offsetY + (ey + eh / 2) * scale;
+      const sw = ew * scale;
+      const sh = eh * scale;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+
+      let drewImg = false;
+      if (el.customImage) {
+        try {
+          const img = await loadImg(el.customImage);
+          ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+          drewImg = true;
+        } catch {
+          drewImg = false;
+        }
+      } else {
+        const svgStr = getComponentSvg(el.type, el.color);
+        if (svgStr) {
+          try {
+            const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+            const img = await loadImg(svgDataUrl);
+            ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+            drewImg = true;
+          } catch {
+            drewImg = false;
+          }
+        }
+      }
+
+      if (!drewImg) {
+        ctx.fillStyle = el.color || '#D4AF6B';
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+        if (el.name) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(el.name).slice(0, 22), 0, 4);
+        }
+      }
+      ctx.restore();
+    }
+
+    return canvas.toDataURL('image/jpeg', 0.86);
+  } catch {
+    return '';
+  }
+};
+
+const finishAndExit = () => {
+  showSavedPreviewModal.value = false;
+  router.push(isAdminMode.value ? '/admin' : '/');
+};
+
+const saveDesign = async () => {
+  if (!ensureDesignAccess()) return;
+  if (isSavingDesign.value) return;
+  isSavingDesign.value = true;
+  try {
+    const previewImage = await renderDesignSnapshotDataUrl();
+    const payload = {
+      title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
+      bookingCode: targetBookingCode.value || '',
+      previewImage,
+      elements: elements.value.map((el) => ({
+        uid: el.uid,
+        componentId: el.componentId || '',
+        category: el.category || '',
+        type: el.type,
+        name: el.name || '',
+        width: Number(el.width) || 120,
+        height: Number(el.height) || 100,
+        x: Number(el.x) || 0,
+        y: Number(el.y) || 0,
+        rotation: Number(el.rotation) || 0,
+        color: el.color || '#D4AF6B',
+        customImage: el.customImage || '',
+        zIndex: Number(el.zIndex) || 1,
+      })),
+    };
+
     const isMongoId = editingDesignId.value && /^[a-f0-9]{24}$/i.test(String(editingDesignId.value));
     if (isMongoId) {
       await selfDesignService.updateDesign(editingDesignId.value, payload);
@@ -1089,19 +1271,19 @@ const saveDesign = async () => {
         editingDesignId.value = res.data._id;
       }
     }
+    savedPreviewImageUrl.value = previewImage;
+    showPreviewModal.value = false;
+    showSavedPreviewModal.value = true;
     showToast('Desain Self Design berhasil disimpan ke database!', 'success');
   } catch (err) {
     showToast(err?.response?.data?.message || 'Gagal menyimpan desain ke server.', 'warning');
+  } finally {
+    isSavingDesign.value = false;
   }
 };
 
 const openPreviewModal = () => {
   showPreviewModal.value = true;
-};
-
-const proceedToConfirm = () => {
-  saveDesign();
-  router.push('/booking');
 };
 
 const handleKeyDown = (e) => {
@@ -1200,8 +1382,65 @@ onMounted(async () => {
   localStorage.removeItem('kalila_saved_designs');
   localStorage.removeItem('kalila_self_design_draft');
 
-  if (!canUseSelfDesign.value) {
-    showAccessGateModal.value = true;
+  if (!isAdminMode.value) {
+    if (!authStore.isAuthenticated) {
+      hasConfirmedDecorBooking.value = false;
+      accessGateInfo.value = {
+        title: 'Login Diperlukan',
+        message: 'Untuk menggunakan fitur Self Design, Anda wajib login akun terlebih dahulu.',
+        ctaText: 'Login Akun →',
+        ctaTo: '/login',
+      };
+      showAccessGateModal.value = true;
+    } else {
+      try {
+        const res = await bookingApi.getMyBookings({ limit: 20 });
+        const list =
+          res?.data?.items ||
+          res?.data?.bookings ||
+          res?.items ||
+          res?.bookings ||
+          (Array.isArray(res?.data) ? res.data : []);
+        const confirmedDecor = list.find(
+          (b) => b.category === 'dekor' && ['terkonfirmasi', 'berlangsung'].includes(b.status)
+        );
+        if (confirmedDecor) {
+          hasConfirmedDecorBooking.value = true;
+          if (!targetBookingCode.value && confirmedDecor.bookingNumber) {
+            targetBookingCode.value = confirmedDecor.bookingNumber;
+          }
+          if (!editingDesignId.value && confirmedDecor.formData?.selfDesignId) {
+            editingDesignId.value = confirmedDecor.formData.selfDesignId;
+          }
+        } else {
+          hasConfirmedDecorBooking.value = false;
+          const pendingDecor = list.find(
+            (b) => b.category === 'dekor' && ['menunggu_dp', 'menunggu_verifikasi'].includes(b.status)
+          );
+          if (pendingDecor) {
+            accessGateInfo.value = {
+              title: 'Menunggu Konfirmasi DP Admin',
+              message:
+                'Fitur Self Design baru dapat digunakan setelah pembayaran DP pesanan dekorasi Anda terkonfirmasi oleh admin.',
+              ctaText: 'Cek Progress Pesanan →',
+              ctaTo: '/progress',
+            };
+          } else {
+            accessGateInfo.value = {
+              title: 'Khusus Pemesan Paket Dekorasi',
+              message:
+                'Fitur Self Design hanya dapat digunakan oleh klien yang memesan paket Dekorasi (bukan Catering atau Wedding) dan DP-nya sudah terkonfirmasi oleh admin.',
+              ctaText: 'Lihat Paket Dekorasi →',
+              ctaTo: '/katalog',
+            };
+          }
+          showAccessGateModal.value = true;
+        }
+      } catch {
+        hasConfirmedDecorBooking.value = false;
+        showAccessGateModal.value = true;
+      }
+    }
   }
 
   // Muat daftar komponen aktif dari backend MongoDB
@@ -1214,12 +1453,29 @@ onMounted(async () => {
     catalogComponents.value = [];
   }
 
-  // Jika sedang mengedit desain spesifik dari KelolaSelfdesign Admin
+  // Jika belum ada designId tetapi ada bookingCode, cari desain terkait pesanan tsb
+  if (!editingDesignId.value && targetBookingCode.value) {
+    try {
+      const listRes = await selfDesignService.getDesigns({ q: targetBookingCode.value });
+      const list = Array.isArray(listRes?.data) ? listRes.data : [];
+      const matched = list.find((d) => d.bookingCode === targetBookingCode.value);
+      if (matched?._id) {
+        editingDesignId.value = matched._id;
+      }
+    } catch {
+      // Abaikan jika tidak ditemukan
+    }
+  }
+
+  // Jika sedang mengedit desain spesifik (dari Progress, KelolaPesanan, atau KelolaSelfdesign)
   if (editingDesignId.value) {
     try {
       const dRes = await selfDesignService.getDesignById(editingDesignId.value);
       if (dRes?.data) {
         currentDesignTitle.value = dRes.data.title || '';
+        if (!targetBookingCode.value && dRes.data.bookingCode) {
+          targetBookingCode.value = dRes.data.bookingCode;
+        }
         elements.value = JSON.parse(JSON.stringify(dRes.data.elements || []));
         commitHistory();
       }

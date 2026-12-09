@@ -17,7 +17,7 @@ const { isDateInPast } = require('../utils/dateUtils');
 function validateCategoryFormData(category, guestCount, formData = {}) {
   if (category === 'dekor') {
     for (const key of Object.keys(formData)) {
-      if (key !== 'decorArea' && key !== 'decorImage') {
+      if (key !== 'decorArea' && key !== 'decorImage' && key !== 'selfDesignId' && key !== 'spkAttachments') {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori dekor`, 400);
       }
     }
@@ -32,6 +32,7 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
       'prasmananPrice',
       'prasmananPortions',
       'stallItems',
+      'spkAttachments',
     ];
     for (const key of Object.keys(formData)) {
       if (!allowedCateringKeys.includes(key)) {
@@ -51,7 +52,7 @@ function validateCategoryFormData(category, guestCount, formData = {}) {
       throw new AppError('Jumlah tamu (guestCount) wajib diisi untuk kategori wedding', 400);
     }
     for (const key of Object.keys(formData)) {
-      if (key !== 'additionalNeeds') {
+      if (key !== 'additionalNeeds' && key !== 'spkAttachments') {
         throw new AppError(`Field "${key}" tidak diizinkan untuk kategori wedding`, 400);
       }
     }
@@ -94,7 +95,9 @@ function formatCustomerBookingResponse(booking) {
     status: doc.status,
     paymentStatus: doc.paymentStatus,
     category: doc.category,
+    customerSnapshot: doc.customerSnapshot,
     packageSnapshot: doc.packageSnapshot,
+    totalPrice: doc.totalPrice ?? doc.packageSnapshot?.price ?? 0,
     eventDate: doc.eventDate,
     eventName: doc.eventName,
     location: doc.location,
@@ -156,7 +159,21 @@ async function createCustomerBooking(data, user) {
   // 5. Ambil pengaturan untuk DP dan batas waktu pembayaran
   const settings = await Setting.getSettings();
   const dpAmount = settings.dpAmount ?? 1000000;
-  const determinedTotal = data.totalPrice !== undefined ? data.totalPrice : pkg.price;
+  let computedTotalPrice = data.totalPrice !== undefined ? data.totalPrice : pkg.price;
+  if (pkg.category === 'catering') {
+    const pPrice = Number(data.formData?.prasmananPrice) || Number(pkg.price) || 0;
+    const pPortions = Number(data.formData?.prasmananPortions) || Number(data.guestCount) || 0;
+    const prasmananTotal = pPrice * pPortions;
+    const stallsTotal = Array.isArray(data.formData?.stallItems)
+      ? data.formData.stallItems.reduce(
+          (sum, s) => sum + (Number(s.pricePerPortion) || 0) * (Number(s.portions) || 0),
+          0
+        )
+      : 0;
+    if (prasmananTotal + stallsTotal > 0) {
+      computedTotalPrice = prasmananTotal + stallsTotal;
+    }
+  }
   const deadlineHours = settings.paymentDeadlineHours ?? 24;
   const expiresAt = new Date(Date.now() + deadlineHours * 60 * 60 * 1000);
 
@@ -185,7 +202,7 @@ async function createCustomerBooking(data, user) {
     status: 'menunggu_dp',
     paymentStatus: 'belum_dp',
     dpAmount,
-    totalPrice: pkg.price,
+    totalPrice: computedTotalPrice,
     expiresAt,
     statusHistory: [
       {
@@ -304,7 +321,7 @@ async function getAdminBookings(query) {
   const limit = query.limit || 10;
   const skip = (page - 1) * limit;
 
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     Booking.find(filter)
       .sort(sort)
       .skip(skip)
@@ -312,6 +329,36 @@ async function getAdminBookings(query) {
       .lean(),
     Booking.countDocuments(filter),
   ]);
+
+  const bookingIds = rawItems.map((b) => b._id);
+  const pendingPayments = bookingIds.length > 0
+    ? await Payment.find({
+        booking: { $in: bookingIds },
+        type: 'dp',
+        status: 'pending',
+      })
+        .sort({ createdAt: -1 })
+        .lean()
+    : [];
+
+  const pendingPaymentMap = new Map();
+  for (const p of pendingPayments) {
+    const key = String(p.booking);
+    if (!pendingPaymentMap.has(key)) {
+      pendingPaymentMap.set(key, {
+        _id: p._id,
+        amount: p.amount,
+        method: p.method || 'transfer',
+        proofUrl: p.proof?.url || '',
+        createdAt: p.createdAt,
+      });
+    }
+  }
+
+  const items = rawItems.map((b) => ({
+    ...b,
+    pendingDpPayment: pendingPaymentMap.get(String(b._id)) || null,
+  }));
 
   return {
     items,
@@ -899,6 +946,32 @@ async function updateBookingDetails(id, data, adminId) {
         nextFormData.additionalNeeds = String(incoming.additionalNeeds).trim();
       }
     }
+    if (nextCategory === 'dekor' && incoming.selfDesignId !== undefined && String(incoming.selfDesignId).trim() !== '') {
+      nextFormData.selfDesignId = String(incoming.selfDesignId).trim();
+    } else if (nextCategory === 'dekor' && incoming.selfDesignId === undefined && booking.formData?.selfDesignId) {
+      nextFormData.selfDesignId = booking.formData.selfDesignId;
+    }
+    if (Array.isArray(incoming.spkAttachments)) {
+      const cleanedAttachments = incoming.spkAttachments
+        .map((att) => {
+          if (typeof att === 'string') return { url: att.trim(), caption: '' };
+          return {
+            url: String(att?.url || '').trim(),
+            caption: String(att?.caption || '').trim(),
+          };
+        })
+        .filter((att) => att.url !== '');
+      if (cleanedAttachments.length > 0) {
+        nextFormData.spkAttachments = cleanedAttachments;
+      }
+    } else if (
+      incoming.spkAttachments === undefined &&
+      nextCategory === booking.category &&
+      Array.isArray(booking.formData?.spkAttachments) &&
+      booking.formData.spkAttachments.length > 0
+    ) {
+      nextFormData.spkAttachments = booking.formData.spkAttachments;
+    }
   } else if (nextCategory !== booking.category) {
     nextFormData = {};
   }
@@ -1036,6 +1109,25 @@ async function recordRefund(id, data, adminId) {
   });
 }
 
+async function deleteAdminBooking(id) {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  const booking = await Booking.findById(id);
+  if (!booking) {
+    throw new AppError('Pesanan tidak ditemukan', 404);
+  }
+
+  await Payment.deleteMany({ booking: id });
+  await Booking.deleteOne({ _id: id });
+
+  return {
+    deletedId: id,
+    bookingNumber: booking.bookingNumber,
+  };
+}
+
 module.exports = {
   createCustomerBooking,
   getCustomerBookings,
@@ -1048,6 +1140,7 @@ module.exports = {
   updateBookingTotalPrice,
   updateBookingDetails,
   recordRefund,
+  deleteAdminBooking,
   validateCategoryFormData,
   formatCustomerBookingResponse,
   saveBookingWithRetry,
