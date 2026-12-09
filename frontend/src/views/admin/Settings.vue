@@ -176,19 +176,32 @@
           </div>
 
           <div class="system-card">
-            <!-- Profil Usaha -->
+            <!-- Profil Usaha & WhatsApp -->
             <div v-if="activeSystemTab === 'general'" class="sys-grid">
-              <div class="form-group">
+              <div class="form-group full">
                 <label class="field-label">Nama Bisnis / Vendor</label>
                 <input v-model="settings.businessName" type="text" class="studio-input" />
               </div>
               <div class="form-group">
-                <label class="field-label">Nomor WhatsApp Admin (628xxx)</label>
-                <input v-model="settings.adminWhatsapp" type="text" class="studio-input" />
+                <label class="field-label">WhatsApp Admin Dekorasi (628xxx)</label>
+                <input v-model="settings.adminWhatsapp" type="text" class="studio-input" placeholder="6281234567890" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">WhatsApp Admin Catering (628xxx)</label>
+                <input v-model="settings.cateringWhatsapp" type="text" class="studio-input" placeholder="628156870982" />
               </div>
               <div class="form-group full">
                 <label class="field-label">Alamat Studio / Kantor</label>
                 <input v-model="settings.businessAddress" type="text" class="studio-input" />
+              </div>
+              <div class="form-group full">
+                <label class="field-label">Link Google Maps Kantor (terhubung ke Contact Us)</label>
+                <input
+                  v-model="settings.mapsUrl"
+                  type="url"
+                  class="studio-input"
+                  placeholder="https://maps.google.com/?q=..."
+                />
               </div>
             </div>
 
@@ -202,18 +215,39 @@
                 <label class="field-label">Batas Waktu Pembayaran DP (Jam)</label>
                 <input v-model.number="settings.paymentDeadlineHours" type="number" min="1" class="studio-input" />
               </div>
-              <div class="form-group">
-                <label class="field-label">Nama Bank Transfer</label>
-                <input v-model="settings.bankName" type="text" class="studio-input" />
+
+              <div class="form-group full" style="margin-top: 6px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+                <strong style="font-size: 12.5px; color: #0f172a;">🏦 Rekening 1 — Dekorasi / Wedding</strong>
               </div>
               <div class="form-group">
-                <label class="field-label">Nomor Rekening</label>
-                <input v-model="settings.accountNumber" type="text" class="studio-input" />
+                <label class="field-label">Nama Bank (Dekorasi)</label>
+                <input v-model="settings.bankName" type="text" class="studio-input" placeholder="Contoh: BCA" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">Nomor Rekening (Dekorasi)</label>
+                <input v-model="settings.accountNumber" type="text" class="studio-input" placeholder="8023002530" />
               </div>
               <div class="form-group full">
-                <label class="field-label">Nama Pemilik Rekening</label>
-                <input v-model="settings.accountHolder" type="text" class="studio-input" />
+                <label class="field-label">Nama / Label Rekening (Dekorasi)</label>
+                <input v-model="settings.accountHolder" type="text" class="studio-input" placeholder="Decoration BCA" />
               </div>
+
+              <div class="form-group full" style="margin-top: 6px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+                <strong style="font-size: 12.5px; color: #0f172a;">🍽️ Rekening 2 — Catering</strong>
+              </div>
+              <div class="form-group">
+                <label class="field-label">Nama Bank (Catering)</label>
+                <input v-model="settings.cateringBankName" type="text" class="studio-input" placeholder="Contoh: Mandiri" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">Nomor Rekening (Catering)</label>
+                <input v-model="settings.cateringAccountNumber" type="text" class="studio-input" placeholder="8023002530" />
+              </div>
+              <div class="form-group full">
+                <label class="field-label">Nama / Label Rekening (Catering)</label>
+                <input v-model="settings.cateringAccountHolder" type="text" class="studio-input" placeholder="Catering Mandiri" />
+              </div>
+
               <div class="form-group full">
                 <label class="field-label">Gambar QRIS Pembayaran</label>
                 <div class="qris-box">
@@ -232,34 +266,8 @@
               </div>
             </div>
 
-            <!-- Kuota Acara -->
-            <div v-else-if="activeSystemTab === 'capacity'" class="sys-grid">
-              <div class="form-group full">
-                <label class="checkbox-row">
-                  <input v-model="settings.enableCapacityLimit" type="checkbox" />
-                  <span>Aktifkan batas maksimal acara per tanggal</span>
-                </label>
-              </div>
-              <div class="form-group">
-                <label class="field-label">Maks. Dekorasi / Hari</label>
-                <input v-model.number="settings.maxDecorPerDay" type="number" min="1" class="studio-input" :disabled="!settings.enableCapacityLimit" />
-              </div>
-              <div class="form-group">
-                <label class="field-label">Maks. Catering / Hari</label>
-                <input v-model.number="settings.maxCateringPerDay" type="number" min="1" class="studio-input" :disabled="!settings.enableCapacityLimit" />
-              </div>
-              <div class="form-group">
-                <label class="field-label">Maks. Wedding / Hari</label>
-                <input v-model.number="settings.maxWeddingPerDay" type="number" min="1" class="studio-input" :disabled="!settings.enableCapacityLimit" />
-              </div>
-            </div>
-
             <!-- Kontak & Medsos -->
             <div v-else-if="activeSystemTab === 'contacts'" class="sys-grid">
-              <div class="form-group">
-                <label class="field-label">WhatsApp Admin Catering (opsional, kosong = sama dengan WA Admin)</label>
-                <input v-model="settings.cateringWhatsapp" type="text" class="studio-input" placeholder="6281234567890" />
-              </div>
               <div class="form-group">
                 <label class="field-label">Email Resmi</label>
                 <input v-model="settings.officialEmail" type="email" class="studio-input" />
@@ -988,7 +996,6 @@ const isHydrating = ref(true);
 const systemTabs = [
   { id: 'general', label: 'Profil & WhatsApp' },
   { id: 'booking', label: 'Pembayaran & DP' },
-  { id: 'capacity', label: 'Kuota Acara' },
   { id: 'contacts', label: 'Kontak & Medsos' },
   { id: 'notifications', label: 'Notifikasi Email' },
 ];
@@ -1117,14 +1124,14 @@ const settings = ref({
   adminWhatsapp: '081234567890',
   downPaymentNominal: 1000000,
   paymentDeadlineHours: 24,
-  bankName: 'Bank Central Asia (BCA)',
-  accountNumber: '1234567890',
-  accountHolder: 'Kalila Wedding & Event',
+  bankName: 'BCA',
+  accountNumber: '8023002530',
+  accountHolder: 'Decoration BCA',
+  cateringBankName: 'Mandiri',
+  cateringAccountNumber: '8023002530',
+  cateringAccountHolder: 'Catering Mandiri',
   qrisUrl: '',
-  enableCapacityLimit: true,
-  maxDecorPerDay: 2,
-  maxCateringPerDay: 3,
-  maxWeddingPerDay: 1,
+  mapsUrl: '',
   officialEmail: 'info@kalila.co.id',
   officialPhone: '0812 3456 7890',
   cateringWhatsapp: '',
@@ -1219,18 +1226,16 @@ const saveAll = async (publishNow = true) => {
       bankName: settings.value.bankName,
       accountNumber: settings.value.accountNumber,
       accountHolder: settings.value.accountHolder,
-      maxEventsPerDay: settings.value.enableCapacityLimit
-        ? {
-            dekor: Number(settings.value.maxDecorPerDay) || null,
-            catering: Number(settings.value.maxCateringPerDay) || null,
-            wedding: Number(settings.value.maxWeddingPerDay) || null,
-          }
-        : { dekor: null, catering: null, wedding: null },
+      cateringBankName: settings.value.cateringBankName,
+      cateringAccountNumber: settings.value.cateringAccountNumber,
+      cateringAccountHolder: settings.value.cateringAccountHolder,
+      maxEventsPerDay: { dekor: null, catering: null, wedding: null },
       kontak: {
         email: settings.value.officialEmail || '',
         phone: settings.value.officialPhone || '',
         address: settings.value.businessAddress || '',
         cateringWhatsapp: settings.value.cateringWhatsapp || '',
+        mapsUrl: settings.value.mapsUrl || '',
         instagram: settings.value.instagram || '',
         tiktok: settings.value.tiktok || '',
         youtube: settings.value.youtube || '',
@@ -1272,20 +1277,16 @@ const fetchSettings = async () => {
     if (s.bankName) settings.value.bankName = s.bankName;
     if (s.accountNumber) settings.value.accountNumber = s.accountNumber;
     if (s.accountHolder) settings.value.accountHolder = s.accountHolder;
+    if (s.cateringBankName) settings.value.cateringBankName = s.cateringBankName;
+    if (s.cateringAccountNumber) settings.value.cateringAccountNumber = s.cateringAccountNumber;
+    if (s.cateringAccountHolder) settings.value.cateringAccountHolder = s.cateringAccountHolder;
     if (s.qrisImage?.url) settings.value.qrisUrl = s.qrisImage.url;
-    if (s.maxEventsPerDay) {
-      settings.value.maxDecorPerDay = s.maxEventsPerDay.dekor || 2;
-      settings.value.maxCateringPerDay = s.maxEventsPerDay.catering || 3;
-      settings.value.maxWeddingPerDay = s.maxEventsPerDay.wedding || 1;
-      settings.value.enableCapacityLimit = Boolean(
-        s.maxEventsPerDay.dekor || s.maxEventsPerDay.catering || s.maxEventsPerDay.wedding
-      );
-    }
     if (s.kontak) {
       if (s.kontak.email) settings.value.officialEmail = s.kontak.email;
       if (s.kontak.phone) settings.value.officialPhone = s.kontak.phone;
       if (s.kontak.address) settings.value.businessAddress = s.kontak.address;
       if (s.kontak.cateringWhatsapp !== undefined) settings.value.cateringWhatsapp = s.kontak.cateringWhatsapp;
+      if (s.kontak.mapsUrl !== undefined) settings.value.mapsUrl = s.kontak.mapsUrl;
       if (s.kontak.instagram) settings.value.instagram = s.kontak.instagram;
       if (s.kontak.tiktok) settings.value.tiktok = s.kontak.tiktok;
       if (s.kontak.youtube !== undefined) settings.value.youtube = s.kontak.youtube;

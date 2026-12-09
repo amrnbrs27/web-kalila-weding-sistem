@@ -12,6 +12,12 @@ function formatPublicSettings(doc) {
     adminWhatsapp: doc.adminWhatsapp,
     dpAmount: doc.dpAmount,
     paymentDeadlineHours: doc.paymentDeadlineHours,
+    bankName: doc.bankName,
+    accountNumber: doc.accountNumber,
+    accountHolder: doc.accountHolder,
+    cateringBankName: doc.cateringBankName,
+    cateringAccountNumber: doc.cateringAccountNumber,
+    cateringAccountHolder: doc.cateringAccountHolder,
     kontak: {
       email: doc.kontak?.email || '',
       phone: doc.kontak?.phone || '',
@@ -21,6 +27,7 @@ function formatPublicSettings(doc) {
       tiktok: doc.kontak?.tiktok || '',
       youtube: doc.kontak?.youtube || '',
       cateringWhatsapp: doc.kontak?.cateringWhatsapp || '',
+      mapsUrl: doc.kontak?.mapsUrl || '',
     },
     websiteAppearance: doc.websiteAppearance || null,
   };
@@ -45,6 +52,9 @@ function formatAdminSettings(doc) {
     bankName: doc.bankName,
     accountNumber: doc.accountNumber,
     accountHolder: doc.accountHolder,
+    cateringBankName: doc.cateringBankName,
+    cateringAccountNumber: doc.cateringAccountNumber,
+    cateringAccountHolder: doc.cateringAccountHolder,
     qrisImage: {
       url: doc.qrisImage?.url || '',
     },
@@ -57,6 +67,7 @@ function formatAdminSettings(doc) {
       tiktok: doc.kontak?.tiktok || '',
       youtube: doc.kontak?.youtube || '',
       cateringWhatsapp: doc.kontak?.cateringWhatsapp || '',
+      mapsUrl: doc.kontak?.mapsUrl || '',
     },
     notificationRecipients: {
       adminEmails: doc.notificationRecipients?.adminEmails || [],

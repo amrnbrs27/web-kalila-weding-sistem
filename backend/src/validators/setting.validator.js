@@ -72,6 +72,9 @@ const updateSettingSchema = z
     bankName: z.string().trim().optional(),
     accountNumber: z.string().trim().optional(),
     accountHolder: z.string().trim().optional(),
+    cateringBankName: z.string().trim().optional(),
+    cateringAccountNumber: z.string().trim().optional(),
+    cateringAccountHolder: z.string().trim().optional(),
     kontak: z
       .object({
         email: z.string().trim().email('Format email kontak tidak valid').or(z.literal('')).optional(),
@@ -82,6 +85,7 @@ const updateSettingSchema = z
         tiktok: z.string().trim().optional(),
         youtube: z.string().trim().optional(),
         cateringWhatsapp: z.string().trim().optional(),
+        mapsUrl: z.string().trim().optional(),
       })
       .strict('Field di dalam kontak tidak dikenal')
       .optional(),

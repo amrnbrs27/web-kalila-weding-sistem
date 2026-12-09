@@ -215,9 +215,14 @@
                 </div>
                 <div>
                   <h4 class="text-xs uppercase tracking-wider text-[#C5A265] font-semibold mb-1">Kantor &amp; Galeri</h4>
-                  <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+                  <a
+                    :href="officeMapsHref"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-xs sm:text-sm text-stone-300 hover:text-[#DFBA73] font-light leading-relaxed underline decoration-[#C5A265]/40 underline-offset-4 transition-colors block"
+                  >
                     {{ officeAddress }}
-                  </p>
+                  </a>
                 </div>
               </div>
 
@@ -388,7 +393,7 @@
             <h3 class="font-serif text-xl sm:text-2xl text-white font-normal">Kunjungi Galeri Kalila</h3>
           </div>
           <a
-            href="https://maps.google.com/?q=Wonocatur+Banguntapan+Bantul+Yogyakarta"
+            :href="officeMapsHref"
             target="_blank"
             rel="noopener noreferrer"
             class="px-5 py-2.5 rounded-full border border-[#C5A265] text-[#C5A265] hover:bg-[#C5A265] hover:text-black text-xs font-medium transition-all inline-flex items-center gap-2"
@@ -400,7 +405,7 @@
         <!-- Embedded Google Maps -->
         <div class="w-full h-72 sm:h-80 md:h-96 filter contrast-105">
           <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3952.883726585168!2d110.40464677575184!3d-7.798157177402685!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e7a5746b5a8e32d%3A0x7d6a5c1a8d0b8f72!2sWonocatur%2C%20Banguntapan%2C%20Bantul%20Regency%2C%20Special%20Region%20of%20Yogyakarta!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
+            :src="officeMapsEmbedUrl"
             width="100%"
             height="100%"
             style="border:0;"
@@ -432,6 +437,28 @@ const cateringPhoneCustom = ref("");
 const instagramRaw = ref("@kalilacateringdekorasi");
 const tiktokRaw = ref("@kalilacateringdekorasi");
 const officeAddress = ref("Jl. BLPP No.21, Wonocatur, Banguntapan, Kec. Banguntapan, Kabupaten Bantul, D.I. Yogyakarta");
+const officeMapsRaw = ref("");
+
+const officeMapsHref = computed(() => {
+  const raw = String(officeMapsRaw.value || "").trim();
+  if (raw && /^https?:\/\//i.test(raw)) return raw;
+  return `https://maps.google.com/?q=${encodeURIComponent(officeAddress.value)}`;
+});
+
+const officeMapsEmbedUrl = computed(() => {
+  const raw = String(officeMapsRaw.value || "").trim();
+  if (raw && raw.includes("google.com/maps/embed")) return raw;
+  if (raw) {
+    try {
+      const u = new URL(raw);
+      const q = u.searchParams.get("q") || u.searchParams.get("query");
+      if (q) return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
+    } catch {
+      // fallback below
+    }
+  }
+  return `https://maps.google.com/maps?q=${encodeURIComponent(officeAddress.value)}&output=embed`;
+});
 
 const normalizeWa = (num) => {
   const digits = String(num || "").replace(/\D/g, "");
@@ -490,6 +517,7 @@ onMounted(async () => {
       if (d?.kontak?.instagram) instagramRaw.value = d.kontak.instagram;
       if (d?.kontak?.tiktok) tiktokRaw.value = d.kontak.tiktok;
       if (d?.kontak?.address) officeAddress.value = d.kontak.address;
+      if (d?.kontak?.mapsUrl) officeMapsRaw.value = d.kontak.mapsUrl;
     }
   } catch {
     // Gunakan nilai default bila gagal

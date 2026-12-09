@@ -1339,16 +1339,16 @@
                       <div v-if="selectedPaymentMethod === 'bca'" class="w-2.5 h-2.5 rounded-full bg-[#DFBA73]"></div>
                     </div>
 
-                    <!-- BCA Logo Badge -->
+                    <!-- Bank 1 Logo Badge -->
                     <div class="w-16 sm:w-20 h-10 bg-white rounded-lg flex items-center justify-center p-1.5 shrink-0 shadow-sm">
-                      <span class="font-sans font-black text-base sm:text-lg text-[#00529C] tracking-tighter">BCA</span>
+                      <span class="font-sans font-black text-xs sm:text-base text-[#00529C] tracking-tighter text-center leading-tight">{{ bankInfo.decor.bankName }}</span>
                     </div>
 
                     <!-- Label & Account Number -->
                     <div class="flex-1">
-                      <p class="text-xs text-stone-400 font-light">Decoration BCA</p>
+                      <p class="text-xs text-stone-400 font-light">{{ bankInfo.decor.accountHolder }}</p>
                       <p class="font-mono text-lg sm:text-xl font-bold text-white tracking-wide mt-0.5">
-                        8023002530
+                        {{ bankInfo.decor.accountNumber }}
                       </p>
                     </div>
                   </div>
@@ -1371,18 +1371,18 @@
                       <div v-if="selectedPaymentMethod === 'mandiri'" class="w-2.5 h-2.5 rounded-full bg-[#DFBA73]"></div>
                     </div>
 
-                    <!-- Mandiri Logo Badge -->
+                    <!-- Bank 2 Logo Badge -->
                     <div class="w-16 sm:w-20 h-10 bg-white rounded-lg flex items-center justify-center p-1.5 shrink-0 shadow-sm">
-                      <span class="font-sans font-bold text-xs sm:text-sm text-[#002D62] leading-none">
-                        mandirı
+                      <span class="font-sans font-bold text-xs sm:text-sm text-[#002D62] leading-tight text-center">
+                        {{ bankInfo.catering.bankName }}
                       </span>
                     </div>
 
                     <!-- Label & Account Number -->
                     <div class="flex-1">
-                      <p class="text-xs text-stone-400 font-light">Catering Mandiri</p>
+                      <p class="text-xs text-stone-400 font-light">{{ bankInfo.catering.accountHolder }}</p>
                       <p class="font-mono text-lg sm:text-xl font-bold text-white tracking-wide mt-0.5">
-                        8023002530
+                        {{ bankInfo.catering.accountNumber }}
                       </p>
                     </div>
                   </div>
@@ -1850,6 +1850,18 @@ const selectedWeddingPackage = computed(() => {
 // STEP 2: SUMMARY & PAYMENT STATE
 // =========================================================================
 const selectedPaymentMethod = ref("bca");
+const bankInfo = ref({
+  decor: {
+    bankName: "BCA",
+    accountNumber: "8023002530",
+    accountHolder: "Decoration BCA",
+  },
+  catering: {
+    bankName: "Mandiri",
+    accountNumber: "8023002530",
+    accountHolder: "Catering Mandiri",
+  },
+});
 
 // Minimum date is tomorrow (no past dates, per business rule)
 const minDate = computed(() => {
@@ -2148,6 +2160,23 @@ onMounted(async () => {
     if (sRes.ok) {
       const sJson = await sRes.json();
       if (sJson?.data?.adminWhatsapp) adminPhone.value = sJson.data.adminWhatsapp;
+      if (sJson?.data) {
+        const d = sJson.data;
+        if (d.bankName || d.accountNumber || d.accountHolder) {
+          bankInfo.value.decor = {
+            bankName: d.bankName || bankInfo.value.decor.bankName,
+            accountNumber: d.accountNumber || bankInfo.value.decor.accountNumber,
+            accountHolder: d.accountHolder || bankInfo.value.decor.accountHolder,
+          };
+        }
+        if (d.cateringBankName || d.cateringAccountNumber || d.cateringAccountHolder) {
+          bankInfo.value.catering = {
+            bankName: d.cateringBankName || bankInfo.value.catering.bankName,
+            accountNumber: d.cateringAccountNumber || bankInfo.value.catering.accountNumber,
+            accountHolder: d.cateringAccountHolder || bankInfo.value.catering.accountHolder,
+          };
+        }
+      }
     }
   } catch {
     // Gunakan nomor default bila gagal

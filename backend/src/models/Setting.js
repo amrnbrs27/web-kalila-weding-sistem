@@ -67,6 +67,21 @@ const settingSchema = new mongoose.Schema(
       default: 'Kalila Wedding & Event',
       trim: true,
     },
+    cateringBankName: {
+      type: String,
+      default: 'Bank Mandiri',
+      trim: true,
+    },
+    cateringAccountNumber: {
+      type: String,
+      default: '8023002530',
+      trim: true,
+    },
+    cateringAccountHolder: {
+      type: String,
+      default: 'Catering Mandiri',
+      trim: true,
+    },
     qrisImage: {
       url: {
         type: String,
@@ -116,6 +131,11 @@ const settingSchema = new mongoose.Schema(
         trim: true,
       },
       cateringWhatsapp: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      mapsUrl: {
         type: String,
         default: '',
         trim: true,
