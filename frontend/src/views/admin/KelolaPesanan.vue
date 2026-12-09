@@ -678,25 +678,31 @@ const openCancelModal = (b) => {
   isCancelModalOpen.value = true;
 };
 
+const isCancelling = ref(false);
 const confirmCancelBooking = async () => {
   if (!activeDetailBooking.value) return;
   const b = activeDetailBooking.value;
+  if (!cancelForm.value.reason.trim()) {
+    showToast('Alasan pembatalan wajib diisi.', 'error');
+    return;
+  }
+  isCancelling.value = true;
   try {
     if (b._id) {
-      await bookingService.updateStatus(b._id, 'dibatalkan', cancelForm.value.reason);
+      await bookingService.updateStatus(b._id, 'dibatalkan', cancelForm.value.reason.trim());
     }
+    showToast(`Pesanan ${b.id} berhasil dibatalkan.`);
+    isCancelModalOpen.value = false;
+    isDetailModalOpen.value = false;
+    await fetchBookings();
+    emit('order-updated');
   } catch (err) {
-    console.warn('[confirmCancelBooking] Backend sync notice:', err?.response?.data?.message || err?.message);
+    const errMsg = err?.response?.data?.message || err?.message || 'Gagal membatalkan pesanan.';
+    console.warn('[confirmCancelBooking] Error:', errMsg);
+    showToast(errMsg, 'error');
+  } finally {
+    isCancelling.value = false;
   }
-  b.status = 'dibatalkan';
-  b.statusHistory.push({
-    status: 'dibatalkan',
-    time: 'Hari ini',
-    note: `Pesanan dibatalkan: ${cancelForm.value.reason}`,
-  });
-  showToast(`Pesanan ${b.id} berhasil dibatalkan.`);
-  isCancelModalOpen.value = false;
-  emit('order-updated');
 };
 
 // ==================== MODAL BUAT / EDIT PESANAN (DEKORASI, CATERING, WEDDING) ====================
@@ -2452,6 +2458,44 @@ onMounted(async () => {
             </button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI BATALKAN PESANAN ==================== -->
+    <div v-if="isCancelModalOpen && activeDetailBooking" class="modal-backdrop" style="z-index: 1200;" @click.self="isCancelModalOpen = false">
+      <div class="modal-box modal-md">
+        <div class="modal-header">
+          <div>
+            <span class="modal-eyebrow text-red">PEMBATALAN PESANAN</span>
+            <h3 class="modal-title">Batalkan Pesanan Ini?</h3>
+            <small class="text-muted">{{ activeDetailBooking.id }} - {{ activeDetailBooking.customer?.name }}</small>
+          </div>
+          <button class="modal-close" @click="isCancelModalOpen = false">✕</button>
+        </div>
+
+        <form class="modal-body" @submit.prevent="confirmCancelBooking">
+          <p class="text-muted" style="font-size: 13px; margin-bottom: 12px;">
+            Pesanan yang dibatalkan tidak akan mengunci jadwal kalender dan statusnya akan berubah menjadi <strong>Dibatalkan</strong>.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Alasan Pembatalan <span class="req">*</span></label>
+            <textarea
+              v-model="cancelForm.reason"
+              rows="3"
+              class="form-control"
+              placeholder="Tuliskan alasan pembatalan pesanan..."
+              required
+            ></textarea>
+          </div>
+          <div class="modal-footer" style="padding: 12px 0 0; border-top: none;">
+            <button type="button" class="btn-secondary" @click="isCancelModalOpen = false" :disabled="isCancelling">
+              Kembali
+            </button>
+            <button type="submit" class="btn-danger" :disabled="isCancelling">
+              {{ isCancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan' }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
