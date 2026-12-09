@@ -61,6 +61,14 @@ export const bookingService = {
   },
 
   /**
+   * Mengambil gambar bukti transfer DP sebagai Blob URL (terautentikasi)
+   */
+  async getPaymentProofBlobUrl(paymentId) {
+    const res = await api.get(`/payments/${paymentId}/proof`, { responseType: 'blob' });
+    return URL.createObjectURL(res.data);
+  },
+
+  /**
    * Mengonfirmasi / menyetujui pembayaran DP dari website
    */
   async approvePayment(paymentId) {

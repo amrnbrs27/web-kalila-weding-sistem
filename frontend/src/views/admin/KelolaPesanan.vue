@@ -438,6 +438,8 @@ const isDetailModalOpen = ref(false);
 const activeDetailBooking = ref(null);
 
 const confirmingPaymentId = ref('');
+const dpProofBlobUrl = ref('');
+const loadingDpProof = ref(false);
 
 const confirmDpPayment = async (b) => {
   const paymentId = b?.pendingDpPayment?._id;
@@ -496,12 +498,20 @@ const rejectDpPayment = async (b) => {
 const openDetailModal = async (b) => {
   activeDetailBooking.value = b;
   isDetailModalOpen.value = true;
+  if (dpProofBlobUrl.value) {
+    URL.revokeObjectURL(dpProofBlobUrl.value);
+    dpProofBlobUrl.value = '';
+  }
 
-  if (b?._id && (b.status === 'menunggu_verifikasi' || b.status === 'menunggu_dp')) {
+  if (b?._id) {
+    loadingDpProof.value = true;
     try {
       const res = await bookingService.getBookingById(b._id);
       const payments = res?.data?.payments || [];
       const pendingDp = payments.find((p) => p.type === 'dp' && p.status === 'pending');
+      const approvedDp = payments.find((p) => p.type === 'dp' && p.status === 'approved');
+      const targetDp = pendingDp || approvedDp;
+
       if (pendingDp) {
         activeDetailBooking.value = {
           ...b,
@@ -514,8 +524,18 @@ const openDetailModal = async (b) => {
           },
         };
       }
+
+      if (targetDp?._id) {
+        try {
+          dpProofBlobUrl.value = await bookingService.getPaymentProofBlobUrl(targetDp._id);
+        } catch {
+          dpProofBlobUrl.value = targetDp.proof?.url || '';
+        }
+      }
     } catch {
-      // Abaikan jika gagal fetch ulang detail pembayaran
+      // Abaikan jika gagal fetch detail pembayaran
+    } finally {
+      loadingDpProof.value = false;
     }
   }
 };
@@ -1540,16 +1560,15 @@ onMounted(async () => {
           </div>
 
           <div class="incoming-card-actions" @click.stop>
-            <a
-              v-if="item.pendingDpPayment?.proofUrl"
-              :href="item.pendingDpPayment.proofUrl"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              v-if="item.pendingDpPayment?._id"
+              type="button"
               class="btn-action info"
               title="Lihat Foto Bukti Transfer DP"
+              @click="openDetailModal(item)"
             >
               🖼️ Lihat Bukti DP
-            </a>
+            </button>
             <button
               v-if="item.pendingDpPayment?._id"
               type="button"
@@ -2233,29 +2252,40 @@ onMounted(async () => {
                   </div>
                 </div>
 
-                <!-- VERIFIKASI BUKTI TRANSFER DP (PESANAN MASUK WEBSITE) -->
+                <!-- VERIFIKASI & PREVIEW BUKTI TRANSFER DP (PESANAN MASUK WEBSITE) -->
                 <div
-                  v-if="activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id"
+                  v-if="(activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id) || dpProofBlobUrl || loadingDpProof"
                   class="dp-verify-box"
                 >
                   <div class="dp-verify-header">
-                    <strong>🧾 Bukti Transfer DP Menunggu Konfirmasi</strong>
-                    <span>{{ formatRupiah(activeDetailBooking.pendingDpPayment.amount || 1000000) }}</span>
+                    <strong>
+                      {{ activeDetailBooking.status === 'menunggu_verifikasi' ? '🧾 Bukti Transfer DP Menunggu Konfirmasi' : '🧾 Foto Bukti Transfer DP Client' }}
+                    </strong>
+                    <span>{{ formatRupiah(activeDetailBooking.pendingDpPayment?.amount || activeDetailBooking.dpPayment?.amount || 1000000) }}</span>
                   </div>
-                  <div v-if="activeDetailBooking.pendingDpPayment.proofUrl" class="dp-proof-preview">
-                    <a :href="activeDetailBooking.pendingDpPayment.proofUrl" target="_blank" rel="noopener noreferrer">
-                      <img :src="activeDetailBooking.pendingDpPayment.proofUrl" alt="Bukti Transfer DP" class="dp-proof-thumb" />
+                  <div v-if="loadingDpProof" class="dp-proof-loading">
+                    Memuat gambar bukti transfer dari client...
+                  </div>
+                  <div v-else-if="dpProofBlobUrl" class="dp-proof-preview-large">
+                    <a :href="dpProofBlobUrl" target="_blank" rel="noopener noreferrer" title="Klik untuk buka ukuran penuh">
+                      <img :src="dpProofBlobUrl" alt="Bukti Transfer DP Client" class="dp-proof-img-full" />
                     </a>
                     <a
-                      :href="activeDetailBooking.pendingDpPayment.proofUrl"
+                      :href="dpProofBlobUrl"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="dp-proof-link"
                     >
-                      🔍 Perbesar Foto Bukti Transfer
+                      🔍 Buka Gambar Bukti Transfer (Ukuran Penuh)
                     </a>
                   </div>
-                  <div class="dp-verify-actions">
+                  <div v-else class="dp-proof-loading">
+                    Belum ada foto bukti transfer yang diunggah.
+                  </div>
+                  <div
+                    v-if="activeDetailBooking.status === 'menunggu_verifikasi' && activeDetailBooking.pendingDpPayment?._id"
+                    class="dp-verify-actions"
+                  >
                     <button
                       type="button"
                       class="btn-confirm-dp"
@@ -4181,18 +4211,26 @@ tr:hover td {
   color: #1e3a8a;
 }
 
-.dp-proof-preview {
+.dp-proof-preview-large {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.dp-proof-thumb {
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: 8px;
+.dp-proof-img-full {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 10px;
   border: 1px solid #93c5fd;
+  background: #ffffff;
+  padding: 4px;
+}
+
+.dp-proof-loading {
+  font-size: 12px;
+  color: #475569;
+  padding: 8px 0;
 }
 
 .dp-proof-link {
