@@ -33,12 +33,14 @@ const designElementSchema = z.object({
 const createDesignSchema = z.object({
   title: z.string().trim().min(1).optional().default('Desain Pelaminan 2D'),
   bookingCode: z.string().trim().optional().default(''),
+  previewImage: z.string().optional().default(''),
   elements: z.array(designElementSchema).default([]),
 });
 
 const updateDesignSchema = z.object({
   title: z.string().trim().min(1).optional(),
   bookingCode: z.string().trim().optional(),
+  previewImage: z.string().optional(),
   elements: z.array(designElementSchema).optional(),
 });
 

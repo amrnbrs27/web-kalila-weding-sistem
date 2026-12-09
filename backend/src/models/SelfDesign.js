@@ -46,6 +46,10 @@ const selfDesignSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    previewImage: {
+      type: String,
+      default: '',
+    },
     elements: {
       type: [selfDesignElementSchema],
       default: [],

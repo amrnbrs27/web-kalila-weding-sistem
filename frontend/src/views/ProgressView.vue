@@ -399,28 +399,34 @@
               </h3>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-xs sm:text-sm">
-                <!-- Info 1: Paket -->
+                <!-- Info 1: Nama Acara & Pemesan -->
+                <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
+                  <p class="text-stone-400 text-xs">Nama Acara &amp; Pemesan:</p>
+                  <p class="text-white font-medium text-base">{{ activeBooking.eventName || activeBooking.clientName }}</p>
+                  <p class="text-stone-400 text-xs">
+                    {{ activeBooking.clientName }} <span v-if="activeBooking.clientPhone">• {{ activeBooking.clientPhone }}</span>
+                  </p>
+                </div>
+
+                <!-- Info 2: Paket -->
                 <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
                   <p class="text-stone-400 text-xs">Pilihan Paket:</p>
                   <p class="text-white font-medium text-base">{{ activeBooking.packageName }}</p>
+                  <p v-if="activeBooking.packageDescription" class="text-stone-400 text-xs whitespace-pre-line leading-relaxed pt-1">
+                    {{ activeBooking.packageDescription }}
+                  </p>
                 </div>
 
-                <!-- Info 2: Tanggal Acara -->
+                <!-- Info 3: Tanggal Acara -->
                 <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
                   <p class="text-stone-400 text-xs">Tanggal Acara (WIB):</p>
                   <p class="text-[#DFBA73] font-medium text-base">{{ activeBooking.eventDate }}</p>
                 </div>
 
-                <!-- Info 3: Venue -->
+                <!-- Info 4: Venue -->
                 <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
                   <p class="text-stone-400 text-xs">Lokasi Venue:</p>
                   <p class="text-white font-medium">{{ activeBooking.venue || 'Belum Ditentukan' }}</p>
-                </div>
-
-                <!-- Info 4: Metode Pembayaran -->
-                <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
-                  <p class="text-stone-400 text-xs">Metode Transfer DP:</p>
-                  <p class="text-white font-medium">{{ activeBooking.paymentMethod || 'Decoration BCA (8023002530)' }}</p>
                 </div>
 
                 <!-- Info 5: Total Biaya -->
@@ -433,8 +439,104 @@
                 <div class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1">
                   <p class="text-stone-400 text-xs">Sisa Pelunasan (Diatur via WhatsApp H-7):</p>
                   <p class="text-[#25D366] font-bold text-base">
-                    {{ formatCurrency(Math.max(0, (activeBooking.totalPrice || 0) - 1000000)) }}
+                    {{ activeBooking.paymentStatus === 'lunas' ? 'LUNAS (Rp 0)' : formatCurrency(Math.max(0, (activeBooking.totalPrice || 0) - (activeBooking.dpAmount || 1000000))) }}
                   </p>
+                </div>
+
+                <!-- Detail Khusus Dekorasi -->
+                <div
+                  v-if="activeBooking.category === 'dekor' && activeBooking.formData?.decorArea"
+                  class="p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1"
+                >
+                  <p class="text-stone-400 text-xs">Area / Ukuran Dekorasi:</p>
+                  <p class="text-white font-medium">{{ activeBooking.formData.decorArea }}</p>
+                </div>
+
+                <!-- Detail Khusus Catering -->
+                <div
+                  v-if="activeBooking.category === 'catering'"
+                  class="md:col-span-2 p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-2.5"
+                >
+                  <p class="text-stone-400 text-xs uppercase tracking-wider font-semibold">Rincian Menu Catering</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div v-if="activeBooking.formData?.prasmananPackageName || activeBooking.guestCount">
+                      <span class="text-stone-400">Paket Utama / Porsi:</span>
+                      <p class="text-white font-medium mt-0.5">
+                        {{ activeBooking.formData?.prasmananPackageName || activeBooking.packageName }}
+                        <span v-if="activeBooking.formData?.prasmananPortions || activeBooking.guestCount" class="text-[#DFBA73]">
+                          ({{ activeBooking.formData?.prasmananPortions || activeBooking.guestCount }} Pax)
+                        </span>
+                      </p>
+                    </div>
+                    <div v-if="activeBooking.formData?.servingTime">
+                      <span class="text-stone-400">Waktu Penyajian:</span>
+                      <p class="text-white font-medium mt-0.5">{{ activeBooking.formData.servingTime }} WIB</p>
+                    </div>
+                  </div>
+                  <div v-if="Array.isArray(activeBooking.formData?.stallItems) && activeBooking.formData.stallItems.length > 0" class="pt-2 border-t border-white/5">
+                    <span class="text-stone-400 text-xs">Tambahan Menu Stall:</span>
+                    <ul class="mt-1.5 space-y-1">
+                      <li
+                        v-for="(st, sIdx) in activeBooking.formData.stallItems"
+                        :key="sIdx"
+                        class="text-stone-200 text-xs flex items-center justify-between bg-white/[0.03] px-3 py-1.5 rounded-lg"
+                      >
+                        <span>• {{ st.packageName }} ({{ st.portions }} Pax)</span>
+                        <span v-if="st.pricePerPortion" class="text-[#DFBA73] font-medium">
+                          {{ formatCurrency((st.pricePerPortion || 0) * (st.portions || 0)) }}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Detail Khusus Wedding -->
+                <div
+                  v-if="activeBooking.category === 'wedding' && (activeBooking.guestCount || activeBooking.formData?.additionalNeeds)"
+                  class="md:col-span-2 p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1.5"
+                >
+                  <p class="text-stone-400 text-xs uppercase tracking-wider font-semibold">Rincian Paket Wedding</p>
+                  <p v-if="activeBooking.guestCount" class="text-white font-medium">
+                    Estimasi Tamu: <span class="text-[#DFBA73]">{{ activeBooking.guestCount }} Pax</span>
+                  </p>
+                  <p v-if="activeBooking.formData?.additionalNeeds" class="text-stone-300 text-xs">
+                    Konsep / Kebutuhan Tambahan: {{ activeBooking.formData.additionalNeeds }}
+                  </p>
+                </div>
+
+                <!-- Catatan Khusus -->
+                <div
+                  v-if="activeBooking.notes"
+                  class="md:col-span-2 p-4 rounded-2xl bg-[#141A24]/60 border border-white/5 space-y-1"
+                >
+                  <p class="text-stone-400 text-xs">Catatan Pesanan:</p>
+                  <p class="text-stone-200 whitespace-pre-line leading-relaxed">{{ activeBooking.notes }}</p>
+                </div>
+
+                <!-- Foto / Desain Dekorasi Terpilih (Dari Self Design atau Upload/Edit Admin) -->
+                <div
+                  v-if="activeBooking.category === 'dekor' && activeBooking.formData?.decorImage"
+                  class="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-[#141A24]/80 border border-[#C5A265]/30 space-y-3"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs sm:text-sm font-semibold text-[#DFBA73]">🖼️ Desain / Foto Referensi Dekorasi Anda</p>
+                    <span class="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C5A265]/15 text-[#DFBA73] border border-[#C5A265]/30">
+                      Tersinkron dengan Admin
+                    </span>
+                  </div>
+                  <a
+                    :href="activeBooking.formData.decorImage"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="block rounded-xl overflow-hidden border border-white/10 bg-black/40"
+                    title="Klik untuk membuka ukuran penuh"
+                  >
+                    <img
+                      :src="activeBooking.formData.decorImage"
+                      alt="Desain Dekorasi Terpilih"
+                      class="w-full max-h-[360px] object-contain mx-auto"
+                    />
+                  </a>
                 </div>
               </div>
             </div>
@@ -672,8 +774,13 @@ onMounted(async () => {
                 ? "Catering Pernikahan"
                 : "Paket Wedding All-in-One",
             packageName: active.packageSnapshot?.name || "Paket Kalila",
+            packageDescription: active.packageSnapshot?.description || "",
+            eventName: active.eventName || "",
             eventDate: active.eventDate,
             venue: active.location,
+            guestCount: active.guestCount || null,
+            notes: active.notes || "",
+            formData: active.formData || {},
             totalPrice: active.totalPrice ?? active.packageSnapshot?.price ?? 0,
             dpAmount: active.dpAmount || 1000000,
             paymentMethod: active.category === "catering" ? "Catering Mandiri (8023002530)" : "Decoration BCA (8023002530)",
@@ -683,6 +790,7 @@ onMounted(async () => {
             rejectionReason: active.cancelReason || "",
             rejectionCount: 0,
             clientName: active.customerSnapshot?.name || authStore.user?.name || "Klien Kalila",
+            clientPhone: active.customerSnapshot?.phone || authStore.user?.phone || "",
             expiresAt: active.expiresAt,
             createdAt: active.createdAt,
           };

@@ -1059,9 +1059,85 @@ const resetCanvas = () => {
   showToast('Kanvas berhasil direset.', 'warning');
 };
 
+const renderDesignSnapshotDataUrl = async () => {
+  try {
+    const canvas = document.createElement('canvas');
+    const w = 800;
+    const h = 480;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+
+    // Background panggung gelap elegan
+    ctx.fillStyle = '#121822';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lantai panggung
+    ctx.fillStyle = '#1e2736';
+    ctx.fillRect(40, h - 70, w - 80, 40);
+    ctx.strokeStyle = '#C5A265';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(40, 30, w - 80, h - 60);
+
+    const sorted = [...elements.value].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
+    for (const el of sorted) {
+      const ex = Number(el.x) || 0;
+      const ey = Number(el.y) || 0;
+      const ew = Number(el.width) || 120;
+      const eh = Number(el.height) || 100;
+      const rot = ((Number(el.rotation) || 0) * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(ex + ew / 2, ey + eh / 2);
+      ctx.rotate(rot);
+
+      let drewImg = false;
+      if (el.customImage) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = el.customImage;
+          });
+          ctx.drawImage(img, -ew / 2, -eh / 2, ew, eh);
+          drewImg = true;
+        } catch {
+          drewImg = false;
+        }
+      }
+
+      if (!drewImg) {
+        ctx.fillStyle = el.color || '#D4AF6B';
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(-ew / 2, -eh / 2, ew, eh);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-ew / 2, -eh / 2, ew, eh);
+        if (el.name) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(el.name).slice(0, 22), 0, 4);
+        }
+      }
+      ctx.restore();
+    }
+
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } catch {
+    return '';
+  }
+};
+
 const saveDesign = async () => {
+  const previewImage = await renderDesignSnapshotDataUrl();
   const payload = {
     title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
+    previewImage,
     elements: elements.value.map((el) => ({
       uid: el.uid,
       componentId: el.componentId || '',

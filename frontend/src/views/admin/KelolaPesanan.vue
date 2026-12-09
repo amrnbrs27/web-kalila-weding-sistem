@@ -1113,6 +1113,78 @@ const removeDecorImage = () => {
   manualForm.value.decorImageUrlInput = '';
 };
 
+const isUpdatingDetailDecor = ref(false);
+const detailDecorFileInput = ref(null);
+const detailDecorUrlInput = ref('');
+
+const saveDetailDecorImage = async (imageVal) => {
+  const target = activeDetailBooking.value;
+  if (!target?._id) return;
+  isUpdatingDetailDecor.value = true;
+  try {
+    const nextFormData = {
+      ...(target.formData || {}),
+      decorImage: imageVal,
+    };
+    await bookingService.updateBooking(target._id, { formData: nextFormData });
+    target.formData = nextFormData;
+    detailDecorUrlInput.value = '';
+    showToast(imageVal ? 'Gambar dekorasi berhasil disimpan ke pesanan!' : 'Gambar dekorasi dihapus dari pesanan.');
+    await fetchBookings();
+    emit('order-updated');
+  } catch (err) {
+    showToast(err?.response?.data?.message || err?.message || 'Gagal memperbarui gambar dekorasi.', 'error');
+  } finally {
+    isUpdatingDetailDecor.value = false;
+  }
+};
+
+const handleDetailDecorFileChange = (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showToast('Harap pilih file gambar (JPG, PNG, atau WebP).', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxDim = 1200;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      saveDetailDecorImage(dataUrl);
+    };
+    img.src = e.target?.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+};
+
+const applyDetailDecorUrl = () => {
+  const url = detailDecorUrlInput.value.trim();
+  if (!url) {
+    showToast('Masukkan URL gambar yang valid.', 'error');
+    return;
+  }
+  saveDetailDecorImage(url);
+};
+
 // Simpan Pesanan Manual (Buat Baru atau Edit Detail Pesanan) ke Database MongoDB & Kalender
 const saveManualBooking = async () => {
   if (!manualForm.value.eventDate) {
@@ -2666,17 +2738,75 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- FOTO / GAMBAR DEKORASI TERPILIH (MANUAL / FORM CLIENT PRD 4.5) -->
-              <div v-if="activeDetailBooking.category === 'dekor' && activeDetailBooking.formData?.decorImage" class="detail-section-box">
-                <div class="flex-between">
+              <!-- FOTO / GAMBAR DEKORASI TERPILIH (UPLOAD / GANTI OLEH ADMIN ATAU DARI SELF DESIGN) -->
+              <div v-if="activeDetailBooking.category === 'dekor'" class="detail-section-box">
+                <div class="flex-between" style="margin-bottom: 10px;">
                   <h4 class="section-box-title">🖼️ Desain / Foto Acuan Dekorasi</h4>
-                  <span class="badge-gold">Foto Acuan Terpilih</span>
+                  <span class="badge-gold">
+                    {{ activeDetailBooking.formData?.decorImage ? 'Terpasang' : 'Belum Ada Foto' }}
+                  </span>
                 </div>
-                <div class="detail-decor-thumb-wrap" title="Klik untuk memperbesar gambar" @click="previewFullImage(activeDetailBooking.formData.decorImage)">
+
+                <input
+                  ref="detailDecorFileInput"
+                  type="file"
+                  accept="image/*"
+                  style="display: none;"
+                  @change="handleDetailDecorFileChange"
+                />
+
+                <div
+                  v-if="activeDetailBooking.formData?.decorImage"
+                  class="detail-decor-thumb-wrap"
+                  title="Klik untuk memperbesar gambar"
+                  @click="previewFullImage(activeDetailBooking.formData.decorImage)"
+                >
                   <img :src="activeDetailBooking.formData.decorImage" alt="Desain Dekorasi" class="detail-decor-img" />
                   <div class="decor-thumb-hover">
                     <span>🔍 Klik untuk Perbesar</span>
                   </div>
+                </div>
+                <div v-else class="design-locked-box" style="margin-bottom: 10px;">
+                  <span class="lock-icon">📷</span>
+                  <p>Belum ada gambar dekorasi untuk pesanan ini. Unggah foto acuan dekorasi agar terlihat juga di halaman Progress Client.</p>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center;">
+                  <button
+                    type="button"
+                    class="btn-action edit"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="detailDecorFileInput?.click()"
+                  >
+                    {{ isUpdatingDetailDecor ? 'Menyimpan...' : activeDetailBooking.formData?.decorImage ? '🔄 Ganti Gambar Dekorasi' : '📤 Upload Gambar Dekorasi' }}
+                  </button>
+                  <button
+                    v-if="activeDetailBooking.formData?.decorImage"
+                    type="button"
+                    class="btn-action danger"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="saveDetailDecorImage('')"
+                  >
+                    🗑️ Hapus Gambar
+                  </button>
+                </div>
+
+                <div class="url-input-wrap" style="margin-top: 8px; display: flex; gap: 8px;">
+                  <input
+                    v-model="detailDecorUrlInput"
+                    type="url"
+                    class="form-control"
+                    placeholder="Atau tempel URL gambar dekorasi (https://...)"
+                    style="flex: 1;"
+                  />
+                  <button
+                    type="button"
+                    class="btn-apply-url"
+                    :disabled="isUpdatingDetailDecor"
+                    @click="applyDetailDecorUrl"
+                  >
+                    Pasang URL
+                  </button>
                 </div>
               </div>
 

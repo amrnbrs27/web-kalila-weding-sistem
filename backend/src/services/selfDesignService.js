@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const SelfDesignComponent = require('../models/SelfDesignComponent');
 const SelfDesign = require('../models/SelfDesign');
+const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 
 async function getComponents({ includeInactive = false, category, q } = {}) {
@@ -64,16 +65,48 @@ async function getDesignById(id, user) {
   return design;
 }
 
+async function syncDesignToClientBooking(user, design, previewImage) {
+  if (!user || user.role === 'admin') return;
+  try {
+    const query = {
+      customer: user._id,
+      category: 'dekor',
+      status: { $in: ['menunggu_dp', 'menunggu_verifikasi', 'terkonfirmasi', 'berlangsung'] },
+    };
+    const activeBooking = await Booking.findOne(query).sort({ createdAt: -1 });
+    if (!activeBooking) return;
+
+    if (!design.bookingCode) {
+      design.bookingCode = activeBooking.bookingNumber;
+      await design.save();
+    }
+
+    if (previewImage) {
+      activeBooking.formData = {
+        ...(activeBooking.formData || {}),
+        decorImage: previewImage,
+      };
+      activeBooking.markModified('formData');
+      await activeBooking.save();
+    }
+  } catch (err) {
+    console.warn('[SelfDesign] Gagal sinkronisasi desain ke booking:', err.message);
+  }
+}
+
 async function createDesign(data, user) {
   const isAdmin = user.role === 'admin';
-  return SelfDesign.create({
+  const design = await SelfDesign.create({
     title: data.title || (isAdmin ? 'Desain Studio Admin' : `Desain ${user.name || 'Client'}`),
     ownerType: isAdmin ? 'admin' : 'client',
     ownerName: user.name || (isAdmin ? 'Admin Kalila' : 'Klien Kalila'),
     user: user._id,
     bookingCode: data.bookingCode || '',
+    previewImage: data.previewImage || '',
     elements: data.elements || [],
   });
+  await syncDesignToClientBooking(user, design, data.previewImage);
+  return design;
 }
 
 async function updateDesign(id, data, user) {
@@ -87,8 +120,10 @@ async function updateDesign(id, data, user) {
   }
   if (data.title !== undefined) design.title = data.title;
   if (data.bookingCode !== undefined) design.bookingCode = data.bookingCode;
+  if (data.previewImage !== undefined) design.previewImage = data.previewImage;
   if (data.elements !== undefined) design.elements = data.elements;
   await design.save();
+  await syncDesignToClientBooking(user, design, data.previewImage);
   return design;
 }
 
