@@ -76,7 +76,12 @@
         <a href="/" target="_blank" class="btn-outline-sm" title="Buka Website Asli">
           Buka Website ↗
         </a>
-        <button type="button" class="btn-outline-sm" @click="resetAppearance">
+        <button
+          v-if="leftMode === 'sections'"
+          type="button"
+          class="btn-outline-sm"
+          @click="resetAppearance"
+        >
           Reset
         </button>
         <button type="button" class="btn-save-draft" :disabled="isSaving" @click="saveAll(false)">
