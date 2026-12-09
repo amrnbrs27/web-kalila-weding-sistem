@@ -122,10 +122,11 @@ const unconfirmedBookings = computed(() => {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 });
 
-// State Riwayat Pesanan (Selesai & Dibatalkan)
+// State Riwayat Pesanan (Selesai) & Pesanan Dibatalkan (Terpisah)
 const showOrderHistory = ref(false);
 const historySearchQuery = ref('');
-const historyFilterTab = ref('semua'); // 'semua' | 'selesai' | 'dibatalkan'
+const showCancelledOrders = ref(false);
+const cancelledSearchQuery = ref('');
 
 // Helper cek apakah tanggal acara sudah lewat dari hari ini
 const getTodayStr = () => {
@@ -183,16 +184,33 @@ const filteredBookings = computed(() => {
   });
 });
 
-// Daftar Riwayat Pesanan (Pesanan yang sudah Selesai atau Dibatalkan)
+// Daftar Riwayat Pesanan (Khusus Pesanan Selesai)
 const completedBookings = computed(() => {
   return bookings.value
     .filter((b) => {
-      if (b.status !== 'selesai' && b.status !== 'dibatalkan') return false;
-      if (historyFilterTab.value === 'selesai' && b.status !== 'selesai') return false;
-      if (historyFilterTab.value === 'dibatalkan' && b.status !== 'dibatalkan') return false;
+      if (b.status !== 'selesai') return false;
       if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) return false;
       if (historySearchQuery.value.trim()) {
         const q = historySearchQuery.value.toLowerCase().trim();
+        const matchNumber = b.id.toLowerCase().includes(q) || b.bookingNumber.toLowerCase().includes(q);
+        const matchCustomer = b.customer.name.toLowerCase().includes(q) || b.customer.phone.includes(q);
+        const matchEvent = b.eventName.toLowerCase().includes(q) || b.location.toLowerCase().includes(q);
+        const matchPkg = b.package.name.toLowerCase().includes(q);
+        if (!matchNumber && !matchCustomer && !matchEvent && !matchPkg) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt));
+});
+
+// Daftar Pesanan Dibatalkan (List Terpisah setelah Riwayat Pesanan)
+const cancelledBookings = computed(() => {
+  return bookings.value
+    .filter((b) => {
+      if (b.status !== 'dibatalkan') return false;
+      if (selectedCategory.value !== 'semua' && b.category !== selectedCategory.value) return false;
+      if (cancelledSearchQuery.value.trim()) {
+        const q = cancelledSearchQuery.value.toLowerCase().trim();
         const matchNumber = b.id.toLowerCase().includes(q) || b.bookingNumber.toLowerCase().includes(q);
         const matchCustomer = b.customer.name.toLowerCase().includes(q) || b.customer.phone.includes(q);
         const matchEvent = b.eventName.toLowerCase().includes(q) || b.location.toLowerCase().includes(q);
@@ -2000,6 +2018,14 @@ onMounted(async () => {
           >
             Catat Pelunasan
           </button>
+          <button
+            class="btn-action danger"
+            title="Hapus Pesanan Permanen"
+            :disabled="deletingOrderId === (b._id || b.id)"
+            @click="deleteOrderPermanently(b)"
+          >
+            {{ deletingOrderId === (b._id || b.id) ? '...' : '🗑️ Hapus' }}
+          </button>
         </div>
       </article>
     </div>
@@ -2018,44 +2044,18 @@ onMounted(async () => {
             <span>{{ showOrderHistory ? 'Sembunyikan Riwayat Pesanan' : 'Riwayat Pesanan' }}</span>
           </span>
           <span class="history-btn-right">
-            <span class="history-count-pill">{{ stats.selesai }} Selesai • {{ stats.dibatalkan }} Dibatalkan</span>
+            <span class="history-count-pill">{{ completedBookings.length }} Selesai</span>
             <span class="history-chevron">{{ showOrderHistory ? '▲' : '▼' }}</span>
           </span>
         </button>
       </div>
 
-      <!-- PANEL DAFTAR RIWAYAT PESANAN (SELESAI & DIBATALKAN) -->
+      <!-- PANEL DAFTAR RIWAYAT PESANAN SELESAI -->
       <div v-if="showOrderHistory" class="panel table-panel history-panel">
         <div class="history-panel-header">
           <div>
-            <h3>📜 Riwayat Pesanan (Selesai &amp; Dibatalkan)</h3>
-            <p>Daftar seluruh pesanan yang telah selesai terlaksana maupun yang dibatalkan. Anda juga dapat menghapus data secara permanen.</p>
-            <div class="history-filter-tabs" style="display: flex; gap: 8px; margin-top: 10px;">
-              <button
-                type="button"
-                class="tab-btn"
-                :class="{ active: historyFilterTab === 'semua' }"
-                @click="historyFilterTab = 'semua'"
-              >
-                Semua ({{ stats.selesai + stats.dibatalkan }})
-              </button>
-              <button
-                type="button"
-                class="tab-btn"
-                :class="{ active: historyFilterTab === 'selesai' }"
-                @click="historyFilterTab = 'selesai'"
-              >
-                ✓ Selesai ({{ stats.selesai }})
-              </button>
-              <button
-                type="button"
-                class="tab-btn"
-                :class="{ active: historyFilterTab === 'dibatalkan' }"
-                @click="historyFilterTab = 'dibatalkan'"
-              >
-                ✕ Dibatalkan ({{ stats.dibatalkan }})
-              </button>
-            </div>
+            <h3>📜 Riwayat Pesanan Selesai</h3>
+            <p>Daftar seluruh pesanan yang acaranya telah terlaksana dan ditandai selesai.</p>
           </div>
           <div class="search-input-wrap history-search">
             <span class="search-icon">🔍</span>
@@ -2069,8 +2069,8 @@ onMounted(async () => {
         </div>
 
         <div v-if="!completedBookings.length" class="history-empty-state">
-          <p>Belum ada pesanan selesai atau dibatalkan.</p>
-          <small>Pesanan yang ditandai <strong>✓ Selesai</strong> atau <strong>Dibatalkan</strong> akan otomatis masuk ke riwayat ini.</small>
+          <p>Belum ada pesanan yang ditandai selesai.</p>
+          <small>Klik tombol <strong>✓ Selesai</strong> pada daftar pesanan di atas untuk memindahkan pesanan yang sudah terlaksana ke riwayat ini.</small>
         </div>
 
         <div v-else class="table-wrapper">
@@ -2078,12 +2078,12 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th style="width: 140px;">Tanggal Acara</th>
-                <th style="width: 170px;">Nama Pemesan</th>
-                <th style="width: 190px;">Nama Acara</th>
-                <th style="width: 170px;">Lokasi / Venue</th>
+                <th style="width: 160px;">Nama Pemesan</th>
+                <th style="width: 180px;">Nama Acara</th>
+                <th style="width: 150px;">Lokasi / Venue</th>
                 <th style="width: 140px;">Paket &amp; Harga</th>
-                <th style="width: 130px;">Status</th>
-                <th style="width: 160px; text-align: right;">Aksi</th>
+                <th style="width: 120px;">Status</th>
+                <th style="width: 240px; text-align: right;">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -2148,6 +2148,129 @@ onMounted(async () => {
                       @click="deleteOrderPermanently(hb)"
                     >
                       {{ deletingOrderId === (hb._id || hb.id) ? '...' : '🗑️ Hapus' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOMBOL & PANEL LIST PESANAN DIBATALKAN ==================== -->
+    <div class="history-section-wrapper">
+      <div class="history-toggle-bar">
+        <button
+          type="button"
+          class="btn-history-toggle"
+          :class="{ active: showCancelledOrders }"
+          @click="showCancelledOrders = !showCancelledOrders"
+        >
+          <span class="history-btn-left">
+            <span class="history-icon">✕</span>
+            <span>{{ showCancelledOrders ? 'Sembunyikan Pesanan Dibatalkan' : 'Pesanan Dibatalkan' }}</span>
+          </span>
+          <span class="history-btn-right">
+            <span class="history-count-pill" style="background: #fee2e2; color: #b91c1c;">{{ cancelledBookings.length }} Dibatalkan</span>
+            <span class="history-chevron">{{ showCancelledOrders ? '▲' : '▼' }}</span>
+          </span>
+        </button>
+      </div>
+
+      <div v-if="showCancelledOrders" class="panel table-panel history-panel">
+        <div class="history-panel-header">
+          <div>
+            <h3>✕ Daftar Pesanan Dibatalkan</h3>
+            <p>Daftar seluruh pesanan yang telah dibatalkan. Klik <strong>🗑️ Hapus</strong> untuk menghapus data pesanan dari MongoDB.</p>
+          </div>
+          <div class="search-input-wrap history-search">
+            <span class="search-icon">🔍</span>
+            <input
+              v-model="cancelledSearchQuery"
+              type="text"
+              placeholder="Cari pesanan dibatalkan..."
+            />
+            <button v-if="cancelledSearchQuery" class="clear-search" @click="cancelledSearchQuery = ''">×</button>
+          </div>
+        </div>
+
+        <div v-if="!cancelledBookings.length" class="history-empty-state">
+          <p>Tidak ada pesanan yang dibatalkan.</p>
+          <small>Pesanan yang dibatalkan akan muncul di daftar ini.</small>
+        </div>
+
+        <div v-else class="table-wrapper">
+          <table class="orders-table-synced">
+            <thead>
+              <tr>
+                <th style="width: 140px;">Tanggal Acara</th>
+                <th style="width: 160px;">Nama Pemesan</th>
+                <th style="width: 180px;">Nama Acara</th>
+                <th style="width: 150px;">Lokasi / Venue</th>
+                <th style="width: 140px;">Paket &amp; Harga</th>
+                <th style="width: 120px;">Status</th>
+                <th style="width: 190px; text-align: right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="cb in cancelledBookings"
+                :key="'cancel-' + cb.id"
+                class="clickable-row order-row history-row"
+                @click="openDetailModal(cb)"
+              >
+                <td>
+                  <div class="draft-date-badge">
+                    <span class="cal-icon">📅</span>
+                    <strong>{{ formatDateIndo(cb.eventDate) }}</strong>
+                  </div>
+                  <div class="order-sub-id">
+                    <small>{{ cb.id }}</small>
+                    <span class="source-micro-tag" :class="cb.source">
+                      {{ cb.source === 'manual' ? 'Manual' : 'Web' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-customer-cell">
+                    <strong>👤 {{ cb.customer.name }}</strong>
+                    <small class="text-muted">{{ cb.customer.phone }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="draft-event-name">
+                    <strong>{{ cb.eventName }}</strong>
+                    <span class="cat-micro-pill" :class="cb.category">
+                      {{ cb.category === 'dekor' ? '🌸 Dekor' : cb.category === 'catering' ? '🍽️ Catering' : '💍 Wedding' }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="venue-text">{{ cb.location }}</span>
+                </td>
+                <td>
+                  <div class="draft-desc-cell">
+                    <strong class="pkg-name-highlight">{{ cb.package.name }}</strong>
+                    <small class="draft-price-text">Total: {{ formatRupiah(getOrderTotalPayment(cb)) }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="status-stack">
+                    <span class="status-badge dibatalkan">✕ Dibatalkan</span>
+                    <span class="payment-badge" :class="cb.paymentStatus">{{ paymentLabel(cb.paymentStatus) }}</span>
+                  </div>
+                </td>
+                <td class="text-right" @click.stop>
+                  <div class="action-btn-group">
+                    <button class="btn-action primary" @click="openDetailModal(cb)">Detail</button>
+                    <button
+                      class="btn-action danger"
+                      title="Hapus Pesanan Permanen dari Database"
+                      :disabled="deletingOrderId === (cb._id || cb.id)"
+                      @click="deleteOrderPermanently(cb)"
+                    >
+                      {{ deletingOrderId === (cb._id || cb.id) ? '...' : '🗑️ Hapus' }}
                     </button>
                   </div>
                 </td>
