@@ -686,14 +686,11 @@
             📐
           </div>
           <h4 class="text-base font-semibold text-white">
-            Kanvas Desain Aktif (Skala Pelaminan Panggung)
+            Perhatikan Ukuran Dekorasi Paket Anda
           </h4>
-          <p class="text-xs text-stone-300 max-w-md mx-auto leading-relaxed font-light">
-            Fitur kanvas 2D memungkinkan Anda mengatur posisi backdrop, standing flowers, mini garden, dan kursi pelaminan secara bebas. Desain akan disimpan sebagai JSON + PNG dan terkunci otomatis pada H-1 bulan sebelum tanggal acara.
+          <p class="text-sm text-stone-200 max-w-md mx-auto leading-relaxed">
+            Pastikan panjang dekorasi yang didesain sesuai dengan panjang maksimal dekorasi yang ada di dalam paket yang kamu pilih (<strong class="text-[#DFBA73]">{{ activeBooking?.packageName }}</strong>).
           </p>
-          <div class="p-3 rounded-xl bg-black/50 border border-white/5 text-[11px] text-stone-400 max-w-sm mx-auto">
-            Dimensi Kanvas Terkalibrasi: <strong class="text-[#DFBA73]">800cm x 300cm</strong>
-          </div>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-2">
@@ -704,14 +701,14 @@
           >
             Tutup
           </button>
-          <a
-            :href="whatsappAdminUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="px-6 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-semibold flex items-center gap-1.5 shadow-md"
+          <router-link
+            to="/self-design"
+            @click="openSelfDesignModal = false"
+            class="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#700B11] to-[#941A29] hover:from-[#8B1018] hover:to-[#A82032] text-white text-xs font-semibold flex items-center gap-1.5 shadow-md transition-all"
           >
-            <span>Konsultasikan Desain ke Admin</span>
-          </a>
+            <span>Lanjut</span>
+            <span>→</span>
+          </router-link>
         </div>
       </div>
     </div>
