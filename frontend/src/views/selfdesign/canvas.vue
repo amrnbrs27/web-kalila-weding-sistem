@@ -345,13 +345,6 @@
               </svg>
               <span>Preview Desain</span>
             </button>
-
-            <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">
-              <span>Lanjut ke Konfirmasi</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7" />
-              </svg>
-            </button>
           </div>
         </footer>
       </main>
@@ -506,18 +499,16 @@
       </aside>
     </div>
 
-    <!-- ==================== POPUP PERINGATAN LOGIN ==================== -->
+    <!-- ==================== POPUP PERINGATAN AKSES SELF DESIGN ==================== -->
     <div v-if="showAccessGateModal" class="sd-modal-backdrop" @click.self="showAccessGateModal = false">
       <div class="sd-gate-modal">
         <div class="gate-icon-circle">🔒</div>
-        <h3>Login Diperlukan</h3>
-        <p>
-          Untuk menggunakan fitur dan komponen Self Design, Anda <strong>wajib login akun</strong> terlebih dahulu.
-        </p>
+        <h3>{{ accessGateInfo.title }}</h3>
+        <p>{{ accessGateInfo.message }}</p>
         <div class="gate-actions">
           <button type="button" class="btn-preview-outline" @click="showAccessGateModal = false">Tutup</button>
-          <router-link to="/login" class="btn-confirm-gold">
-            Login Akun →
+          <router-link :to="accessGateInfo.ctaTo" class="btn-confirm-gold">
+            {{ accessGateInfo.ctaText }}
           </router-link>
         </div>
       </div>
@@ -569,7 +560,7 @@
 
         <div class="sd-modal-footer">
           <button type="button" class="btn-preview-outline" @click="showPreviewModal = false">Tutup</button>
-          <button type="button" class="btn-confirm-gold" @click="proceedToConfirm">Lanjut ke Booking →</button>
+          <button type="button" class="btn-confirm-gold" @click="saveDesign(); showPreviewModal = false">Simpan Desain</button>
         </div>
       </div>
     </div>
@@ -581,6 +572,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import selfDesignService from '../../services/selfDesignService';
+import { bookingApi } from '../../api/booking';
 import logoImg from '../../assets/logo.png';
 
 const route = useRoute();
@@ -616,7 +608,17 @@ const showPreviewModal = ref(false);
 const showAccessGateModal = ref(false);
 const canvasBoardRef = ref(null);
 
-const canUseSelfDesign = computed(() => isAdminMode.value || authStore.isAuthenticated);
+const hasConfirmedDecorBooking = ref(false);
+const accessGateInfo = ref({
+  title: 'Login Diperlukan',
+  message: 'Untuk menggunakan fitur dan komponen Self Design, Anda wajib login akun terlebih dahulu.',
+  ctaText: 'Login Akun →',
+  ctaTo: '/login',
+});
+
+const canUseSelfDesign = computed(
+  () => isAdminMode.value || (authStore.isAuthenticated && hasConfirmedDecorBooking.value)
+);
 
 const ensureDesignAccess = () => {
   if (canUseSelfDesign.value) return true;
@@ -1134,6 +1136,7 @@ const renderDesignSnapshotDataUrl = async () => {
 };
 
 const saveDesign = async () => {
+  if (!ensureDesignAccess()) return;
   const previewImage = await renderDesignSnapshotDataUrl();
   const payload = {
     title: currentDesignTitle.value || (isAdminMode.value ? 'Desain Studio Admin' : `Desain ${userName.value}`),
@@ -1173,11 +1176,6 @@ const saveDesign = async () => {
 
 const openPreviewModal = () => {
   showPreviewModal.value = true;
-};
-
-const proceedToConfirm = () => {
-  saveDesign();
-  router.push('/booking');
 };
 
 const handleKeyDown = (e) => {
@@ -1276,8 +1274,59 @@ onMounted(async () => {
   localStorage.removeItem('kalila_saved_designs');
   localStorage.removeItem('kalila_self_design_draft');
 
-  if (!canUseSelfDesign.value) {
-    showAccessGateModal.value = true;
+  if (!isAdminMode.value) {
+    if (!authStore.isAuthenticated) {
+      hasConfirmedDecorBooking.value = false;
+      accessGateInfo.value = {
+        title: 'Login Diperlukan',
+        message: 'Untuk menggunakan fitur Self Design, Anda wajib login akun terlebih dahulu.',
+        ctaText: 'Login Akun →',
+        ctaTo: '/login',
+      };
+      showAccessGateModal.value = true;
+    } else {
+      try {
+        const res = await bookingApi.getMyBookings({ limit: 20 });
+        const list =
+          res?.data?.items ||
+          res?.data?.bookings ||
+          res?.items ||
+          res?.bookings ||
+          (Array.isArray(res?.data) ? res.data : []);
+        const confirmedDecor = list.find(
+          (b) => b.category === 'dekor' && ['terkonfirmasi', 'berlangsung'].includes(b.status)
+        );
+        if (confirmedDecor) {
+          hasConfirmedDecorBooking.value = true;
+        } else {
+          hasConfirmedDecorBooking.value = false;
+          const pendingDecor = list.find(
+            (b) => b.category === 'dekor' && ['menunggu_dp', 'menunggu_verifikasi'].includes(b.status)
+          );
+          if (pendingDecor) {
+            accessGateInfo.value = {
+              title: 'Menunggu Konfirmasi DP Admin',
+              message:
+                'Fitur Self Design baru dapat digunakan setelah pembayaran DP pesanan dekorasi Anda terkonfirmasi oleh admin.',
+              ctaText: 'Cek Progress Pesanan →',
+              ctaTo: '/progress',
+            };
+          } else {
+            accessGateInfo.value = {
+              title: 'Khusus Pemesan Paket Dekorasi',
+              message:
+                'Fitur Self Design hanya dapat digunakan oleh klien yang memesan paket Dekorasi (bukan Catering atau Wedding) dan DP-nya sudah terkonfirmasi oleh admin.',
+              ctaText: 'Lihat Paket Dekorasi →',
+              ctaTo: '/katalog',
+            };
+          }
+          showAccessGateModal.value = true;
+        }
+      } catch {
+        hasConfirmedDecorBooking.value = false;
+        showAccessGateModal.value = true;
+      }
+    }
   }
 
   // Muat daftar komponen aktif dari backend MongoDB
