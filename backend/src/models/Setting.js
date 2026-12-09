@@ -110,6 +110,16 @@ const settingSchema = new mongoose.Schema(
         default: '@kalila.organizer',
         trim: true,
       },
+      youtube: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      cateringWhatsapp: {
+        type: String,
+        default: '',
+        trim: true,
+      },
     },
     notificationRecipients: {
       adminEmails: {

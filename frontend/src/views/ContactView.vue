@@ -75,9 +75,9 @@
                 <h3 class="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1">
                   Admin Catering
                 </h3>
-                <!-- Nomor dari desain lama -->
+                <!-- Nomor dari Settings -->
                 <p class="font-serif text-xl sm:text-2xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors">
-                  0815-6870-982
+                  {{ formatPhoneDisplay(cateringPhone) }}
                 </p>
                 <p class="text-xs text-stone-400 font-light mt-1.5 leading-relaxed">
                   Konsultasi menu prasmanan, gubukan, dan food tasting.
@@ -112,9 +112,9 @@
                 <h3 class="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1">
                   Admin Decoration
                 </h3>
-                <!-- Nomor dari desain lama -->
+                <!-- Nomor dari Settings -->
                 <p class="font-serif text-xl sm:text-2xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors">
-                  0815-6870-982
+                  {{ formatPhoneDisplay(phoneOfficial) }}
                 </p>
                 <p class="text-xs text-stone-400 font-light mt-1.5 leading-relaxed">
                   Konsultasi pelaminan, fresh flowers, &amp; konsep tema venue.
@@ -129,7 +129,7 @@
 
             <!-- Card 3: Our Instagram -->
             <a
-              href="https://instagram.com/kalilacateringdekorasi"
+              :href="instagramUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="group relative rounded-2xl bg-[#1A1513] border border-[#2B211C] hover:border-[#E1306C]/60 p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex flex-col justify-between"
@@ -149,9 +149,9 @@
                 <h3 class="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1">
                   Our Instagram
                 </h3>
-                <!-- Username dari desain lama -->
+                <!-- Username dari Settings -->
                 <p class="font-serif text-lg sm:text-xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors break-all">
-                  @kalilacateringdekorasi
+                  {{ instagramDisplay }}
                 </p>
                 <p class="text-xs text-stone-400 font-light mt-1.5 leading-relaxed">
                   Galeri portofolio dokumentasi foto &amp; reels live acara terbaru.
@@ -166,7 +166,7 @@
 
             <!-- Card 4: Our TikTok -->
             <a
-              href="https://tiktok.com/@kalilacateringdekorasi"
+              :href="tiktokUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="group relative rounded-2xl bg-[#1A1513] border border-[#2B211C] hover:border-white/50 p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex flex-col justify-between"
@@ -186,9 +186,9 @@
                 <h3 class="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1">
                   Our TikTok
                 </h3>
-                <!-- Username dari desain lama -->
+                <!-- Username dari Settings -->
                 <p class="font-serif text-lg sm:text-xl text-white font-normal group-hover:text-[#F2E3CF] transition-colors break-all">
-                  @kalilacateringdekorasi
+                  {{ tiktokDisplay }}
                 </p>
                 <p class="text-xs text-stone-400 font-light mt-1.5 leading-relaxed">
                   Video behind the scenes, room tour venue, &amp; inspirasi dekorasi.
@@ -216,7 +216,7 @@
                 <div>
                   <h4 class="text-xs uppercase tracking-wider text-[#C5A265] font-semibold mb-1">Kantor &amp; Galeri</h4>
                   <p class="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
-                    Jl. BLPP No.21, Wonocatur, Banguntapan, Kec. Banguntapan, Kabupaten Bantul, D.I. Yogyakarta
+                    {{ officeAddress }}
                   </p>
                 </div>
               </div>
@@ -426,24 +426,79 @@ import Footer from "../components/common/Footer.vue";
 // Background Assets
 import HeroFloralBg from "../assets/portofolio-bg.png";
 
-// Nomor WhatsApp resmi dari Settings MongoDB
+// Nomor WhatsApp & Sosmed resmi dari Settings MongoDB
 const phoneOfficial = ref("628156870982");
+const cateringPhoneCustom = ref("");
+const instagramRaw = ref("@kalilacateringdekorasi");
+const tiktokRaw = ref("@kalilacateringdekorasi");
+const officeAddress = ref("Jl. BLPP No.21, Wonocatur, Banguntapan, Kec. Banguntapan, Kabupaten Bantul, D.I. Yogyakarta");
+
+const normalizeWa = (num) => {
+  const digits = String(num || "").replace(/\D/g, "");
+  if (!digits) return "628156870982";
+  if (digits.startsWith("0")) return "62" + digits.slice(1);
+  if (digits.startsWith("62")) return digits;
+  return "62" + digits;
+};
+
+const formatPhoneDisplay = (num) => {
+  const digits = String(num || "").replace(/\D/g, "");
+  if (!digits) return "0815-6870-982";
+  const local = digits.startsWith("62") ? "0" + digits.slice(2) : digits;
+  return local.replace(/(\d{4})(\d{4})(\d+)/, "$1-$2-$3");
+};
+
+const extractHandle = (raw, fallback) => {
+  const val = String(raw || "").trim();
+  if (!val) return fallback;
+  if (val.startsWith("http")) {
+    try {
+      const u = new URL(val);
+      const seg = u.pathname.replace(/^\/+|\/+$/g, "").split("/").pop();
+      return seg ? (seg.startsWith("@") ? seg : `@${seg}`) : fallback;
+    } catch {
+      return val;
+    }
+  }
+  return val.startsWith("@") ? val : `@${val}`;
+};
+
+const buildSocialUrl = (platform, raw, fallbackUrl) => {
+  const val = String(raw || "").trim();
+  if (!val) return fallbackUrl;
+  if (/^https?:\/\//i.test(val)) return val;
+  const clean = val.replace(/^@/, "");
+  if (platform === "instagram") return `https://instagram.com/${clean}`;
+  if (platform === "tiktok") return `https://tiktok.com/@${clean}`;
+  return fallbackUrl;
+};
+
+const cateringPhone = computed(() => normalizeWa(cateringPhoneCustom.value || phoneOfficial.value));
+const instagramDisplay = computed(() => extractHandle(instagramRaw.value, "@kalilacateringdekorasi"));
+const tiktokDisplay = computed(() => extractHandle(tiktokRaw.value, "@kalilacateringdekorasi"));
+const instagramUrl = computed(() => buildSocialUrl("instagram", instagramRaw.value, "https://instagram.com/kalilacateringdekorasi"));
+const tiktokUrl = computed(() => buildSocialUrl("tiktok", tiktokRaw.value, "https://tiktok.com/@kalilacateringdekorasi"));
 
 onMounted(async () => {
   try {
     const sRes = await fetch("/api/settings");
     if (sRes.ok) {
       const sJson = await sRes.json();
-      if (sJson?.data?.adminWhatsapp) phoneOfficial.value = sJson.data.adminWhatsapp;
+      const d = sJson?.data;
+      if (d?.adminWhatsapp) phoneOfficial.value = normalizeWa(d.adminWhatsapp);
+      if (d?.kontak?.cateringWhatsapp) cateringPhoneCustom.value = normalizeWa(d.kontak.cateringWhatsapp);
+      if (d?.kontak?.instagram) instagramRaw.value = d.kontak.instagram;
+      if (d?.kontak?.tiktok) tiktokRaw.value = d.kontak.tiktok;
+      if (d?.kontak?.address) officeAddress.value = d.kontak.address;
     }
   } catch {
-    // Gunakan nomor default bila gagal
+    // Gunakan nilai default bila gagal
   }
 });
 
 // Direct WhatsApp URLs
-const cateringWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`);
-const dekorWaUrl = computed(() => `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`);
+const cateringWaUrl = computed(() => `https://wa.me/${cateringPhone.value}?text=${encodeURIComponent("Halo Admin Catering Kalila, saya ingin berkonsultasi mengenai paket dan menu catering pernikahan.")}`);
+const dekorWaUrl = computed(() => `https://wa.me/${normalizeWa(phoneOfficial.value)}?text=${encodeURIComponent("Halo Admin Dekorasi Kalila, saya ingin berkonsultasi mengenai konsep dan dekorasi pernikahan.")}`);
 
 // Form State
 const form = reactive({
@@ -474,7 +529,8 @@ const submitToWhatsApp = () => {
     `Mohon informasi ketersediaan tanggal dan saran paket terbaik. Terima kasih!`
   ].join("\n");
 
-  const url = `https://wa.me/${phoneOfficial.value}?text=${encodeURIComponent(message)}`;
+  const targetWa = form.targetAdmin === "catering" ? cateringPhone.value : normalizeWa(phoneOfficial.value);
+  const url = `https://wa.me/${targetWa}?text=${encodeURIComponent(message)}`;
   window.open(url, "_blank");
 };
 </script>

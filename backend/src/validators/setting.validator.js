@@ -80,6 +80,8 @@ const updateSettingSchema = z
         instagram: z.string().trim().optional(),
         facebook: z.string().trim().optional(),
         tiktok: z.string().trim().optional(),
+        youtube: z.string().trim().optional(),
+        cateringWhatsapp: z.string().trim().optional(),
       })
       .strict('Field di dalam kontak tidak dikenal')
       .optional(),

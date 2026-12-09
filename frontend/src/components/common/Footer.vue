@@ -63,7 +63,7 @@
           <div class="flex items-center gap-2.5">
             <!-- Instagram -->
             <a
-              href="https://instagram.com"
+              :href="socialLinks.instagram"
               target="_blank"
               rel="noopener noreferrer"
               class="w-7 h-7 rounded-full border border-[#DFBA73]/60 text-[#DFBA73] hover:border-[#DFBA73] hover:bg-[#DFBA73] hover:text-black flex items-center justify-center transition-all active:scale-95"
@@ -76,7 +76,7 @@
 
             <!-- TikTok -->
             <a
-              href="https://tiktok.com"
+              :href="socialLinks.tiktok"
               target="_blank"
               rel="noopener noreferrer"
               class="w-7 h-7 rounded-full border border-[#DFBA73]/60 text-[#DFBA73] hover:border-[#DFBA73] hover:bg-[#DFBA73] hover:text-black flex items-center justify-center transition-all active:scale-95"
@@ -89,7 +89,7 @@
 
             <!-- YouTube -->
             <a
-              href="https://youtube.com"
+              :href="socialLinks.youtube"
               target="_blank"
               rel="noopener noreferrer"
               class="w-7 h-7 rounded-full border border-[#DFBA73]/60 text-[#DFBA73] hover:border-[#DFBA73] hover:bg-[#DFBA73] hover:text-black flex items-center justify-center transition-all active:scale-95"
@@ -102,7 +102,7 @@
 
             <!-- Facebook -->
             <a
-              href="https://facebook.com"
+              :href="socialLinks.facebook"
               target="_blank"
               rel="noopener noreferrer"
               class="w-7 h-7 rounded-full border border-[#DFBA73]/60 text-[#DFBA73] hover:border-[#DFBA73] hover:bg-[#DFBA73] hover:text-black flex items-center justify-center transition-all active:scale-95"
@@ -152,6 +152,25 @@ const footerInfo = ref({
   copyright: "© 2025 Kalila Catering & Dekorasi. All rights reserved.",
 });
 
+const socialLinks = ref({
+  instagram: "https://instagram.com",
+  tiktok: "https://tiktok.com",
+  youtube: "https://youtube.com",
+  facebook: "https://facebook.com",
+});
+
+const buildSocialUrl = (platform, raw, fallback) => {
+  const val = String(raw || "").trim();
+  if (!val) return fallback;
+  if (/^https?:\/\//i.test(val)) return val;
+  const clean = val.replace(/^@/, "");
+  if (platform === "instagram") return `https://instagram.com/${clean}`;
+  if (platform === "tiktok") return `https://tiktok.com/@${clean}`;
+  if (platform === "youtube") return `https://youtube.com/@${clean}`;
+  if (platform === "facebook") return `https://facebook.com/${clean}`;
+  return fallback;
+};
+
 const whatsappUrl = computed(
   () =>
     `https://wa.me/${whatsappNumber.value}?text=${encodeURIComponent(
@@ -171,6 +190,10 @@ onMounted(async () => {
       if (data.kontak.address) footerInfo.value.address = data.kontak.address;
       if (data.kontak.phone) footerInfo.value.phone = data.kontak.phone;
       if (data.kontak.email) footerInfo.value.email = data.kontak.email;
+      socialLinks.value.instagram = buildSocialUrl("instagram", data.kontak.instagram, "https://instagram.com");
+      socialLinks.value.tiktok = buildSocialUrl("tiktok", data.kontak.tiktok, "https://tiktok.com");
+      socialLinks.value.youtube = buildSocialUrl("youtube", data.kontak.youtube, "https://youtube.com");
+      socialLinks.value.facebook = buildSocialUrl("facebook", data.kontak.facebook, "https://facebook.com");
     }
     if (data.websiteAppearance?.footer?.copyright) {
       footerInfo.value.copyright = data.websiteAppearance.footer.copyright;

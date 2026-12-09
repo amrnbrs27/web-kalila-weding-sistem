@@ -19,6 +19,8 @@ function formatPublicSettings(doc) {
       instagram: doc.kontak?.instagram || '',
       facebook: doc.kontak?.facebook || '',
       tiktok: doc.kontak?.tiktok || '',
+      youtube: doc.kontak?.youtube || '',
+      cateringWhatsapp: doc.kontak?.cateringWhatsapp || '',
     },
     websiteAppearance: doc.websiteAppearance || null,
   };
@@ -53,6 +55,8 @@ function formatAdminSettings(doc) {
       instagram: doc.kontak?.instagram || '',
       facebook: doc.kontak?.facebook || '',
       tiktok: doc.kontak?.tiktok || '',
+      youtube: doc.kontak?.youtube || '',
+      cateringWhatsapp: doc.kontak?.cateringWhatsapp || '',
     },
     notificationRecipients: {
       adminEmails: doc.notificationRecipients?.adminEmails || [],

@@ -257,6 +257,10 @@
             <!-- Kontak & Medsos -->
             <div v-else-if="activeSystemTab === 'contacts'" class="sys-grid">
               <div class="form-group">
+                <label class="field-label">WhatsApp Admin Catering (opsional, kosong = sama dengan WA Admin)</label>
+                <input v-model="settings.cateringWhatsapp" type="text" class="studio-input" placeholder="6281234567890" />
+              </div>
+              <div class="form-group">
                 <label class="field-label">Email Resmi</label>
                 <input v-model="settings.officialEmail" type="email" class="studio-input" />
               </div>
@@ -265,16 +269,20 @@
                 <input v-model="settings.officialPhone" type="text" class="studio-input" />
               </div>
               <div class="form-group">
-                <label class="field-label">Instagram</label>
-                <input v-model="settings.instagram" type="text" class="studio-input" />
+                <label class="field-label">Instagram (@username atau URL)</label>
+                <input v-model="settings.instagram" type="text" class="studio-input" placeholder="@kalilacateringdekorasi" />
               </div>
               <div class="form-group">
-                <label class="field-label">TikTok</label>
-                <input v-model="settings.tiktok" type="text" class="studio-input" />
+                <label class="field-label">TikTok (@username atau URL)</label>
+                <input v-model="settings.tiktok" type="text" class="studio-input" placeholder="@kalilacateringdekorasi" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">YouTube (@channel atau URL)</label>
+                <input v-model="settings.youtube" type="text" class="studio-input" placeholder="https://youtube.com/@kalila" />
               </div>
               <div class="form-group full">
-                <label class="field-label">Facebook</label>
-                <input v-model="settings.facebook" type="text" class="studio-input" />
+                <label class="field-label">Facebook (username atau URL)</label>
+                <input v-model="settings.facebook" type="text" class="studio-input" placeholder="https://facebook.com/kalila" />
               </div>
             </div>
 
@@ -1119,8 +1127,10 @@ const settings = ref({
   maxWeddingPerDay: 1,
   officialEmail: 'info@kalila.co.id',
   officialPhone: '0812 3456 7890',
+  cateringWhatsapp: '',
   instagram: '@kalilawedding',
   tiktok: '@kalilawedding.official',
+  youtube: '',
   facebook: '',
   adminEmailsText: '',
   ownerEmailsText: '',
@@ -1220,8 +1230,10 @@ const saveAll = async (publishNow = true) => {
         email: settings.value.officialEmail || '',
         phone: settings.value.officialPhone || '',
         address: settings.value.businessAddress || '',
+        cateringWhatsapp: settings.value.cateringWhatsapp || '',
         instagram: settings.value.instagram || '',
         tiktok: settings.value.tiktok || '',
+        youtube: settings.value.youtube || '',
         facebook: settings.value.facebook || '',
       },
       notificationRecipients: {
@@ -1273,9 +1285,11 @@ const fetchSettings = async () => {
       if (s.kontak.email) settings.value.officialEmail = s.kontak.email;
       if (s.kontak.phone) settings.value.officialPhone = s.kontak.phone;
       if (s.kontak.address) settings.value.businessAddress = s.kontak.address;
+      if (s.kontak.cateringWhatsapp !== undefined) settings.value.cateringWhatsapp = s.kontak.cateringWhatsapp;
       if (s.kontak.instagram) settings.value.instagram = s.kontak.instagram;
       if (s.kontak.tiktok) settings.value.tiktok = s.kontak.tiktok;
-      if (s.kontak.facebook) settings.value.facebook = s.kontak.facebook;
+      if (s.kontak.youtube !== undefined) settings.value.youtube = s.kontak.youtube;
+      if (s.kontak.facebook !== undefined) settings.value.facebook = s.kontak.facebook;
     }
     if (s.notificationRecipients) {
       settings.value.adminEmailsText = (s.notificationRecipients.adminEmails || []).join(', ');
